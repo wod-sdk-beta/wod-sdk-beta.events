@@ -14,7 +14,7 @@ namespace Events.Tests.Integration.Intake;
 
 /// <summary>The contract replay with SCFD (the services sweep): harvest's golden pages pulled in order through the real
 /// feed and the real intake over PostgreSQL, each pull sending the cursor the page before it served. One automatic
-/// source with the <c>payload</c> classifier takes every page: new, changed, empty, lifecycle, classification, the
+/// source under the <c>ocharo-fashion-v1</c> filter takes every page: new, changed, empty, lifecycle, classification, the
 /// Afisha place, the purge, the application deadline, the unmatched post, the estimated date, the English title and the
 /// copied image.</summary>
 public sealed class ScfdContractReplayTests(IntakeFixture fixture) : IClassFixture<IntakeFixture>
@@ -30,8 +30,7 @@ public sealed class ScfdContractReplayTests(IntakeFixture fixture) : IClassFixtu
             auto.Name = $"contract-{Guid.NewGuid():N}";
             auto.Catalog = slug;
             auto.Review = EventsIntakeSourceOptions.AutoReview;
-            auto.Classifier = EventsIntakeSourceOptions.PayloadClassifier;
-            auto.MinConfidence = 0.5;
+            auto.Filter = "ocharo-fashion-v1";
             auto.DefaultTimeZone = "Asia/Tashkent";
             auto.OwnerOrg = fixture.Principal.OrganizationId;
             auto.OwnerIssuer = fixture.Principal.Issuer;
@@ -63,28 +62,32 @@ public sealed class ScfdContractReplayTests(IntakeFixture fixture) : IClassFixtu
         var published = (await events.ListAsync(slug, new EventQuery())).ValueOrThrow().Items;
         var candidates = (await events.ListAsync(slug, new EventQuery { Review = EventReviewState.Candidate })).ValueOrThrow().Items;
 
-        // 06: only the relevant, confident classification publishes, with the classifier's kind and name; 11's estimated post
-        // publishes too (below).
-        published.Should().HaveCount(2);
-        var runway = published.Single(item => SourceTitle(item) != "Tashkent Fashion Week");
-        runway.Facts.Kind.Should().Be("runway");
-        runway.ReviewedBy.Should().Be("classifier:model:contract@1");
-        candidates.Should().HaveCount(11,
-            "the two designer-show posts, three undecided or irrelevant classifications, the two Afisha places, the craft fair, the unmatched market, the textile expo and the autumn show wait for a person");
+        // Under the filter every delivered post publishes; only the post that stopped matching (10) waits for a person.
+        published.Should().HaveCount(12);
+        candidates.Should().ContainSingle("the unmatched market is the one post a person decides");
+        var all = published.Concat(candidates).ToList();
+
+        // 06: the record's own classification decides nothing: the one it calls irrelevant publishes under the filter like the
+        // rest, and the kind is the record's top-level kind, never the classification's.
+        var furniture = published.Single(item => SourceTitle(item) == "Ярмарка мебели ручной работы");
+        furniture.ReviewedBy.Should().Be("classifier:filter:ocharo-fashion-v1");
+        furniture.ReviewReason.Should().Be("passed SCFD filter ocharo-fashion-v1");
+        published.Single(item => SourceTitle(item).StartsWith("Tashkent Fashion Week: показ", StringComparison.Ordinal)).Facts.Kind.Should().Be("runway");
 
         // 01, 03, 05: one event per post through its revisions, the gone listing, the merge and the unmerge.
-        var shows = candidates.Where(item => SourceTitle(item).StartsWith("Показ коллекций молодых дизайнеров", StringComparison.Ordinal)).ToList();
+        var shows = all.Where(item => SourceTitle(item).StartsWith("Показ коллекций молодых дизайнеров", StringComparison.Ordinal)).ToList();
         shows.Select(item => SourceTitle(item)).Should().BeEquivalentTo(
             ["Показ коллекций молодых дизайнеров", "Показ коллекций молодых дизайнеров (копия анонса)"], "the unmerge restored each post's own content");
-        shows.Should().OnlyContain(item => item.ReviewedBy == "classifier:payload", "nothing stays held by the source after the listing returned and the unmerge");
+        shows.Should().OnlyContain(item => item.Review == EventReviewState.Published && item.ReviewedBy == "classifier:filter:ocharo-fashion-v1",
+            "nothing stays held by the source after the listing returned and the unmerge");
         shows.Should().OnlyContain(item => item.Facts.TimeZone == "Asia/Tashkent", "each start states +05:00, Tashkent's offset (E08)");
 
         // 07: the Afisha place before the city fix names no city; after it, the city mention gives it.
-        candidates.Single(item => SourceTitle(item) == "Показ мод выпускников колледжа").Facts.Place!.City.Should().BeNull();
-        candidates.Single(item => SourceTitle(item) == "Ярмарка вышивки и текстиля").Facts.Place!.City.Should().Be("Tashkent");
+        all.Single(item => SourceTitle(item) == "Показ мод выпускников колледжа").Facts.Place!.City.Should().BeNull();
+        all.Single(item => SourceTitle(item) == "Ярмарка вышивки и текстиля").Facts.Place!.City.Should().Be("Tashkent");
 
         // 09: the stated application deadline becomes the event's one deadline (E08).
-        candidates.Single(item => SourceTitle(item) == "Craft Fair 2026").Facts.Deadlines.Should().Equal(new EventDeadline
+        all.Single(item => SourceTitle(item) == "Craft Fair 2026").Facts.Deadlines.Should().Equal(new EventDeadline
         {
             Kind = DeadlineKind.Application,
             At = new EventWhen { Value = "2026-10-26T23:59", Precision = DatePrecision.Minute, Certainty = DateCertainty.Announced },
@@ -114,14 +117,14 @@ public sealed class ScfdContractReplayTests(IntakeFixture fixture) : IClassFixtu
 
         // 12: SCFD's machine English title reaches the event beside the source's Russian one, and the latest Russian title
         // replaces the first (OE06).
-        var textile = candidates.Single(item => SourceTitle(item).Contains("швейного оборудования", StringComparison.Ordinal));
+        var textile = all.Single(item => SourceTitle(item).Contains("швейного оборудования", StringComparison.Ordinal));
         textile.Facts.Title.Should().Equal(new Dictionary<string, string>
         {
             ["en"] = "Textile and Sewing Equipment Exhibition", ["ru-Cyrl"] = "Международная выставка текстиля и швейного оборудования",
         });
 
         // 13: both images of the post reach the event in order with their source URLs, the copied one with its file id.
-        var autumn = candidates.Single(item => SourceTitle(item) == "Показ мод: осенняя коллекция дизайнеров");
+        var autumn = all.Single(item => SourceTitle(item) == "Показ мод: осенняя коллекция дизайнеров");
         autumn.Facts.Images.Select(image => image.Url).Should().Equal(
             "https://afisha.example.test/media/autumn-collection-1.jpg", "https://afisha.example.test/media/autumn-collection-2.jpg");
         autumn.Facts.Images.Select(image => image.FileRef is not null).Should().Equal(true, false);

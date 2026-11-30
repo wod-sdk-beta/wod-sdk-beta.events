@@ -12,8 +12,8 @@ SCFD's golden pages of the pull wire Events reads, copied unchanged from harvest
   `SelectorReplay_ShouldPublishTheMatch_AndHoldTheUnmatchedAfterTheSelectorChange` (integration) read it.
 - `source.json` records the harvest tag and commit the folder was copied from.
 - `ScfdContractPagesTests` (unit) checks every file against the manifest, reads each page through the real
-  `ScfdObservationFeed`, and pins what Events reads from it: facts, place, time zone, lifecycle state, classification,
-  purge, the application deadline (`09-deadline.json`), the unmatched post (`10-unmatched.json`) and the estimated date
+  `ScfdObservationFeed`, and pins what Events reads from it: facts, place, time zone, lifecycle state, the top-level kind
+  (`06-classification.json`; its `classification` object is no verdict for Events, which reads only the filter), purge, the application deadline (`09-deadline.json`), the unmatched post (`10-unmatched.json`) and the estimated date
   (`11-estimated.json`: an undated post, an `estimated` month read as approximate, then the stated day read as announced;
   every other page's stated dates keep their precision as announced) and the English title (`12-english-title.json`:
   SCFD's machine `en` title maps beside the source's `ru-Cyrl`, recorded as machine-made on the title's link) and the copied

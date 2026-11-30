@@ -48,33 +48,22 @@ public sealed class EventsIntakeSourceOptions
     /// <summary>Holds the review policy that waits for a person.</summary>
     public const string ManualReview = "manual";
 
-    /// <summary>Holds the review policy that publishes what the classifier marks relevant.</summary>
+    /// <summary>Holds the review policy that publishes what passed the SCFD filter.</summary>
     public const string AutoReview = "auto";
 
-    /// <summary>Holds the classifier that trusts SCFD's subscription filter.</summary>
-    public const string FilterClassifier = "filter";
-
-    /// <summary>Holds the classifier that reads the record's own <c>classification</c>.</summary>
-    public const string PayloadClassifier = "payload";
-
     /// <summary>Gets or sets the review policy: <see cref="ManualReview"/> (the default) keeps every new record a
-    /// candidate; <see cref="AutoReview"/> publishes what the classifier marks relevant and holds the rest as candidates,
-    /// recording the classifier and its verdict as the review's actor and reason (events-integration #53).</summary>
+    /// candidate; <see cref="AutoReview"/> publishes what passed the SCFD filter, recording the filter as the review's
+    /// actor and reason (events-integration #53). Events reads no relevance verdict from the record: subscribers decide
+    /// through their SCFD filter or selector.</summary>
     public string Review { get; set; } = ManualReview;
 
-    /// <summary>Gets or sets the classifier an automatic review reads: <see cref="FilterClassifier"/> (the default) or
-    /// <see cref="PayloadClassifier"/>.</summary>
-    public string Classifier { get; set; } = FilterClassifier;
-
-    /// <summary>Gets or sets what the subscription applies, which intake checks before every pull and which names the
-    /// <see cref="FilterClassifier"/>: the name of an SCFD filter, such as <c>ocharo-fashion-v1</c>, which the subscription
-    /// carries as its <c>filterKey</c>; or <c>selector:{name}</c>, such as <c>selector:ocharo-events</c>, which binds the
-    /// source to the SCFD selector subscription of that name (a subscription of kind <c>selector</c> follows tags and
-    /// sources, not a filter, and carries no <c>filterKey</c>). The check refuses a subscription that is not that selector.</summary>
+    /// <summary>Gets or sets what the subscription applies, which intake checks before every pull and which an automatic
+    /// review records as its actor (<c>classifier:filter:{Filter}</c>): the name of an SCFD filter, such as
+    /// <c>ocharo-fashion-v1</c>, which the subscription carries as its <c>filterKey</c>; or <c>selector:{name}</c>, such as
+    /// <c>selector:ocharo-events</c>, which binds the source to the SCFD selector subscription of that name (a subscription
+    /// of kind <c>selector</c> follows tags and sources, not a filter, and carries no <c>filterKey</c>). The check refuses a
+    /// subscription that is not that selector.</summary>
     public string? Filter { get; set; }
-
-    /// <summary>Gets or sets the lowest confidence a <see cref="PayloadClassifier"/> verdict needs to publish, 0 to 1.</summary>
-    public double MinConfidence { get; set; }
 
     /// <summary>Gets or sets the ISO-2 country the source covers, such as <c>UZ</c> for afisha.uz, set on a record whose place
     /// names none: the operator's knowledge of the source, never a guess about one record. A record's payload
@@ -90,10 +79,10 @@ public sealed class EventsIntakeSourceOptions
     public IList<string> DefaultCities { get; init; } = new List<string>();
 
     /// <summary>Gets or sets the kind the source's records take when nothing else names one, such as <c>exhibition</c> for an
-    /// exhibitions feed: applied when the record maps to <c>other</c>, no classifier gives a kind of the catalog and the
-    /// catalog's taxonomy holds it. A classifier's kind, a kind the record itself names and the record's payload
-    /// <c>context.defaultKind</c> (the per-channel default a selector subscription's source ref attaches, when the
-    /// taxonomy holds it; an unknown one is ignored) take precedence; none leaves the record <c>other</c>.</summary>
+    /// exhibitions feed: applied when the record maps to <c>other</c> and the catalog's taxonomy holds it. A kind the record
+    /// itself names and the record's payload <c>context.defaultKind</c> (the per-channel default a selector subscription's
+    /// source ref attaches, when the taxonomy holds it; an unknown one is ignored) take precedence; none leaves the record
+    /// <c>other</c>.</summary>
     public string? DefaultKind { get; set; }
 
     /// <summary>Gets or sets the IANA time zone the source's events happen in, such as <c>Asia/Tashkent</c>: an event takes it

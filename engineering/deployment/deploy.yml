@@ -82,11 +82,10 @@ services:
         # Empty asks for the BaseUrl with its slash.
         Events:Intake:Sources:0:Resource: { type: url }
         Events:Intake:Sources:0:PollInterval: { default: "00:05:00" }
-        # Review policy (events-integration #53): auto publishes what the classifier marks relevant into the private
-        # catalog and holds the rest as candidates; manual keeps every record for a person. The classifier is filter
-        # (SCFD's subscription filter passed it) or payload (the record's own classification, from an AI relevance step).
+        # Review policy (events-integration #53): auto publishes what passed the SCFD filter into the private catalog;
+        # manual keeps every record for a person. Events reads no relevance verdict from the record: subscribers decide
+        # through their SCFD filter or selector.
         Events:Intake:Sources:0:Review: { type: choice, values: [auto, manual], default: auto }
-        Events:Intake:Sources:0:Classifier: { type: choice, values: [filter, payload], default: filter }
         Events:Intake:Sources:0:Filter: { default: ocharo-fashion-v1 }
         # afisha.uz lists Uzbekistan's events and its records name no country: the operator's knowledge of the source.
         Events:Intake:Sources:0:DefaultCountry: { default: UZ }
@@ -128,7 +127,6 @@ services:
         Events:Intake:Sources:1:Resource: { from: Events:Intake:Sources:0:Resource }
         Events:Intake:Sources:1:PollInterval: { default: "00:05:00" }
         Events:Intake:Sources:1:Review: { from: Events:Intake:Sources:0:Review }
-        Events:Intake:Sources:1:Classifier: { from: Events:Intake:Sources:0:Classifier }
         Events:Intake:Sources:1:Filter: { from: Events:Intake:Sources:0:Filter }
         Events:Intake:Sources:1:DefaultCountry: { from: Events:Intake:Sources:0:DefaultCountry }
         Events:Intake:Sources:1:DefaultCities:0: { from: Events:Intake:Sources:0:DefaultCities:0 }
@@ -148,7 +146,7 @@ services:
         Events:Intake:Sources:1:DefaultCities:14: { from: Events:Intake:Sources:0:DefaultCities:14 }
         Events:Intake:Sources:1:DefaultCities:15: { from: Events:Intake:Sources:0:DefaultCities:15 }
         # The kind an exhibitions feed's records take when nothing names one (events-integration E12): the catalog's taxonomy
-        # must hold it, and a classifier's kind or the record's own wins. afisha-fashion sets none and stays `other`.
+        # must hold it, and the record's own kind wins. afisha-fashion sets none and stays `other`.
         Events:Intake:Sources:1:DefaultKind: { default: exhibition }
         Events:Intake:Sources:1:DefaultTimeZone: { from: Events:Intake:Sources:0:DefaultTimeZone }
         Events:Intake:Sources:1:OwnerOrg: { from: Events:Intake:Sources:0:OwnerOrg }

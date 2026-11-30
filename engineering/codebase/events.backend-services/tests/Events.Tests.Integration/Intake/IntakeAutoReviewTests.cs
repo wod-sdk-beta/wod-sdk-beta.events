@@ -14,8 +14,8 @@ using Events.Tests.Integration.Catalogs;
 
 namespace Events.Tests.Integration.Intake;
 
-/// <summary>An intake source's automatic review (events-integration #53): it publishes what its classifier marks relevant,
-/// holds the rest as candidates, records the classifier and its verdict, and gives way to any person's review.</summary>
+/// <summary>An intake source's automatic review (events-integration #53): it publishes what passed the SCFD filter, records
+/// the filter as the review's actor and reason, and gives way to any person's review.</summary>
 public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture<IntakeFixture>
 {
     [Fact]
@@ -33,31 +33,20 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
         published.ReviewReason.Should().Be("passed SCFD filter ocharo-fashion-v1");
     }
 
+    /// <summary>Events reads no relevance verdict from the record (2026-11-30): a payload that carries a <c>classification</c>
+    /// calling it irrelevant publishes all the same, because the subscription's filter passed it.</summary>
     [Fact]
-    public async Task Intake_ShouldHoldACandidate_WhenThePayloadClassifierSaysIrrelevant()
+    public async Task Intake_ShouldPublish_WhateverTheRecordsOwnClassificationSays()
     {
-        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.Classifier = "payload"; });
+        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.Filter = "ocharo-fashion-v1"; });
         fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Car wash opening", edit: data =>
             data["classification"] = new { classifier = "relevance-ai@1", verdict = "irrelevant", confidence = 0.92, reason = "not a fashion event" }));
 
         await fixture.PollAsync(source);
 
-        (await EventsAsync(slug, new EventQuery())).Should().BeEmpty();
-        var held = (await EventsAsync(slug, new EventQuery { Review = EventReviewState.Candidate })).Single();
-        held.ReviewedBy.Should().Be("classifier:relevance-ai@1");
-        held.ReviewReason.Should().Be("held: irrelevant (0.92): not a fashion event");
-    }
-
-    [Fact]
-    public async Task Intake_ShouldHoldACandidate_WhenThePayloadCarriesNoClassification()
-    {
-        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.Classifier = "payload"; });
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Unclassified show"));
-
-        await fixture.PollAsync(source);
-
-        (await EventsAsync(slug, new EventQuery { Review = EventReviewState.Candidate })).Single()
-            .ReviewReason.Should().Be("held: no classification in the record");
+        var published = (await EventsAsync(slug, new EventQuery())).Single();
+        published.ReviewedBy.Should().Be("classifier:filter:ocharo-fashion-v1");
+        published.ReviewReason.Should().Be("passed SCFD filter ocharo-fashion-v1");
     }
 
     [Fact]
@@ -259,18 +248,6 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
         countries.Should().Equal(new Dictionary<string, string?> { ["Salon de Paris"] = null, ["Fashion in Tashkent"] = "UZ" });
     }
 
-    [Fact]
-    public async Task Intake_ShouldTakeTheClassifiersKind_WhenItIsACatalogKind()
-    {
-        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.Classifier = "payload"; });
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Показ мод", edit: data =>
-            data["classification"] = new { classifier = "relevance-ai@1", verdict = "relevant", kind = "runway" }));
-
-        await fixture.PollAsync(source);
-
-        (await EventsAsync(slug, new EventQuery())).Single().Facts.Kind.Should().Be("runway");
-    }
-
     /// <summary>Without AI a sourced event is <c>other</c> and Ocharo's format badge says nothing: the source's
     /// <c>DefaultKind</c> (an exhibitions feed) gives a kind-less record its kind, once the catalog's taxonomy holds it.</summary>
     [Fact]
@@ -284,26 +261,22 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
         (await EventsAsync(slug, new EventQuery())).Single().Facts.Kind.Should().Be("exhibition");
     }
 
-    /// <summary>The order of kinds: a classifier's kind, then the record's own, then the source's default; a payload
-    /// classification naming <c>runway</c> wins over <c>DefaultKind: exhibition</c>, and one naming none leaves the default.</summary>
+    /// <summary>The order of kinds: the record's own, then the source's default; a record naming <c>runway</c> wins over
+    /// <c>DefaultKind: exhibition</c>, and one naming none takes the default. A payload <c>classification</c> names no kind
+    /// for Events (2026-11-30): its <c>kind</c> changes nothing.</summary>
     [Fact]
-    public async Task Intake_ShouldKeepTheClassifiersKind_OverTheSourcesDefaultKind()
+    public async Task Intake_ShouldKeepTheRecordsOwnKind_OverTheSourcesDefaultKind()
     {
-        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.Classifier = "payload"; auto.DefaultKind = "exhibition"; }, "runway", "exhibition");
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Показ мод", edit: data =>
+        var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.DefaultKind = "exhibition"; }, "runway", "exhibition");
+        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Показ мод", edit: data => data["kind"] = "runway"));
+        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Ярмарка"));
+        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Classification names a kind", edit: data =>
             data["classification"] = new { classifier = "relevance-ai@1", verdict = "relevant", kind = "runway" }));
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Ярмарка", edit: data =>
-            data["classification"] = new { classifier = "relevance-ai@1", verdict = "relevant" }));
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Own kind named", edit: data =>
-        {
-            data["kind"] = "runway";
-            data["classification"] = new { classifier = "relevance-ai@1", verdict = "relevant" };
-        }));
 
         await fixture.PollAsync(source);
 
         var kinds = (await EventsAsync(slug, new EventQuery())).ToDictionary(item => item.Facts.Title.Values.Single(), item => item.Facts.Kind);
-        kinds.Should().Equal(new Dictionary<string, string> { ["Показ мод"] = "runway", ["Ярмарка"] = "exhibition", ["Own kind named"] = "runway" });
+        kinds.Should().Equal(new Dictionary<string, string> { ["Показ мод"] = "runway", ["Ярмарка"] = "exhibition", ["Classification names a kind"] = "exhibition" });
     }
 
     [Fact]

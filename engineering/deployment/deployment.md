@@ -29,7 +29,7 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
 - Verbs and config check: `Program.cs` runs the be sdk's `ServiceHost`. Events' own verbs (`intake`, `catalog`,
   `workflow`, `import`, `event`) run before any host boots; `migrate` and `config check` are the be sdk's. A deploy runs
   `config check` (`deploy.yml`'s `configCheck:` item) after `migrate` and before the restart: exit `0` consistent, `1`
-  refused (an invalid setting, such as an `auto` source with the `filter` classifier and no `Filter`), `2` failed; the
+  refused (an invalid setting, such as an `auto` source with no `Filter`), `2` failed; the
   last line is `config-result {json}`. A deployed boot runs the same checks and refuses to serve on a finding.
 - Callers: `Events:Auth:Audience` is the `app` site's URL with its trailing slash; `Events:Auth:Issuers:N:Issuer` and
   `Events:Auth:Issuers:N:Audiences:M` name each trusted Identity issuer (`MetadataAddress` or `Jwks` optional). Every
@@ -44,16 +44,17 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
   ring in `DataProtection:KeysPath` (`/var/lib/events/keys`, the `keys` volume) named `DataProtection:ApplicationName`;
   keep both as deployed, or every reviewer is signed out. A rollback names its set: `migrate rollback --set events …`.
 - Intake: `Events:Intake:Sources:N` (`Name`, `Catalog`, `BaseUrl`, `SubscriptionId`, `TokenEndpoint`, `ClientId`,
-  `ClientSecret`, `Scope`, `Resource`, `Review`, `Classifier`, `Filter`, `MinConfidence`, `DefaultCountry`, `DefaultCities`, `DefaultKind`, `DefaultTimeZone`, `OwnerOrg`, `OwnerIssuer`, …); none polls nothing. `Review`
-  `auto` publishes what the classifier marks relevant (`classifier:{name}` as the reviewer, its verdict as the reason) and
-  holds the rest as candidates; `manual` keeps every record for a person. A person's review takes the event off automatic
+  `ClientSecret`, `Scope`, `Resource`, `Review`, `Filter`, `DefaultCountry`, `DefaultCities`, `DefaultKind`, `DefaultTimeZone`, `OwnerOrg`, `OwnerIssuer`, …); none polls nothing. `Review`
+  `auto` publishes what passed the SCFD filter (`classifier:filter:{Filter}` as the reviewer, `passed SCFD filter {Filter}` as
+  the reason); `manual` keeps every record for a person. Events reads no relevance verdict from the record: subscribers decide
+  through their SCFD filter or selector. A person's review takes the event off automatic
   changes, and `POST …/review/{id}/reopen` returns any published event to review. After each poll an `auto` source maps its
   unreviewed and classifier-reviewed events again from their latest payload, so a better mapping reaches stored events
   once. `DefaultCities` (indexed keys, `…:DefaultCities:0`) names the cities `DefaultCountry` covers: a record naming another city
   keeps no country, and a record naming none takes it; empty covers every record. A name matches without case or
   apostrophes, and a regional centre in any of its Russian, Uzbek or English spellings (`Ташкент`, `Toshkent`, `Tashkent`).
   `DefaultKind` (a kind key, such as `exhibition`) gives a record that maps to `other` that kind when the catalog's taxonomy
-  holds it; the classifier's kind and the record's own kind win, and `afisha-fashion` sets none. `DefaultTimeZone` (an IANA
+  holds it; the record's own kind wins, and `afisha-fashion` sets none. `DefaultTimeZone` (an IANA
   zone the host knows, `Asia/Tashkent` for both Afisha sources) becomes an event's `TimeZone` when its start states an
   offset that is the zone's own on that date; a start with no time keeps none. `OwnerOrg` (required) pins the organization that must own the source's catalog: a catalog anyone else owns, or a
   source pinning none, pulls nothing. Intake status and `intake/poll` cover only sources whose catalogs the caller's

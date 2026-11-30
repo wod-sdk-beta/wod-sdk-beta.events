@@ -283,25 +283,23 @@ public sealed partial class ScfdContractPagesTests
         Title(page.Records[5]).Should().Be("Показ коллекций молодых дизайнеров");
     }
 
-    /// <summary>The classification object harvest defines (<c>PostClassification</c>) is what Events' <c>payload</c>
-    /// classifier reads: relevant publishes with its kind, irrelevant holds, uncertain or under the source's minimum
-    /// confidence decides nothing.</summary>
+    /// <summary>The classification object harvest defines (<c>PostClassification</c>) is no verdict for Events (2026-11-30):
+    /// relevant, irrelevant, uncertain or under any confidence, every delivered record passed the subscription's filter,
+    /// so each reads as relevant under that filter's name and names no kind.</summary>
     [Fact]
-    public async Task Classification_ShouldDecideAsThePayloadClassifierReadsIt()
+    public async Task Classification_ShouldDecideNothing_WhateverTheRecordCarries()
     {
-        var source = ContractPages.Source(payload =>
+        var source = ContractPages.Source(auto =>
         {
-            payload.Review = EventsIntakeSourceOptions.AutoReview;
-            payload.Classifier = EventsIntakeSourceOptions.PayloadClassifier;
-            payload.MinConfidence = 0.5;
+            auto.Review = EventsIntakeSourceOptions.AutoReview;
+            auto.Filter = "ocharo-fashion-v1";
         });
 
         var verdicts = (await ReadAsync("06-classification.json")).Records.Select(record => IntakeVerdict.Of(source, record.Data!.Value)).ToList();
 
-        (bool? Relevant, string? Kind)[] expected = [(true, "runway"), (false, null), (null, null), (null, "runway")];
-        verdicts.Select(verdict => (verdict.Relevant, verdict.Kind)).Should().Equal(expected);
-        verdicts.Should().OnlyContain(verdict => verdict.Actor == "classifier:model:contract@1");
-        verdicts[0].Reason.Should().Be("relevant (0.9): A designer collection shown on a runway.");
+        verdicts.Should().HaveCount(4).And.OnlyContain(verdict => verdict.Relevant == true && verdict.Kind == null);
+        verdicts.Should().OnlyContain(verdict => verdict.Actor == "classifier:filter:ocharo-fashion-v1");
+        verdicts.Should().OnlyContain(verdict => verdict.Reason == "passed SCFD filter ocharo-fashion-v1");
     }
 
     [Fact]

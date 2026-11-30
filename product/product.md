@@ -148,10 +148,10 @@ SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects 
   spelling the catalog's own events use, so city filters and groups never split one city in two; a city the table does
   not know passes through as written, and the source's spelling stays in the observation's raw payload.
 - each source has a review policy (#53, the developer: "why someone needs to accept anything ? we'll use ai
-  classification ofc"): `auto` publishes what its classifier marks relevant into the private catalog and holds the rest
-  as candidates; `manual` keeps every record for a person. The classifier is `filter` (SCFD's subscription filter passed
-  the record) or `payload` (the record's own `classification`: classifier, verdict, confidence, reason), so an AI
-  relevance step needs no rework here. The classifier and its verdict are recorded as the reviewer and the reason.
+  classification ofc"): `auto` publishes what passed the SCFD filter into the private catalog; `manual` keeps every
+  record for a person. Events reads no relevance verdict from the record (the developer, 2026-11-30: "whether the post is
+  relevant can be changed a lot - based on tags / filters subscribers use so this is very very volatile"): subscribers
+  decide through their SCFD filter or selector. The filter is recorded as the reviewer and the reason.
 - a source's `DefaultCountry` is the operator's knowledge of the source, so it covers the cities the source names
   (`DefaultCities`, Uzbekistan's regional centres for the Afisha sources): a record naming another city (a foreign fair
   announced on a UZ source) keeps no country, a record naming no city takes the source's, and a country the record names
@@ -168,15 +168,14 @@ SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects 
   sends (`titles[]` with `machine: true`: the tagging pass's English title, harvest v0.2.30) under its language, unless
   the source already states that language. The observation's title link records the machine languages in its source
   fields (`machineTitles: ["en"]`). Readers pick a title by language prefix (`ru` finds `ru-Cyrl`).
-- a sourced event's kind, in order: the classifier's, when the catalog's taxonomy holds it; the kind the record itself
-  names; the record's payload `context.defaultKind`, then the source's `DefaultKind` (an exhibitions feed reads
+- a sourced event's kind, in order: the kind the record itself names; the record's payload `context.defaultKind`, then the source's `DefaultKind` (an exhibitions feed reads
   `exhibition`), when the record maps to `other` and the taxonomy holds it; else `other`. A reviewer's kind stands over
   all of them.
 
 ## Review
 
-- a new source identity becomes a `candidate` event, published at once under `auto` review when its classifier marks it
-  relevant; a newer revision of a candidate updates it in place.
+- a new source identity becomes a `candidate` event, published at once under `auto` review when it passed the SCFD
+  filter; a newer revision of a candidate updates it in place.
 - a newer revision of a published event becomes a pending change: reviewers see its proposed fields beside the
   current ones and their evidence; a source never overwrites a reviewer's accepted value, a stage or a note.
 - reviewers accept (publish, with edits), reject, merge a candidate into an existing event (sources and evidence move,

@@ -94,8 +94,6 @@ public sealed class IntakeFactsTests
         var source = Source();
 
         Facts(source, Titled("""{"defaultKind":"exhibition"}""", kind: "runway")).Kind.Should().Be("runway", "the record names its own kind");
-        Facts(source, Titled("""{"defaultKind":"exhibition"}"""), new IntakeVerdict(true, "payload", "relevant", Kind: "runway")).Kind.Should().Be("runway", "the classifier's kind comes first");
-        Facts(source, Titled("""{"defaultKind":"exhibition"}"""), new IntakeVerdict(true, "payload", "relevant", Kind: "unheard-of")).Kind.Should().Be("exhibition", "a classifier's kind the catalog lacks gives way");
     }
 
     [Fact]
