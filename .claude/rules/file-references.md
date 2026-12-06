@@ -42,7 +42,7 @@
 | `packages/Client` | Forms 2/3: the broker over the service's HTTP API, `AddEventsClient()` |
 | `packages/Testing` | fake broker and the conformance suite |
 | `service/Events.Api` | the deployable host: the module, the HTTP mirror, the hosted pages |
-| `tests/Events.Tests.{Unit,Integration,E2E,Conformance,Migrations}` | the test tiers |
+| `tests/Events.Tests.{Unit,Architecture,Integration,E2E,Conformance,Migrations}` | the test tiers |
 
 ### `codebase/events.frontend-services/`
 | Project | What it is |

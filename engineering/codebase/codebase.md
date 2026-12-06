@@ -15,10 +15,10 @@ The code lives in `events.backend-services/` (.NET) and `events.frontend-service
   `wwwroot/` (filled by the `BuildSpa` target; `-p:BuildSpa=false` skips it). `Program.cs` answers `migrate <verb>`
   (`check`, `apply`, `sets --json`, …) before any startup work: the deploy's migrate step. A local run applies at
   boot; any other boot only verifies the levels.
-- Tests: `Unit` (package logic), `Integration` (the module over PostgreSQL, its set in its own schema), `E2E` (the host
+- Tests: `Unit` (package logic), `Architecture` (required: entity naming, `*Entity`; no I/O), `Integration` (the module over PostgreSQL, its set in its own schema), `E2E` (the host
   in process over PostgreSQL: wire, pages, `/health`, the descriptor's dev check, the image's `migrate` verbs on the verb
   harness), `Conformance` (one suite against module, client and fake), `Migrations` (required: the module's set —
-  apply, Apply → Rollback → Apply, the be sdk lint, the idempotency proof). All but `Unit` need Docker. Run them with
+  apply, Apply → Rollback → Apply, the be sdk lint, the idempotency proof). All but `Unit` and `Architecture` need Docker. Run them with
   `dotnet test Events.BackendServices.slnx`.
 
 ## Frontend
