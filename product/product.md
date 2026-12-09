@@ -115,7 +115,7 @@ SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects 
   that happens to read the same. One source, one selector, one cursor: what SCFD's selector admits arrives, and what it
   stops admitting arrives as `post.unmatched`; the source's `Filter` names the selector, never an SCFD filter key.
 - a record's payload `context` carries the defaults that its selector's source ref attached (per channel: `defaultKind`,
-  `defaultCountry`, `defaultTimeZone`, and `sourceGroup` / `sourceName` naming the source), so one intake source serves
+  `defaultCountry`, `defaultTimeZone`, and `postPublisher` / `sourceName` naming the source), so one intake source serves
   several channels; each takes precedence over the source's own setting, and a value that does not fit (a kind the
   catalog lacks, a country that is not two capital letters, an unknown zone) is ignored, never a reason to quarantine.
   The context lives in the stored payload, so the backlog pass re-maps an event with the same defaults.

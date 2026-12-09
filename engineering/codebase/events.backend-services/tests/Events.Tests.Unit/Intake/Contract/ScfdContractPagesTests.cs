@@ -33,12 +33,13 @@ public sealed partial class ScfdContractPagesTests
     }
 
     [Fact]
-    public void Source_ShouldNameTheHarvestTagAndCommitTheFolderCameFrom()
+    public void Source_ShouldNameTheScfdCommitTheFolderCameFrom_AndItsTagOnceItHasOne()
     {
         using var source = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(ContractPages.Folder, "source.json")));
 
-        source.RootElement.GetProperty("repository").GetString().Should().Be("wow-two-sdk-beta/wow-two-sdk-beta.harvest");
-        source.RootElement.GetProperty("tag").GetString().Should().MatchRegex(@"^v\d+\.\d+\.\d+$");
+        source.RootElement.GetProperty("repository").GetString().Should().Be("wow-two-sdk-beta/wow-two-sdk-beta.scfd");
+        if (source.RootElement.GetProperty("tag").GetString() is { } tag)
+            tag.Should().MatchRegex(@"^v\d+\.\d+\.\d+$", "a tag, when the pages came from one; none while no tag holds the commit yet");
         source.RootElement.GetProperty("commit").GetString().Should().MatchRegex("^[0-9a-f]{40}$");
     }
 
@@ -130,8 +131,8 @@ public sealed partial class ScfdContractPagesTests
         ScfdEventMapper.MergedInto(data).Should().BeNull();
         var link = ScfdEventMapper.Links(data).Should().ContainSingle("the capture is the link's own").Subject;
         link.Url.Should().Be("https://afisha.example.test/events/designers-show");
-        link.SourceId.Should().Be("00000000-0000-7000-8000-000000000007");
-        link.CaptureId.Should().Be("00000000-0000-7000-8000-000000000008");
+        link.SourceId.Should().Be("00000000-0000-7000-8000-000000000008");
+        link.CaptureId.Should().Be("00000000-0000-7000-8000-000000000007");
         link.CapturedAtUtc.Should().Be(new DateTimeOffset(2026, 11, 10, 9, 3, 0, TimeSpan.Zero));
     }
 
@@ -283,11 +284,11 @@ public sealed partial class ScfdContractPagesTests
         Title(page.Records[5]).Should().Be("Показ коллекций молодых дизайнеров");
     }
 
-    /// <summary>The classification object harvest defines (<c>PostClassification</c>) is no verdict for Events (2026-11-30):
-    /// relevant, irrelevant, uncertain or under any confidence, every delivered record passed the subscription's filter,
-    /// so each reads as relevant under that filter's name and names no kind.</summary>
+    /// <summary>No page carries a verdict for Events since SCFD dropped the relevance classification (2026-11-30): whatever
+    /// the record carries, every delivered record passed the subscription's filter, so each reads as relevant under that
+    /// filter's name and names no kind.</summary>
     [Fact]
-    public async Task Classification_ShouldDecideNothing_WhateverTheRecordCarries()
+    public async Task EventKindPage_ShouldDecideNothing_WhateverTheRecordCarries()
     {
         var source = ContractPages.Source(auto =>
         {
@@ -295,7 +296,7 @@ public sealed partial class ScfdContractPagesTests
             auto.Filter = "ocharo-fashion-v1";
         });
 
-        var verdicts = (await ReadAsync("06-classification.json")).Records.Select(record => IntakeVerdict.Of(source, record.Data!.Value)).ToList();
+        var verdicts = (await ReadAsync("06-event-kind.json")).Records.Select(record => IntakeVerdict.Of(source, record.Data!.Value)).ToList();
 
         verdicts.Should().HaveCount(4).And.OnlyContain(verdict => verdict.Relevant == true && verdict.Kind == null);
         verdicts.Should().OnlyContain(verdict => verdict.Actor == "classifier:filter:ocharo-fashion-v1");
@@ -303,14 +304,14 @@ public sealed partial class ScfdContractPagesTests
     }
 
     [Fact]
-    public async Task Classification_ShouldGiveTheEventItsKind_WhenTheCatalogHasIt()
+    public async Task EventKindPage_ShouldGiveTheEventItsKind_WhenTheCatalogHasIt()
     {
-        var records = (await ReadAsync("06-classification.json")).Records;
+        var records = (await ReadAsync("06-event-kind.json")).Records;
 
         ScfdEventMapper.TryMap(records[0].Data!.Value, Kinds, out var runway, out _).Should().BeTrue();
         ScfdEventMapper.TryMap(records[1].Data!.Value, Kinds, out var none, out _).Should().BeTrue();
 
-        runway.Kind.Should().Be("runway", "the top-level kind is the classification's");
+        runway.Kind.Should().Be("runway", "the top-level kind is the record's own");
         none.Kind.Should().Be("other");
     }
 

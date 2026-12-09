@@ -364,9 +364,9 @@ public sealed class IntakeCrossSourceTests(IntakeFixture fixture) : IClassFixtur
         string type = "post.new", string name = Afisha) =>
         ScfdRecords.Post(post, revision, title, type, data =>
         {
-            data["starts"] = starts is null ? null : new { value = starts, precision = "day" };
-            data["ends"] = ends is null ? null : new { value = ends, precision = "day" };
-            data["place"] = city is null ? null : new { mentions = new object[] { new { text = city, kind = 0 } } };
+            data["starts"] = starts is null ? null : new { value = starts, precisionLevel = "day" };
+            data["ends"] = ends is null ? null : new { value = ends, precisionLevel = "day" };
+            data["place"] = city is null ? null : new { mentions = new object[] { new { text = city, type = 0 } } };
             data["context"] = new { sourceName = name };
         });
 

@@ -1,7 +1,7 @@
 {
-  "repository": "wow-two-sdk-beta/wow-two-sdk-beta.harvest",
-  "tag": "v0.2.47",
-  "commit": "6a69b02bb8d35d7fc4d1f7fc4c78419f970340d6",
-  "path": "engineering/codebase/harvest.backend-services/tests/Contract/wow2.event.v1",
-  "copiedOn": "2026-11-20"
+  "repository": "wow-two-sdk-beta/wow-two-sdk-beta.scfd",
+  "tag": null,
+  "commit": "7fc26e0ac2842aa71b67e366d3f582edc55664ae",
+  "path": "engineering/codebase/scfd.backend-services/tests/Contract/wow2.event.v1",
+  "copiedOn": "2026-12-09"
 }

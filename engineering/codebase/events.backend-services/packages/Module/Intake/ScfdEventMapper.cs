@@ -28,10 +28,10 @@ internal static partial class ScfdEventMapper
         data is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty("revision", out var revision)
         && revision.ValueKind == JsonValueKind.Number && revision.TryGetInt32(out var number) ? number : null;
 
-    /// <summary>Reads the post's state, lowercase: <c>live</c>, <c>suspect</c> or <c>gone</c>, as a label or as SCFD's
-    /// <c>PostState</c> number (Live 0, Suspect 1, Gone 2); none when the payload names none.</summary>
+    /// <summary>Reads the post's status, lowercase: <c>live</c>, <c>suspect</c> or <c>gone</c>, as a label or as SCFD's
+    /// <c>PostStatus</c> number (Live 0, Suspect 1, Gone 2); none when the payload names none.</summary>
     public static string? PostState(JsonElement? data) =>
-        data is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty("state", out var state)
+        data is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty("status", out var state)
             ? state.ValueKind switch
             {
                 JsonValueKind.String => state.GetString()?.Trim().ToLowerInvariant(),
@@ -62,7 +62,7 @@ internal static partial class ScfdEventMapper
 
     /// <summary>Reads one string of the payload's top-level <c>context</c> object: the opaque defaults a selector subscription's
     /// source ref attaches to each record it delivers (harvest D9), such as <c>defaultKind</c>, <c>defaultCountry</c>,
-    /// <c>defaultTimeZone</c>, <c>sourceGroup</c> and <c>sourceName</c>. Trimmed; none when the payload has no context, the
+    /// <c>defaultTimeZone</c>, <c>postPublisher</c> and <c>sourceName</c>. Trimmed; none when the payload has no context, the
     /// key is missing or is not text, or the text is blank.</summary>
     /// <param name="data">The payload.</param>
     /// <param name="key">The context key, case-sensitive.</param>
@@ -114,7 +114,7 @@ internal static partial class ScfdEventMapper
                 links.Add(new ObservationLinkModel
                 {
                     Url = String(link, "url"),
-                    SourceId = String(link, "sourceId"),
+                    SourceId = String(link, "postSourceId"),
                     CaptureId = String(link, "captureId"),
                     CapturedAtUtc = Time(link, "capturedAtUtc"),
                     SourceFields = index == origin && machine.Count > 0 ? WithMachineTitles(fields, machine) : fields,
@@ -199,7 +199,7 @@ internal static partial class ScfdEventMapper
 
         foreach (var item in media.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object))
         {
-            if (!string.Equals(String(item, "kind"), "image", StringComparison.OrdinalIgnoreCase) || SafeHttpsUrl(item, "url") is not { } url)
+            if (!string.Equals(String(item, "type"), "image", StringComparison.OrdinalIgnoreCase) || SafeHttpsUrl(item, "url") is not { } url)
                 continue;
 
             images.Add(new EventImage { Url = url, FileRef = Guid.TryParse(String(item, "fileRef")?.Trim(), out var file) ? file.ToString("D") : null });
@@ -368,7 +368,7 @@ internal static partial class ScfdEventMapper
         return TryReadWhen(date, name, out when, out reason);
     }
 
-    /// <summary>Reads one SCFD date, <c>{ value, precision, certainty }</c>, at the precision it states. A <c>certainty</c> of
+    /// <summary>Reads one SCFD date, <c>{ value, precisionLevel, certaintyType }</c>, at the precision it states. A <c>certaintyType</c> of
     /// <c>estimated</c> (an AI-estimated date of an undated post) reads as <see cref="DateCertainty.Estimated"/>, so it shows as
     /// approximate; <c>stated</c>, absent or any other value reads as <see cref="DateCertainty.Announced"/>.</summary>
     private static bool TryReadWhen(JsonElement date, string name, out EventWhen? when, out string reason)
@@ -376,7 +376,7 @@ internal static partial class ScfdEventMapper
         when = null;
         reason = string.Empty;
         var value = date.ValueKind == JsonValueKind.Object ? String(date, "value")?.Trim() : null;
-        var precision = date.ValueKind == JsonValueKind.Object ? String(date, "precision")?.Trim().ToLowerInvariant() : null;
+        var precision = date.ValueKind == JsonValueKind.Object ? String(date, "precisionLevel")?.Trim().ToLowerInvariant() : null;
         var match = value is null ? null : DatePattern().Match(value);
         string? read = null;
         DatePrecision kind = DatePrecision.Unknown;
@@ -404,7 +404,7 @@ internal static partial class ScfdEventMapper
             return false;
         }
 
-        var certainty = String(date, "certainty")?.Trim().Equals("estimated", StringComparison.OrdinalIgnoreCase) == true
+        var certainty = String(date, "certaintyType")?.Trim().Equals("estimated", StringComparison.OrdinalIgnoreCase) == true
             ? DateCertainty.Estimated
             : DateCertainty.Announced;
         when = new EventWhen { Value = read, Precision = kind, Certainty = certainty };
@@ -453,7 +453,7 @@ internal static partial class ScfdEventMapper
                     if (text is null)
                         continue;
 
-                    // SCFD writes the kind as a label or as LocationKind's number (City 0 … Address 5).
+                    // SCFD writes the type as a label or as LocationType's number (City 0 … Address 5).
                     if (IsLinkKind(mention, "city", 0)) city ??= text;
                     else if (IsLinkKind(mention, "region", 1)) region ??= text;
                     else if (IsLinkKind(mention, "street", 3)) street ??= text;
@@ -538,7 +538,7 @@ internal static partial class ScfdEventMapper
             var currency = String(price, "currency")?.Trim().ToUpperInvariant();
             offers.Add(new EventOffer
             {
-                Kind = IsLinkKind(price, "role", "ticket", 1) ? OfferKind.Ticket : OfferKind.Other,
+                Kind = IsLinkKind(price, "roleType", "ticket", 1) ? OfferKind.Ticket : OfferKind.Other,
                 MinPrice = min,
                 MaxPrice = max,
                 Currency = currency is { Length: 3 } && currency.All(char.IsAsciiLetterUpper) ? currency : null,
@@ -569,7 +569,7 @@ internal static partial class ScfdEventMapper
             _ => EventStatus.Scheduled,
         };
 
-    private static bool IsLinkKind(JsonElement element, string label, int number) => IsLinkKind(element, "kind", label, number);
+    private static bool IsLinkKind(JsonElement element, string label, int number) => IsLinkKind(element, "type", label, number);
 
     private static bool IsLinkKind(JsonElement element, string property, string label, int number) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var kind) && kind.ValueKind switch

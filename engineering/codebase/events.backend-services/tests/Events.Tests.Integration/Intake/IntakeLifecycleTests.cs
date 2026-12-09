@@ -31,7 +31,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         await fixture.PollAsync(source);
         var published = (await EventsAsync(slug, new EventQuery())).Single();
 
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", type: "link.state", edit: data => data["state"] = "gone"));
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", type: "link.state", edit: data => data["status"] = "gone"));
         await fixture.PollAsync(source);
 
         (await EventsAsync(slug, new EventQuery())).Should().BeEmpty("a gone listing takes the event off the published feed");
@@ -40,7 +40,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         held.ReviewedBy.Should().Be($"{IntakeProcessor.SourceActor}{source.Instance}");
         held.ReviewReason.Should().Be(IntakeProcessor.GoneReason);
 
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", type: "link.state", edit: data => data["state"] = "live"));
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", type: "link.state", edit: data => data["status"] = "live"));
         await fixture.PollAsync(source);
 
         var back = (await EventsAsync(slug, new EventQuery())).Single();
@@ -56,7 +56,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Past show", edit: Past));
         await fixture.PollAsync(source);
 
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 2, "Past show", type: "post.changed", edit: data => { Past(data); data["state"] = "gone"; }));
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 2, "Past show", type: "post.changed", edit: data => { Past(data); data["status"] = "gone"; }));
         await fixture.PollAsync(source);
 
         (await EventsAsync(slug, new EventQuery { From = new DateOnly(2026, 1, 1) })).Should().ContainSingle("listings end after their events");
@@ -78,8 +78,8 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         await TrackAsync(events.Single(item => item.Facts.Title.Values.Single() == "Tracked show").Id);
 
         fixture.Feed.Append(source,
-            ScfdRecords.Post(reviewed, 1, "Reviewed show", type: "link.state", edit: data => data["state"] = "gone"),
-            ScfdRecords.Post(tracked, 1, "Tracked show", type: "link.state", edit: data => data["state"] = "gone"));
+            ScfdRecords.Post(reviewed, 1, "Reviewed show", type: "link.state", edit: data => data["status"] = "gone"),
+            ScfdRecords.Post(tracked, 1, "Tracked show", type: "link.state", edit: data => data["status"] = "gone"));
         await fixture.PollAsync(source);
 
         (await EventsAsync(slug, new EventQuery())).Should().HaveCount(2, "a person's decision and a tracked event stay published");
@@ -295,8 +295,8 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         held.ReviewReason.Should().Be(IntakeProcessor.UnmatchedReason);
 
         fixture.Feed.Append(source,
-            ScfdRecords.Post(post, 2, "Concert", type: "link.state", edit: data => data["state"] = "gone"),
-            ScfdRecords.Post(post, 2, "Concert", type: "link.state", edit: data => data["state"] = "live"));
+            ScfdRecords.Post(post, 2, "Concert", type: "link.state", edit: data => data["status"] = "gone"),
+            ScfdRecords.Post(post, 2, "Concert", type: "link.state", edit: data => data["status"] = "live"));
         await fixture.PollAsync(source);
 
         (await EventsAsync(slug, new EventQuery())).Should().BeEmpty("lifecycle records still arrive for an unmatched post and release nothing");
@@ -339,7 +339,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
 
         fixture.Feed.Append(source,
             ScfdRecords.Post(post, 3, "Runway show, new date", type: "post.changed"),
-            ScfdRecords.Post(gone, 3, "Gone show, matching", type: "post.changed", edit: data => data["state"] = "gone"));
+            ScfdRecords.Post(gone, 3, "Gone show, matching", type: "post.changed", edit: data => data["status"] = "gone"));
         await fixture.PollAsync(source);
 
         var back = (await EventsAsync(slug, new EventQuery())).Should().ContainSingle().Subject;
@@ -384,7 +384,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
     }
 
     /// <summary>A selector subscription's source ref names its source in the record's payload <c>context</c> (<c>sourceName</c>,
-    /// else <c>sourceGroup</c>), ahead of the delivery's own context and the intake source's name: one intake source reads
+    /// else <c>postPublisher</c>), ahead of the delivery's own context and the intake source's name: one intake source reads
     /// "via CAEx" and "via Uzexpocentre" from the records it pulls.</summary>
     [Fact]
     public async Task SelectorSource_ShouldNameTheSourceFromThePayloadContext()
@@ -392,17 +392,17 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         var (slug, source) = await SelectorSourceAsync();
         var (named, grouped, enveloped, bare) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         fixture.Feed.Append(source,
-            ScfdRecords.Post(named, 1, "Named", edit: data => data["context"] = new { catalog = "ocharo-fashion", sourceGroup = "caex", sourceName = "CAEx" })
+            ScfdRecords.Post(named, 1, "Named", edit: data => data["context"] = new { catalog = "ocharo-fashion", postPublisher = "caex", sourceName = "CAEx" })
                 with { Context = Context(("sourceName", "Envelope name")) },
-            ScfdRecords.Post(grouped, 1, "Grouped", edit: data => data["context"] = new { catalog = "ocharo-fashion", sourceGroup = "Uzexpocentre" })
+            ScfdRecords.Post(grouped, 1, "Grouped", edit: data => data["context"] = new { catalog = "ocharo-fashion", postPublisher = "Uzexpocentre" })
                 with { Context = Context(("sourceName", "Envelope name")) },
-            ScfdRecords.Post(enveloped, 1, "Enveloped") with { Context = Context(("sourceGroup", "Afisha Uzbekistan")) },
+            ScfdRecords.Post(enveloped, 1, "Enveloped") with { Context = Context(("postPublisher", "Afisha Uzbekistan")) },
             ScfdRecords.Post(bare, 1, "Bare"));
 
         await fixture.PollAsync(source);
 
         (await SourceOfAsync(slug, source, named)).Name.Should().Be("CAEx", "the payload's sourceName comes first");
-        (await SourceOfAsync(slug, source, grouped)).Name.Should().Be("Uzexpocentre", "the payload's sourceGroup beats the envelope's sourceName");
+        (await SourceOfAsync(slug, source, grouped)).Name.Should().Be("Uzexpocentre", "the payload's postPublisher beats the envelope's sourceName");
         (await SourceOfAsync(slug, source, enveloped)).Name.Should().Be("Afisha Uzbekistan", "no payload context: the delivery's context names it as before");
         (await SourceOfAsync(slug, source, bare)).Name.Should().Be(source.Name, "nothing names it: the intake source's name stands");
     }
@@ -444,7 +444,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
     {
         var (slug, source) = await SourceAsync();
         var post = Guid.NewGuid();
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", edit: Posted) with { Context = Context(("sourceGroup", "Afisha Uzbekistan")) });
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", edit: Posted) with { Context = Context(("postPublisher", "Afisha Uzbekistan")) });
         await fixture.PollAsync(source);
         var tracked = await TrackedAsync(slug);
         tracked.Event.Sources.Single().Should().Match<EventSourceModel>(item =>
@@ -452,7 +452,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         await TrackAsync(tracked.Event.Id);
 
         fixture.Feed.Append(source,
-            ScfdRecords.Post(post, 2, "Show", type: "post.changed", edit: Posted) with { Context = Context(("sourceGroup", "Afisha Uzbekistan"), ("sourceName", "Afisha")) },
+            ScfdRecords.Post(post, 2, "Show", type: "post.changed", edit: Posted) with { Context = Context(("postPublisher", "Afisha Uzbekistan"), ("sourceName", "Afisha")) },
             ScfdRecords.Post(post, 3, "Concert", type: IntakeProcessor.UnmatchedType) with { Context = Context(("sourceName", "Afisha")) },
             ScfdRecords.Post(post, 3, "Concert", type: "link.state") with { Context = Context(("sourceName", "Afisha")) });
         await fixture.PollAsync(source);
@@ -469,7 +469,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
     }
 
     private static void Posted(Dictionary<string, object?> data) =>
-        data["postedAt"] = new { value = "2026-11-08T09:00:00+05:00", precision = "second", timeZone = "Asia/Tashkent" };
+        data["postedAt"] = new { value = "2026-11-08T09:00:00+05:00", precisionLevel = "second", timeZone = "Asia/Tashkent" };
 
     private static Dictionary<string, string> Context(params (string Key, string Value)[] pairs) =>
         pairs.Append(("catalog", "ocharo-fashion")).ToDictionary(pair => pair.Item1, pair => pair.Item2);
@@ -496,7 +496,7 @@ public sealed class IntakeLifecycleTests(IntakeFixture fixture) : IClassFixture<
         return (await call(scope.ServiceProvider.GetRequiredService<IEventTrackingBroker>())).ValueOrThrow();
     }
 
-    private static void Past(Dictionary<string, object?> data) => data["starts"] = new { value = "2026-10-01", precision = "day" };
+    private static void Past(Dictionary<string, object?> data) => data["starts"] = new { value = "2026-10-01", precisionLevel = "day" };
 
     private async Task<(string Slug, EventsIntakeSourceOptions Source)> SourceAsync(Action<EventsIntakeSourceOptions>? configure = null)
     {

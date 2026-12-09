@@ -250,6 +250,7 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
     private async Task<ObservationEntity> ProcessAsync(IntakePageState page, ScfdDeliveryRecord record, CancellationToken cancellationToken)
     {
         var data = record.Data is { ValueKind: not JsonValueKind.Undefined and not JsonValueKind.Null } value ? value : (JsonElement?)null;
+        var links = ScfdEventMapper.Links(data);
         var observation = new ObservationEntity
         {
             Id = Guid.CreateVersion7(page.Now),
@@ -267,7 +268,7 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
             ObservedAt = StoredClock.Truncate((record.OccurredAtUtc ?? page.Now).ToUniversalTime()),
             ReceivedAt = page.Now,
             MappingVersion = ScfdEventMapper.MappingVersion(data),
-            Links = EventsJson.Write(ScfdEventMapper.Links(data)),
+            Links = EventsJson.Write(links),
             Payload = EventsJson.Write(data),
             State = Recorded,
         };
@@ -284,7 +285,7 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
             else
                 await RecordAsync(page, observation, cancellationToken);
             await ApplyLifecycleAsync(page, observation, data, cancellationToken);
-            await DescribeSourceAsync(page, record, observation, data, cancellationToken);
+            await DescribeSourceAsync(page, record, observation, data, links.Min(link => link.CapturedAtUtc), cancellationToken);
         }
 
         return observation;
@@ -342,8 +343,14 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
         }
 
         var sourceId = $"{instance}/{postId:D}";
-        var url = ScfdEventMapper.Links(payload).Select(link => link.Url).FirstOrDefault(link => !string.IsNullOrEmpty(link));
+        var url = ScfdEventMapper.Links(payload).Select(link => EventSourceUrl.Normalize(link.Url)).FirstOrDefault(link => link is not null);
         var identity = await db.Sources.FirstOrDefaultAsync(row => row.CatalogId == page.Catalog.Id && row.Kind == Scfd && row.SourceId == sourceId, cancellationToken);
+        if (url is null && EventSourceUrl.Normalize(identity?.Url) is null)
+        {
+            Quarantine(observation, "no valid external source link");
+            return;
+        }
+
         if (post is null)
         {
             post = new SourcePostEntity { SourceInstance = instance, PostId = postId, CatalogId = page.Catalog.Id, EventId = identity?.EventId };
@@ -599,23 +606,42 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
     /// <summary>Keeps the post's event source as the source last reported it (E15): its name, its listing's state and when
     /// it was posted, so a consumer shows "via Afisha" and a removed listing, whatever the source's review policy.</summary>
     /// <remarks>
-    ///   - the name: the payload's context <c>sourceName</c>, else <c>sourceGroup</c> (a selector subscription's source ref
-    ///     names its source there), else the record's own context <c>sourceName</c>, else <c>sourceGroup</c>, else the
+    ///   - the name: the payload's context <c>sourceName</c>, else <c>postPublisher</c> (a selector subscription's source ref
+    ///     names its source there), else the record's own context <c>sourceName</c>, else <c>postPublisher</c>, else the
     ///     intake source's name
-    ///   - the state: the payload's <c>state</c>; <c>unmatched</c> on <c>post.unmatched</c>, which stays until a revision
+    ///   - the state: the payload's <c>status</c>; <c>unmatched</c> on <c>post.unmatched</c>, which stays until a revision
     ///     passes the filter again (<c>post.new</c>, <c>post.changed</c>, <c>post.extracted</c>), so a listing's gone or live
     ///     record never hides it
     ///   - the posted time: the payload's <c>postedAt</c>; a record that names none keeps the one before
+    ///   - the harvest date: the earliest capture timestamp in the source's evidence, including older deliveries
     ///   - a quarantined or stale record (an older revision than stored) changes nothing, and so does a superseded one,
     ///     except a <c>post.new</c>, <c>post.changed</c> or <c>post.extracted</c> at the stored revision: a selector change
     ///     re-matching the post, which sets the state from its payload as any matching revision does
     /// </remarks>
-    private async Task DescribeSourceAsync(IntakePageState page, ScfdDeliveryRecord record, ObservationEntity observation, JsonElement? data, CancellationToken cancellationToken)
+    private async Task DescribeSourceAsync(IntakePageState page, ScfdDeliveryRecord record, ObservationEntity observation,
+        JsonElement? data, DateTimeOffset? capturedAt, CancellationToken cancellationToken)
     {
         if (observation.State == Quarantined || observation.PostId is not { } postId)
             return;
 
         var instance = page.Source.Instance;
+        var sourceId = $"{instance}/{postId:D}";
+        var source = db.Sources.Where(row => row.CatalogId == page.Catalog.Id && row.Kind == Scfd && row.SourceId == sourceId);
+        var identity = db.Sources.Local.FirstOrDefault(row => row.CatalogId == page.Catalog.Id && row.Kind == Scfd && row.SourceId == sourceId)
+            ?? await source.FirstOrDefaultAsync(cancellationToken);
+        if (identity is null)
+            return;
+
+        if (capturedAt is { } captured && (identity.HarvestedAt is null || captured < identity.HarvestedAt))
+        {
+            var harvestedAt = StoredClock.Truncate(captured.ToUniversalTime());
+            if (db.Entry(identity).State == EntityState.Added)
+                identity.HarvestedAt = harvestedAt;
+            else
+                await source.Where(row => row.HarvestedAt == null || row.HarvestedAt > harvestedAt)
+                    .ExecuteUpdateAsync(update => update.SetProperty(row => row.HarvestedAt, (DateTimeOffset?)harvestedAt), cancellationToken);
+        }
+
         var latest = await db.SourcePosts.AsNoTracking()
             .Where(row => row.SourceInstance == instance && row.CatalogId == page.Catalog.Id && row.PostId == postId)
             .Select(row => (int?)row.LatestRevision)
@@ -625,15 +651,9 @@ internal sealed class IntakeProcessor(EventsDbContext db, IObservationFeed feed,
         if (observation.State == Superseded && !(MatchingTypes.Contains(observation.Type) && observation.Revision is { } at && latest == at))
             return;
 
-        var sourceId = $"{instance}/{postId:D}";
-        var identity = db.Sources.Local.FirstOrDefault(row => row.CatalogId == page.Catalog.Id && row.Kind == Scfd && row.SourceId == sourceId)
-            ?? await db.Sources.FirstOrDefaultAsync(row => row.CatalogId == page.Catalog.Id && row.Kind == Scfd && row.SourceId == sourceId, cancellationToken);
-        if (identity is null)
-            return;
-
         identity.Name = Fit(
-            ScfdEventMapper.ContextValue(data, "sourceName") ?? ScfdEventMapper.ContextValue(data, "sourceGroup")
-            ?? ContextValue(record, "sourceName") ?? ContextValue(record, "sourceGroup") ?? page.Source.Name,
+            ScfdEventMapper.ContextValue(data, "sourceName") ?? ScfdEventMapper.ContextValue(data, "postPublisher")
+            ?? ContextValue(record, "sourceName") ?? ContextValue(record, "postPublisher") ?? page.Source.Name,
             EventsConstants.MaxNameLength);
         if (observation.Type == UnmatchedType)
             identity.State = UnmatchedState;

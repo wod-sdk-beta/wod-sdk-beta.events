@@ -53,7 +53,7 @@ service root; `{c}` is a catalog slug. Query names are the query records' proper
 | `POST …/catalogs/{c}/observations/{id}/dismiss` | review `DismissChangeAsync` | `events.review` · `events:review` |
 | `GET …/catalogs/{c}/observations?state&eventId&cursor&limit` | review `ListObservationsAsync` | `events.review` · `events:review` |
 | `GET …/catalogs/{c}/observations/{id}` | review `GetObservationAsync` | `events.review` · `events:review` |
-| `GET …/catalogs/{c}/tracking?trackedOnly&stage&stages&excludeStages&priority&from&to&kind&kinds&city&cities&status&country&countries&excludeCountries&includeUnknownCountry&sources&publishedSince&text&deadlineBefore&includeUndated&sort&cursor&limit` | tracking `ListAsync`; list keys repeat (`countries=UZ&countries=KZ`); an untracked event reads as the workflow's default stage for `stage`, `stages` and `excludeStages` (a stage in both is a 400); an event with no country matches a country filter only with `includeUnknownCountry=true`; a two-letter `text` also finds the events in that country; `kinds`, `cities` and `sources` list an event in any value, with `kind` and `city` adding to them; `sort` is `starts` (default), `added` or `deadline`, and its cursor holds for that sort only — § Tracking list: filters, sorts and facets | `events.read` · `events:read` |
+| `GET …/catalogs/{c}/tracking?trackedOnly&stage&stages&excludeStages&priority&from&to&kind&kinds&city&cities&status&country&countries&excludeCountries&includeUnknownCountry&sources&publishedSince&text&deadlineBefore&includeUndated&sort&cursor&limit` | tracking `ListAsync`; list keys repeat (`countries=UZ&countries=KZ`); an untracked event reads as the workflow's default stage for `stage`, `stages` and `excludeStages` (a stage in both is a 400); an event with no country matches a country filter only with `includeUnknownCountry=true`; a two-letter `text` also finds the events in that country; `kinds`, `cities` and `sources` list an event in any value, with `kind` and `city` adding to them; `sort` is `starts` (default), `added`, `harvested` or `deadline`, and its cursor holds for that sort only — § Tracking list: filters, sorts and facets | `events.read` · `events:read` |
 | `GET …/catalogs/{c}/tracking/facets?<the list's filters>` | tracking `GetFacetsAsync(TrackingQuery)`: `total` and the counts per value of `countries`, `cities`, `kinds`, `stages`, `priorities`, `sources`, plus `openDeadline`, each facet counted without its own selection; `cursor`, `limit` and `sort` are accepted and play no part | `events.read` · `events:read` |
 | `GET …/catalogs/{c}/tracking/summary?today=&deadlineKinds=` | tracking `GetSummaryAsync(TrackingSummaryQuery)`: `byStage` (tracked events), `untracked` (published events the organization does not track), `upcomingDeadlines` (the nearest five of published events not cancelled, untracked ones under the default stage with `tracked: false`, lost stages left out, only the repeated `deadlineKinds` when given) | `events.read` · `events:read` |
 | `GET …/catalogs/{c}/tracking/{eventId}` | tracking `GetAsync` | `events.read` · `events:read` |
@@ -99,7 +99,7 @@ organization (403 without one; another organization's private catalog is 404; a 
   (an event's own: `scheduled`, `cancelled`, …) and `city` are now passed through to the module, which the tracking list
   dropped before.
 - `sources` (at most 50 values) matches the **name each source of an event is stored under** — the `name` column of
-  `events_event_sources`, which intake fills from the SCFD record's `context.sourceName`, else its `sourceGroup`, else the
+  `events_event_sources`, which intake fills from the SCFD record's `context.sourceName`, else its `postPublisher`, else the
   intake source's own name (`Afisha`, `Uzexpocentre`) — compared without case and trimmed (`sources=afisha`). An event
   lists when any of its sources has that name, so a cross-source event (E17, `matched_by` `rule:title-date-city`) lists
   under every publisher that reported it. `matched_by` is a rule, never a name. The reserved value `curated` matches the
@@ -108,10 +108,10 @@ organization (403 without one; another organization's private catalog is 404; a 
   until its next delivery) matches no value, `curated` included. Several values OR together, `curated` among them.
 - `publishedSince` is an instant (`2026-11-10T09:00:00Z`; no offset reads as UTC): lists the events whose `publishedAtUtc` is
   on or after it, the base of E31's "new since your last visit".
-- `sort` is `starts` (default: start ascending, unknown last, then title), `added` (newest `publishedAtUtc` first) or
-  `deadline` (the earliest start among an event's **open** deadlines — those whose span has not ended on the module's UTC day
-  — first, events with none last, then title). Every order ends on the event id, so equal values keep one order. An unknown
-  `sort` is a 400. Month dividers are the client's concern: they help under `starts` only.
+- `sort` is `starts` (default: start ascending, unknown last, then title), `added` (newest `publishedAtUtc` first),
+  `harvested` (newest first by each event's earliest source capture, unknown last), or `deadline` (the earliest start
+  among its open deadlines, events with none last, then title). Every order ends on the event id. An unknown sort is
+  a 400. A source's optional `harvestedAtUtc` is the earliest capture timestamp stored in its intake evidence.
 - The cursor is a keyset: it holds the sort values of the last event returned, bound to the catalog and the sort, so an
   event published, removed or retracked between two pages never repeats or skips a neighbour. A cursor from one sort (or
   catalog) is a 400 under another, and so is any cursor of the earlier offset kind, one that does not decode, and one that
@@ -235,5 +235,6 @@ its own selection** (the SCFD console's chip rule) and under every other, so a c
 - Desk's `showcase_events` maps: `date_precision` `day` → `day`, `announced`; `month` → `month` with the value
   `yyyy-MM`, `announced`; `estimated` → `month`, `estimated`; `unknown` → no value. `status` → `tracking.stage`
   (Ocharo's workflow, written first with `PUT workflow`), `format` → `kind`, `scope` dropped (derived).
+- Each row requires an absolute HTTP(S) `sourceUrl` for the page that reported the event.
 - The answer is `EventImportReport`: counts and one map entry per row (`legacyId` → `eventId`, `trackingId`,
   outcome); a rerun returns the same ids.

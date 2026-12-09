@@ -53,7 +53,7 @@ public sealed class IntakeFactsTests
     [Fact]
     public void TryFacts_ShouldGiveTheDefaultCountry_WhenTheRecordNamesNoCity()
     {
-        var facts = Facts(Source(cities: ["Tashkent"]), """{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"kind":"venue","text":"Humo Arena"}]}}""");
+        var facts = Facts(Source(cities: ["Tashkent"]), """{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"venue","text":"Humo Arena"}]}}""");
 
         facts.Place!.Country.Should().Be("UZ");
     }
@@ -167,7 +167,7 @@ public sealed class IntakeFactsTests
         "{\"schema\":\"wow2.event.v1\",\"title\":\"Show\"" + (kind is null ? string.Empty : $",\"kind\":\"{kind}\"") + Context(context) + "}";
 
     private static string Starting(string? context, string starts) =>
-        "{\"schema\":\"wow2.event.v1\",\"title\":\"Show\",\"starts\":{\"value\":\"" + starts + "\",\"precision\":\"minute\"}" + Context(context) + "}";
+        "{\"schema\":\"wow2.event.v1\",\"title\":\"Show\",\"starts\":{\"value\":\"" + starts + "\",\"precisionLevel\":\"minute\"}" + Context(context) + "}";
 
     private static string Context(string? context) => context is null ? string.Empty : ",\"context\":" + context;
 

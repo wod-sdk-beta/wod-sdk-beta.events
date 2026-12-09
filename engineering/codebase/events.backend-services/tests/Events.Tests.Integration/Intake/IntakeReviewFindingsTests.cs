@@ -105,7 +105,7 @@ public sealed class IntakeReviewFindingsTests(IntakeFixture fixture) : IClassFix
         var (_, source) = await SourceAsync();
         var post = Guid.NewGuid();
         fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Show", edit: data =>
-            data["links"] = new object[] { new { url = "https://afisha.example/x", sourceId = Guid.NewGuid(), sourceFields = new { price = "100000" } } }));
+            data["links"] = new object[] { new { url = "https://afisha.example/x", postSourceId = Guid.NewGuid(), sourceFields = new { price = "100000" } } }));
         await fixture.PollAsync(source);
 
         fixture.Feed.Append(source, ScfdRecords.Raw("post.purged", null, post));

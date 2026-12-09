@@ -21,8 +21,8 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show",
-             "starts":{"value":"2026-11-03T19:00:00+05:00","precision":"second"},
-             "ends":{"value":"2026-11","precision":"month"}}
+             "starts":{"value":"2026-11-03T19:00:00+05:00","precisionLevel":"second"},
+             "ends":{"value":"2026-11","precisionLevel":"month"}}
             """);
 
         facts.Starts.Should().Be(new EventWhen { Value = "2026-11-03T19:00", Precision = DatePrecision.Minute, Certainty = DateCertainty.Announced });
@@ -33,14 +33,14 @@ public sealed class ScfdEventMapperTests
     /// 2026-11-10): the mentions name the venue and the whole address, schema.org's address is one plain string, and
     /// nothing names a city or a country. The mentions keep <c>geo: null</c>; schema.org's coordinates are strings.</summary>
     internal const string LivePlaceBefore = """
-        "place":{"mentions":[{"text":"Дворец творчества молодёжи","kind":"venue","geo":null},{"text":"Ташкент, просп. Мустакиллик, 2","kind":"address","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
+        "place":{"mentions":[{"text":"Дворец творчества молодёжи","type":"venue","geo":null},{"text":"Ташкент, просп. Мустакиллик, 2","type":"address","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
         "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи","address":"Ташкент, просп. Мустакиллик, 2","geo":{"@type":"GeoCoordinates","latitude":"41.3153000","longitude":"69.2727000"}}}
         """;
 
     /// <summary>The same place after SCFD's fix (parser afisha-html@4, from the adapter's code and tests, not yet seen on
     /// dev): city and street mentions replace the address mention, and schema.org's address becomes a PostalAddress.</summary>
     internal const string LivePlaceAfter = """
-        "place":{"mentions":[{"text":"Дворец творчества молодёжи","kind":"venue","geo":null},{"text":"Ташкент","kind":"city","geo":null},{"text":"просп. Мустакиллик, 2","kind":"street","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
+        "place":{"mentions":[{"text":"Дворец творчества молодёжи","type":"venue","geo":null},{"text":"Ташкент","type":"city","geo":null},{"text":"просп. Мустакиллик, 2","type":"street","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
         "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи","address":{"@type":"PostalAddress","addressLocality":"Ташкент","streetAddress":"просп. Мустакиллик, 2"},"geo":{"@type":"GeoCoordinates","latitude":"41.3153000","longitude":"69.2727000"}}}
         """;
 
@@ -77,7 +77,7 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show",
-             "place":{"mentions":[{"kind":4,"text":"Venue"},{"kind":0,"text":"Ташкент"},{"kind":3,"text":"Street 2"},{"kind":5,"text":"Whole address"}]}}
+             "place":{"mentions":[{"type":4,"text":"Venue"},{"type":0,"text":"Ташкент"},{"type":3,"text":"Street 2"},{"type":5,"text":"Whole address"}]}}
             """);
 
         facts.Place.Should().BeEquivalentTo(new EventPlace { Venue = "Venue", Address = "Whole address", City = "Tashkent" });
@@ -90,7 +90,7 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show",
-             "place":{"mentions":[{"kind":"venue","text":"Дворец творчества молодёжи"}]},
+             "place":{"mentions":[{"type":"venue","text":"Дворец творчества молодёжи"}]},
              "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи",
                "address":{"@type":"PostalAddress","addressLocality":"Ташкент","streetAddress":"просп. Мустакиллик, 2"},
                "geo":{"@type":"GeoCoordinates","latitude":"41.3153000","longitude":"69.2727000"}}}}
@@ -116,7 +116,7 @@ public sealed class ScfdEventMapperTests
     [InlineData("Tashkent", "Tashkent")]
     public void TryMap_ShouldNameAKnownCityInOneLatinSpelling(string written, string city)
     {
-        var fromMention = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"kind":"city","text":"CITY"}]}}""".Replace("CITY", written));
+        var fromMention = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"CITY"}]}}""".Replace("CITY", written));
         var fromSchemaOrg = Map("""
             {"schema":"wow2.event.v1","title":"Show",
              "schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}
@@ -129,15 +129,15 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldPassAnUnknownCityThrough_AsTheSourceWroteIt()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"kind":"city","text":"Париж"}]}}""");
+        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"Париж"}]}}""");
 
         facts.Place!.City.Should().Be("Париж");
     }
 
     private static string LiveRecord(string place) => $$$"""
         {"schema":"wow2.event.v1","title":"Показ мод The Fashion Show Line 2026",
-         "starts":{"value":"2026-11-21T17:00+05:00","precision":"second"},
-         "postedAt":{"value":"2026-10-14","precision":"day"},
+         "starts":{"value":"2026-11-21T17:00+05:00","precisionLevel":"second"},
+         "postedAt":{"value":"2026-10-14","precisionLevel":"day"},
          "organizer":null,
          "offers":[{"min":100000,"currency":"UZS"}],
          {{{place}}},
@@ -145,9 +145,9 @@ public sealed class ScfdEventMapperTests
         """;
 
     [Theory]
-    [InlineData("""{"value":"2026","precision":"year"}""", "2026", DatePrecision.Year)]
-    [InlineData("""{"value":"2026-10-15","precision":"day"}""", "2026-10-15", DatePrecision.Day)]
-    [InlineData("""{"value":"2026-10-15T09","precision":"hour"}""", "2026-10-15T09:00", DatePrecision.Minute)]
+    [InlineData("""{"value":"2026","precisionLevel":"year"}""", "2026", DatePrecision.Year)]
+    [InlineData("""{"value":"2026-10-15","precisionLevel":"day"}""", "2026-10-15", DatePrecision.Day)]
+    [InlineData("""{"value":"2026-10-15T09","precisionLevel":"hour"}""", "2026-10-15T09:00", DatePrecision.Minute)]
     public void TryMap_ShouldReadStarts(string starts, string value, DatePrecision precision)
     {
         var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","starts":{{starts}}}""");
@@ -159,14 +159,14 @@ public sealed class ScfdEventMapperTests
     /// <summary>SCFD's <c>certainty</c> (S17): <c>estimated</c> is an AI-estimated date and reads as an estimate at the
     /// precision it states; <c>stated</c>, none, or a value Events does not know reads as announced, as before.</summary>
     [Theory]
-    [InlineData("""{"value":"2026-12","precision":"month","certainty":"estimated"}""", "2026-12", DatePrecision.Month, DateCertainty.Estimated)]
-    [InlineData("""{"value":"2026-12-12","precision":"day","certainty":"estimated"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Estimated)]
-    [InlineData("""{"value":"2026","precision":"year","certainty":" Estimated "}""", "2026", DatePrecision.Year, DateCertainty.Estimated)]
-    [InlineData("""{"value":"2026-12-12","precision":"day","certainty":"stated"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
-    [InlineData("""{"value":"2026-12-12T19:00:00+05:00","precision":"second","certainty":"stated"}""", "2026-12-12T19:00", DatePrecision.Minute, DateCertainty.Announced)]
-    [InlineData("""{"value":"2026-12-12","precision":"day"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
-    [InlineData("""{"value":"2026-12-12","precision":"day","certainty":"confirmed"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
-    [InlineData("""{"value":"2026-12-12","precision":"day","certainty":null}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
+    [InlineData("""{"value":"2026-12","precisionLevel":"month","certaintyType":"estimated"}""", "2026-12", DatePrecision.Month, DateCertainty.Estimated)]
+    [InlineData("""{"value":"2026-12-12","precisionLevel":"day","certaintyType":"estimated"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Estimated)]
+    [InlineData("""{"value":"2026","precisionLevel":"year","certaintyType":" Estimated "}""", "2026", DatePrecision.Year, DateCertainty.Estimated)]
+    [InlineData("""{"value":"2026-12-12","precisionLevel":"day","certaintyType":"stated"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
+    [InlineData("""{"value":"2026-12-12T19:00:00+05:00","precisionLevel":"second","certaintyType":"stated"}""", "2026-12-12T19:00", DatePrecision.Minute, DateCertainty.Announced)]
+    [InlineData("""{"value":"2026-12-12","precisionLevel":"day"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
+    [InlineData("""{"value":"2026-12-12","precisionLevel":"day","certaintyType":"confirmed"}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
+    [InlineData("""{"value":"2026-12-12","precisionLevel":"day","certaintyType":null}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
     public void TryMap_ShouldReadTheDatesCertainty_AndNeverCallAnEstimateAnnounced(string starts, string value, DatePrecision precision, DateCertainty certainty)
     {
         var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","starts":{{starts}},"ends":{{starts}}}""");
@@ -188,8 +188,8 @@ public sealed class ScfdEventMapperTests
     [Theory]
     [InlineData("""{"schema":"wow2.event.v1"}""", "no title")]
     [InlineData("""{"schema":"wow2.event.v1","title":"   "}""", "no title")]
-    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"--03-14","precision":"day"}}""", "unreadable dates: starts '--03-14' at precision 'day'")]
-    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"2026-10","precision":"day"}}""", "unreadable dates: starts '2026-10' at precision 'day'")]
+    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"--03-14","precisionLevel":"day"}}""", "unreadable dates: starts '--03-14' at precision 'day'")]
+    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"2026-10","precisionLevel":"day"}}""", "unreadable dates: starts '2026-10' at precision 'day'")]
     public void TryMap_ShouldRefuseAMalformedPayload(string json, string reason)
     {
         ScfdEventMapper.TryMap(Json(json), Kinds, out _, out var why).Should().BeFalse();
@@ -202,7 +202,7 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show","description":"Long sourced text",
-             "media":[{"kind":"image","url":"https://cdn.example/a.jpg"}],
+             "media":[{"type":"image","url":"https://cdn.example/a.jpg"}],
              "sourceTags":["#fashion"]}
             """);
 
@@ -218,9 +218,9 @@ public sealed class ScfdEventMapperTests
         var copy = Guid.NewGuid();
         var facts = Map($$"""
             {"schema":"wow2.event.v1","title":"Show",
-             "media":[{"kind":"image","url":"https://cdn.example/a.jpg","fileRef":"{{copy:D}}"},
-                      {"kind":"image","url":"https://cdn.example/b.jpg","fileRef":null},
-                      {"kind":"image","url":"https://cdn.example/c.jpg"}]}
+             "media":[{"type":"image","url":"https://cdn.example/a.jpg","fileRef":"{{copy:D}}"},
+                      {"type":"image","url":"https://cdn.example/b.jpg","fileRef":null},
+                      {"type":"image","url":"https://cdn.example/c.jpg"}]}
             """);
 
         facts.Images.Should().Equal(
@@ -237,14 +237,14 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show",
-             "media":[{"kind":"video","url":"https://cdn.example/clip.mp4"},
-                      {"kind":"image","url":"http://cdn.example/plain.jpg"},
-                      {"kind":"image","url":"javascript:alert(1)"},
-                      {"kind":"image","url":"https://user:secret@cdn.example/a.jpg"},
-                      {"kind":"image","url":""},
-                      {"kind":"image"},
+             "media":[{"type":"video","url":"https://cdn.example/clip.mp4"},
+                      {"type":"image","url":"http://cdn.example/plain.jpg"},
+                      {"type":"image","url":"javascript:alert(1)"},
+                      {"type":"image","url":"https://user:secret@cdn.example/a.jpg"},
+                      {"type":"image","url":""},
+                      {"type":"image"},
                       "https://cdn.example/bare.jpg",
-                      {"kind":"image","url":"https://cdn.example/kept.jpg","fileRef":"files://stored/poster"}]}
+                      {"type":"image","url":"https://cdn.example/kept.jpg","fileRef":"files://stored/poster"}]}
             """);
 
         facts.Images.Should().Equal(new EventImage { Url = "https://cdn.example/kept.jpg" });
@@ -253,7 +253,7 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldCapTheImages_AtWhatTheValidatorAllows()
     {
-        var items = string.Join(',', Enumerable.Range(0, EventsConstants.MaxListLength + 5).Select(index => $$"""{"kind":"image","url":"https://cdn.example/{{index}}.jpg"}"""));
+        var items = string.Join(',', Enumerable.Range(0, EventsConstants.MaxListLength + 5).Select(index => $$"""{"type":"image","url":"https://cdn.example/{{index}}.jpg"}"""));
 
         var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","media":[{{items}}]}""");
 
@@ -330,9 +330,9 @@ public sealed class ScfdEventMapperTests
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Show",
              "organizer":{"name":" Mstar ","handle":"mstar","url":"https://t.me/mstar"},
-             "place":{"mentions":[{"text":"Tashkent","kind":0},{"text":"Main road 1","kind":"street"},{"text":"Hall","kind":4,"geo":{"latitude":41.3,"longitude":69.2}}]},
-             "offers":[{"amount":150000,"currency":"uzs","role":1},{"min":10,"max":5},{"free":true,"role":"listed"}],
-             "contentLinks":[{"url":"https://tickets.example/1","kind":0},{"url":"https://mstar.uz","kind":"site"}],
+             "place":{"mentions":[{"text":"Tashkent","type":0},{"text":"Main road 1","type":"street"},{"text":"Hall","type":4,"geo":{"latitude":41.3,"longitude":69.2}}]},
+             "offers":[{"amount":150000,"currency":"uzs","roleType":1},{"min":10,"max":5},{"free":true,"roleType":"listed"}],
+             "contentLinks":[{"url":"https://tickets.example/1","type":0},{"url":"https://mstar.uz","type":"site"}],
              "schemaOrg":{"eventStatus":"https://schema.org/EventPostponed","eventAttendanceMode":"https://schema.org/MixedEventAttendanceMode",
                           "location":{"address":{"addressCountry":"uz"}}}}
             """);
@@ -379,15 +379,15 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldKeepTheOnlySiteLink_WhenThePayloadNamesNoSourceLink()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","contentLinks":[{"url":"https://mstar.example.uz","kind":"site"}]}""");
+        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","contentLinks":[{"url":"https://mstar.example.uz","type":"site"}]}""");
 
         facts.Website.Should().Be("https://mstar.example.uz");
     }
 
     /// <summary>A payload whose post links sit on the aggregator, with one <c>site</c> content link per given URL.</summary>
     private static string WithSiteLinks(params string[] urls) =>
-        """{"schema":"wow2.event.v1","title":"Show","links":[{"url":"https://afisha.example.test/events/jazz-night","role":"primary"}],"contentLinks":["""
-        + string.Join(',', urls.Select(url => "{\"url\":\"" + url + "\",\"kind\":\"site\"}")) + "]}";
+        """{"schema":"wow2.event.v1","title":"Show","links":[{"url":"https://afisha.example.test/events/jazz-night","roleType":"primary"}],"contentLinks":["""
+        + string.Join(',', urls.Select(url => "{\"url\":\"" + url + "\",\"type\":\"site\"}")) + "]}";
 
     [Fact]
     public void MappingVersion_ShouldJoinTheStamp_WithinSixtyFourCharacters()
@@ -403,7 +403,7 @@ public sealed class ScfdEventMapperTests
     public void Links_ShouldReadTheEvidence_AndAddTheCaptureOnce()
     {
         var links = ScfdEventMapper.Links(Json("""
-            {"links":[{"url":"https://a.example/1","sourceId":"s-1","captureId":"c-1","capturedAtUtc":"2026-11-09T10:00:00+05:00","sourceFields":{"price":"10"}}],
+            {"links":[{"url":"https://a.example/1","postSourceId":"s-1","captureId":"c-1","capturedAtUtc":"2026-11-09T10:00:00+05:00","sourceFields":{"price":"10"}}],
              "capture":{"captureId":"c-2","capturedAtUtc":"2026-11-09T11:00:00Z","url":"https://a.example/1"}}
             """));
         var sameCapture = ScfdEventMapper.Links(Json("""
@@ -436,10 +436,10 @@ public sealed class ScfdEventMapperTests
     {
         var facts = Map("""
             {"schema":"wow2.event.v1","title":"Fair","deadlines":[
-              {"kind":"application","value":"2026-10-26","precision":"day","raw":"26 October","status":"open"},
-              {"kind":"application","value":"soon","precision":"day"},
-              {"kind":"stand-booking","value":"2026-11","precision":"month"},
-              {"kind":"application","value":null,"precision":"day"}]}
+              {"kind":"application","value":"2026-10-26","precisionLevel":"day","raw":"26 October","status":"open"},
+              {"kind":"application","value":"soon","precisionLevel":"day"},
+              {"kind":"stand-booking","value":"2026-11","precisionLevel":"month"},
+              {"kind":"application","value":null,"precisionLevel":"day"}]}
             """);
 
         facts.Deadlines.Should().Equal(
@@ -452,7 +452,7 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldKeepAtMostTheListLimitOfDeadlines()
     {
-        var many = string.Join(',', Enumerable.Range(1, EventsConstants.MaxListLength + 10).Select(day => $$"""{"kind":"application","value":"2026-10-{{day % 28 + 1:00}}","precision":"day"}"""));
+        var many = string.Join(',', Enumerable.Range(1, EventsConstants.MaxListLength + 10).Select(day => $$"""{"kind":"application","value":"2026-10-{{day % 28 + 1:00}}","precisionLevel":"day"}"""));
 
         Map($$"""{"schema":"wow2.event.v1","title":"Fair","deadlines":[{{many}}]}""").Deadlines.Should().HaveCount(EventsConstants.MaxListLength);
     }
@@ -470,7 +470,7 @@ public sealed class ScfdEventMapperTests
     [InlineData("2026-12-05T19:00:00+05:00", "Not/AZone", null)]
     public void TimeZone_ShouldBeTheSourcesZone_OnlyWhenTheStartsOffsetIsItsOwnOnThatDate(string starts, string? zone, string? expected)
     {
-        var data = Json($$$"""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"{{{starts}}}","precision":"minute"}}""");
+        var data = Json($$$"""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"{{{starts}}}","precisionLevel":"minute"}}""");
 
         ScfdEventMapper.TimeZone(data, zone).Should().Be(expected);
     }
@@ -484,16 +484,16 @@ public sealed class ScfdEventMapperTests
     [InlineData("2", EventSourceState.Gone)]
     [InlineData("\"archived\"", null)]
     [InlineData("null", null)]
-    public void SourceState_ShouldReadThePostsState(string state, EventSourceState? expected)
+    public void SourceState_ShouldReadThePostsStatus(string state, EventSourceState? expected)
     {
-        ScfdEventMapper.SourceState(Json($$"""{"state":{{state}}}""")).Should().Be(expected);
+        ScfdEventMapper.SourceState(Json($$"""{"status":{{state}}}""")).Should().Be(expected);
     }
 
     [Theory]
-    [InlineData("""{"postedAt":{"value":"2026-11-08T09:00:00.0000000+00:00","precision":"second","timeZone":"UTC"}}""", "2026-11-08T09:00:00+00:00")]
-    [InlineData("""{"postedAt":{"value":"2026-11-08T09:00:00+05:00","precision":"second"}}""", "2026-11-08T04:00:00+00:00")]
-    [InlineData("""{"postedAt":{"value":"2026-11-08","precision":"day"}}""", "2026-11-08T00:00:00+00:00")]
-    [InlineData("""{"postedAt":{"value":"2026-11","precision":"month"}}""", null)]
+    [InlineData("""{"postedAt":{"value":"2026-11-08T09:00:00.0000000+00:00","precisionLevel":"second","timeZone":"UTC"}}""", "2026-11-08T09:00:00+00:00")]
+    [InlineData("""{"postedAt":{"value":"2026-11-08T09:00:00+05:00","precisionLevel":"second"}}""", "2026-11-08T04:00:00+00:00")]
+    [InlineData("""{"postedAt":{"value":"2026-11-08","precisionLevel":"day"}}""", "2026-11-08T00:00:00+00:00")]
+    [InlineData("""{"postedAt":{"value":"2026-11","precisionLevel":"month"}}""", null)]
     [InlineData("""{"postedAt":{"value":"yesterday"}}""", null)]
     [InlineData("""{"postedAt":null}""", null)]
     [InlineData("""{}""", null)]

@@ -136,7 +136,7 @@ public sealed class ReviewBrokerTests(IntakeFixture fixture) : IClassFixture<Int
     public async Task ApplyChangeAsync_ShouldApplyTheProposedFacts_AndAcceptTheObservation()
     {
         var (slug, source, published, post) = await PublishedFromSourceAsync();
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 2, "Renamed by source", "post.changed", data => data["starts"] = new { value = "2027-01", precision = "month" }));
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 2, "Renamed by source", "post.changed", data => data["starts"] = new { value = "2027-01", precisionLevel = "month" }));
         await fixture.PollAsync(source);
         var pending = (await Review(broker => broker.ListObservationsAsync(slug, new ObservationQuery { State = ObservationState.Pending }))).ValueOrThrow().Items.Single();
 

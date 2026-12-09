@@ -210,7 +210,7 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
         var (slug, source) = await SourceAsync(auto => auto.Review = "auto");
         const string venuePage = "https://afisha.example/venues/hall";
         fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Show", edit: data =>
-            data["contentLinks"] = new object[] { new { url = venuePage, kind = "site" } }));
+            data["contentLinks"] = new object[] { new { url = venuePage, type = "site" } }));
         await fixture.PollAsync(source);
         var stored = (await EventsAsync(slug, new EventQuery())).Single();
         stored.Facts.Website.Should().BeNull("the mapper no longer takes the aggregator's page");
@@ -232,8 +232,8 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
     public async Task Intake_ShouldLeaveTheCountryUnset_WhenTheCityIsNotOneOfTheSourcesDefaultCities()
     {
         var (slug, source) = await SourceAsync(auto => { auto.Review = "auto"; auto.DefaultCountry = "UZ"; });
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Salon de Paris", edit: data => data["place"] = new { mentions = new object[] { new { text = "Париж", kind = "city" } } }));
-        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Fashion in Tashkent", edit: data => data["place"] = new { mentions = new object[] { new { text = "Ташкент", kind = "city" } } }));
+        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Salon de Paris", edit: data => data["place"] = new { mentions = new object[] { new { text = "Париж", type = "city" } } }));
+        fixture.Feed.Append(source, ScfdRecords.Post(Guid.NewGuid(), 1, "Fashion in Tashkent", edit: data => data["place"] = new { mentions = new object[] { new { text = "Ташкент", type = "city" } } }));
         await fixture.PollAsync(source);
         (await EventsAsync(slug, new EventQuery())).Should().OnlyContain(item => item.Facts.Place!.Country == "UZ", "no list of cities stamps every record");
 
@@ -350,12 +350,12 @@ public sealed class IntakeAutoReviewTests(IntakeFixture fixture) : IClassFixture
     }
 
     private const string LivePlaceBefore = """
-        {"place":{"mentions":[{"text":"Дворец творчества молодёжи","kind":"venue","geo":null},{"text":"Ташкент, просп. Мустакиллик, 2","kind":"address","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
+        {"place":{"mentions":[{"text":"Дворец творчества молодёжи","type":"venue","geo":null},{"text":"Ташкент, просп. Мустакиллик, 2","type":"address","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
          "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи","address":"Ташкент, просп. Мустакиллик, 2","geo":{"@type":"GeoCoordinates","latitude":"41.3153000","longitude":"69.2727000"}}}}
         """;
 
     private const string LivePlaceAfter = """
-        {"place":{"mentions":[{"text":"Дворец творчества молодёжи","kind":"venue","geo":null},{"text":"Ташкент","kind":"city","geo":null},{"text":"просп. Мустакиллик, 2","kind":"street","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
+        {"place":{"mentions":[{"text":"Дворец творчества молодёжи","type":"venue","geo":null},{"text":"Ташкент","type":"city","geo":null},{"text":"просп. Мустакиллик, 2","type":"street","geo":null}],"geo":{"latitude":41.3153,"longitude":69.2727}},
          "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи","address":{"@type":"PostalAddress","addressLocality":"Ташкент","streetAddress":"просп. Мустакиллик, 2"},"geo":{"@type":"GeoCoordinates","latitude":"41.3153000","longitude":"69.2727000"}}}}
         """;
 

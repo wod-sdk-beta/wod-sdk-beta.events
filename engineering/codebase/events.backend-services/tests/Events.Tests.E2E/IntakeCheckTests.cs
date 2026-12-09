@@ -186,7 +186,7 @@ public sealed class IntakeCheckTests
             if (url == $"{BaseUrl}/api/subscriptions/{Subscription}")
             {
                 var (filterKey, schema, state) = subscription ?? ("ocharo-fashion-v1", "wow2.event.v1", "active");
-                return Answer(HttpStatusCode.OK, $$$"""{"data":{"id":"{{{Subscription}}}","filterKey":"{{{filterKey}}}","schema":"{{{schema}}}","state":"{{{state}}}"}}""");
+                return Answer(HttpStatusCode.OK, $$$"""{"data":{"id":"{{{Subscription}}}","filterKey":"{{{filterKey}}}","schema":"{{{schema}}}","status":"{{{state}}}"}}""");
             }
 
             if (url == $"{BaseUrl}/api/tenants")

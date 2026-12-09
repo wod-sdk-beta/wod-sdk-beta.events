@@ -74,9 +74,9 @@ public sealed class ScfdSubscriptionTests
     }
 
     [Theory]
-    [InlineData("""{"kind":"selector","name":"ocharo-events","schema":"wow2.event.v1","state":"active"}""")]
-    [InlineData("""{"kind":"Selector","name":"ocharo-events","schema":"wow2.event.v1","state":"active"}""")]
-    [InlineData("""{"kind":3,"name":"ocharo-events","schema":"wow2.event.v1","state":0}""")]
+    [InlineData("""{"type":"selector","name":"ocharo-events","schema":"wow2.event.v1","status":"active"}""")]
+    [InlineData("""{"type":"Selector","name":"ocharo-events","schema":"wow2.event.v1","status":"active"}""")]
+    [InlineData("""{"type":3,"name":"ocharo-events","schema":"wow2.event.v1","status":0}""")]
     public void Read_ShouldTakeASelectorsKindAndName_AsALabelOrTheNumber(string json)
     {
         var subscription = Read(json);
@@ -86,9 +86,9 @@ public sealed class ScfdSubscriptionTests
     }
 
     [Theory]
-    [InlineData("""{"kind":"channel","filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","state":"active"}""")]
-    [InlineData("""{"kind":0,"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","state":"active"}""")]
-    [InlineData("""{"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","state":"active"}""")]
+    [InlineData("""{"type":"channel","filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
+    [InlineData("""{"type":0,"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
+    [InlineData("""{"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
     public void Read_ShouldReadAChannelAsBefore_WithNoKindAndNoName(string json)
     {
         Read(json).Should().Be(new ScfdSubscription("ocharo-fashion-v1", Schema, Active));

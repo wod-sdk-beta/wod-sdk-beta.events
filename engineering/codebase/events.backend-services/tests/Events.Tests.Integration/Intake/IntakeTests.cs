@@ -41,7 +41,10 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
     {
         var (slug, source) = await SourceAsync();
         var post = Guid.NewGuid();
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 3, "Third take", "post.changed"), ScfdRecords.Post(post, 2, "Second take", "post.changed"));
+        var firstCapture = ScfdRecords.OccurredAt.AddDays(-2);
+        var earlier = ScfdRecords.Post(post, 2, "Second take", "post.changed", edit: data =>
+            data["links"] = new[] { new { url = $"https://afisha.example/{post:N}", capturedAtUtc = firstCapture } });
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 3, "Third take", "post.changed"), earlier);
         await fixture.PollAsync(source);
         var afterOutOfOrder = (await CandidatesAsync(slug)).Single();
 
@@ -50,8 +53,10 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
         var afterNewer = (await CandidatesAsync(slug)).Single();
 
         afterOutOfOrder.Facts.Title.Values.Should().Equal("Third take");
+        afterOutOfOrder.Sources.Single().HarvestedAtUtc.Should().Be(firstCapture);
         afterNewer.Id.Should().Be(afterOutOfOrder.Id);
         afterNewer.Facts.Title.Values.Should().Equal("Fourth take");
+        afterNewer.Sources.Single().HarvestedAtUtc.Should().Be(firstCapture);
         afterNewer.Revision.Should().Be(2);
         var states = (await ObservationsAsync(slug)).Reverse().Select(observation => (observation.Revision, observation.State)).ToList();
         states.Should().Equal(
@@ -124,22 +129,34 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
             ScfdRecords.Raw("post.new", null, Guid.NewGuid(), 1),
             ScfdRecords.Post(Guid.NewGuid(), 1, "Other schema", edit: data => data["schema"] = "wow2.post.v1"),
             ScfdRecords.Post(Guid.NewGuid(), 1, "No title", edit: data => data.Remove("title")),
-            ScfdRecords.Post(Guid.NewGuid(), 1, "Yearless", edit: data => data["starts"] = new { value = "--03-14", precision = "day" }),
+            ScfdRecords.Post(Guid.NewGuid(), 1, "Yearless", edit: data => data["starts"] = new { value = "--03-14", precisionLevel = "day" }),
+            ScfdRecords.Post(Guid.NewGuid(), 1, "No source link", edit: data =>
+            {
+                data.Remove("links");
+                data.Remove("capture");
+            }),
+            ScfdRecords.Post(Guid.NewGuid(), 1, "Invalid source link", edit: data =>
+            {
+                data["links"] = new[] { new { url = "javascript:void(0)" } };
+                data.Remove("capture");
+            }),
             ScfdRecords.Raw("post.new", JsonSerializer.SerializeToElement("not an object"), Guid.NewGuid(), 1),
             valid);
 
         await fixture.PollAsync(source);
 
         var observations = await ObservationsAsync(slug);
-        observations.Should().HaveCount(6);
+        observations.Should().HaveCount(8);
         observations.Where(observation => observation.State == ObservationState.Quarantined).Select(observation => observation.QuarantineReason)
             .Should().BeEquivalentTo(["no payload", "schema 'wow2.post.v1' is not wow2.event.v1", "no title",
-                "unreadable dates: starts '--03-14' at precision 'day'", "the payload is not an object"]);
+                "unreadable dates: starts '--03-14' at precision 'day'", "no valid external source link",
+                "no valid external source link", "the payload is not an object"]);
+        (await CandidatesAsync(slug)).Should().ContainSingle();
         observations.Single(observation => observation.DeliveryEventId == valid.EventId).State.Should().Be(ObservationState.Applied);
         var status = await StatusAsync(source);
-        status.Quarantined.Should().Be(5);
-        status.Received.Should().Be(6);
-        status.Cursor.Should().Be("6");
+        status.Quarantined.Should().Be(7);
+        status.Received.Should().Be(8);
+        status.Cursor.Should().Be("8");
     }
 
     [Fact]
@@ -187,14 +204,14 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
     {
         var (slug, source) = await SourceAsync();
         var post = Guid.NewGuid();
-        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Fashion Week", edit: data => data["starts"] = new { value = "2026-12", precision = "month", certainty = "estimated" }));
+        fixture.Feed.Append(source, ScfdRecords.Post(post, 1, "Fashion Week", edit: data => data["starts"] = new { value = "2026-12", precisionLevel = "month", certaintyType = "estimated" }));
         await fixture.PollAsync(source);
 
         (await CandidatesAsync(slug)).Single().Facts.Starts.Should().Be(
             new EventWhen { Value = "2026-12", Precision = DatePrecision.Month, Certainty = DateCertainty.Estimated });
 
         fixture.Feed.Append(source, ScfdRecords.Post(post, 2, "Fashion Week", "post.changed",
-            data => data["starts"] = new { value = "2026-12-12", precision = "day", certainty = "stated" }));
+            data => data["starts"] = new { value = "2026-12-12", precisionLevel = "day", certaintyType = "stated" }));
         await fixture.PollAsync(source);
 
         (await CandidatesAsync(slug)).Single().Facts.Starts.Should().Be(
@@ -279,7 +296,7 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
         var before = (await CandidatesAsync(slug)).Single();
 
         fixture.Feed.Append(source,
-            ScfdRecords.Raw("link.state", JsonSerializer.SerializeToElement(new { state = "gone" }), post),
+            ScfdRecords.Raw("link.state", JsonSerializer.SerializeToElement(new { status = "gone" }), post),
             ScfdRecords.Raw("post.merged", null, post),
             ScfdRecords.Raw("pipeline.health", JsonSerializer.SerializeToElement(new { health = "blocked" })),
             ScfdRecords.Raw("something.new", null));

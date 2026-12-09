@@ -9,7 +9,7 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
 ///   - under <c>auto</c> review with the <c>filter</c> classifier, every delivered record publishes, so the source's
 ///     <c>Filter</c> must be the subscription's own <c>filterKey</c>: a subscription created without it, or on another
 ///     schema, would otherwise publish everything it delivers
-///   - a source bound to an SCFD subscription selector names it <c>selector:{name}</c>: the subscription must be of kind
+///   - a source bound to an SCFD subscription selector names it <c>selector:{name}</c>: the subscription must be of type
 ///     <c>selector</c> with that name (it carries no <c>filterKey</c>; the selector is its filter)
 /// </remarks>
 /// <param name="FilterKey">The subscription's filter; none delivers everything.</param>
@@ -33,8 +33,8 @@ public sealed record ScfdSubscription(string? FilterKey, string? Schema, string?
     private const int SelectorKindNumber = 3;
     private const int MaxNameLength = 64;
 
-    /// <summary>Reads a subscription from SCFD's answer, its <c>data</c> object; the state as a camelCase label or as
-    /// SCFD's <c>SubscriptionState</c> number (Active 0, Suspended 1), the kind as a label or as <c>SubscriptionKind</c>'s
+    /// <summary>Reads a subscription from SCFD's answer, its <c>data</c> object; the <c>status</c> as a camelCase label or as
+    /// SCFD's <c>SubscriptionStatus</c> number (Active 0, Suspended 1), the <c>type</c> as a label or as <c>SubscriptionType</c>'s
     /// number (<c>Selector</c> 3), kept only when it is a selector.</summary>
     /// <param name="data">The subscription object.</param>
     /// <returns>The subscription; none when the answer is not an object.</returns>
@@ -43,7 +43,7 @@ public sealed record ScfdSubscription(string? FilterKey, string? Schema, string?
         if (data.ValueKind != JsonValueKind.Object)
             return null;
 
-        var state = data.TryGetProperty("state", out var value) ? value.ValueKind switch
+        var state = data.TryGetProperty("status", out var value) ? value.ValueKind switch
         {
             JsonValueKind.String => value.GetString()?.Trim().ToLowerInvariant(),
             JsonValueKind.Number when value.TryGetInt32(out var number) => number switch
@@ -54,7 +54,7 @@ public sealed record ScfdSubscription(string? FilterKey, string? Schema, string?
             },
             _ => null,
         } : null;
-        var kind = data.TryGetProperty("kind", out var label) ? label.ValueKind switch
+        var kind = data.TryGetProperty("type", out var label) ? label.ValueKind switch
         {
             JsonValueKind.String => label.GetString()?.Trim().ToLowerInvariant(),
             JsonValueKind.Number when label.TryGetInt32(out var number) && number == SelectorKindNumber => SelectorKind,
