@@ -239,10 +239,12 @@ public sealed class ProvisionCommandTests : IAsyncLifetime
           {"legacyId":"0193f3a4-0000-7000-8000-0000000000a1",
            "facts":{"key":"tashkent-fashion-week-2026","title":{"und":"Tashkent Fashion Week"},"kind":"runway",
                     "starts":{"value":"2026-10","precision":"month","certainty":"estimated"}},
+           "sourceUrl":"https://source.example/tashkent-fashion-week-2026",
            "tracking":{"stage":"candidate","priority":"high","notes":"Fit for the SS27 line.","fields":{"participation":"apply","cost":"unknown"}},
            "legacy":{"id":"0193f3a4-0000-7000-8000-0000000000a1","status":"candidate"}},
           {"legacyId":"0193f3a4-0000-7000-8000-0000000000a2",
            "facts":{"title":{"und":"Craft fair, dates not announced"},"kind":"market","starts":{"precision":"unknown"}},
+           "sourceUrl":"https://source.example/craft-fair",
            "tracking":{"stage":"skipped","notes":"Too far."}}]}
         """;
 

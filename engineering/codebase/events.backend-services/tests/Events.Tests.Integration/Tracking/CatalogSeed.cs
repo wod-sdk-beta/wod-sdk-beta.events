@@ -69,7 +69,8 @@ internal static class CatalogSeed
 
     /// <summary>Inserts a source identity behind an event: an SCFD post under a name, an import row or a curator's entry.</summary>
     public static async Task<EventSourceEntity> SourceAsync(
-        ModuleFixture fixture, CatalogEntity catalog, CatalogEventEntity item, EventSourceKind kind, string? name = null, string? matchedBy = null)
+        ModuleFixture fixture, CatalogEntity catalog, CatalogEventEntity item, EventSourceKind kind, string? name = null,
+        string? matchedBy = null, string? url = null, DateTimeOffset? harvestedAt = null)
     {
         var now = fixture.Clock.GetUtcNow();
         var row = new EventSourceEntity
@@ -80,7 +81,9 @@ internal static class CatalogSeed
             EventId = item.Id,
             FirstSeenAt = now,
             LastSeenAt = now,
+            HarvestedAt = harvestedAt,
             Name = name,
+            Url = url,
             MatchedBy = matchedBy,
         };
 

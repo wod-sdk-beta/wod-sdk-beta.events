@@ -12,7 +12,7 @@ public sealed record EventImportRow
     /// <summary>Gets the event's facts; dates keep their precision and certainty as stored.</summary>
     public required EventFacts Facts { get; init; }
 
-    /// <summary>Gets the page the producing system found the event on.</summary>
+    /// <summary>Gets the page the producing system found the event on. Imports require an absolute HTTP(S) link.</summary>
     public string? SourceUrl { get; init; }
 
     /// <summary>Gets when the producing system first recorded the event (UTC).</summary>

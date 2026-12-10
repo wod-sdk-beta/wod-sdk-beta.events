@@ -9,8 +9,8 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Module.Imports;
 /// <summary>Validates every row of an import bundle before anything is written.</summary>
 /// <remarks>Rules per row: a legacy id of 1 to 256 characters, unique in the bundle, whose source identity
 /// (<c>{source}/{legacyId}</c>) fits 256 characters; facts by <see cref="EventFactsValidator"/> against the catalog's kinds,
-/// keys unique in the bundle; an http(s) source URL; tracking with a stage of the organization's workflow and the tracking
-/// broker's limits. A key already held by another event of the catalog is not a validation failure: that row fails alone
+/// keys unique in the bundle; a required absolute HTTP(S) source URL; tracking with a stage of the organization's
+/// workflow and the tracking broker's limits. A key already held by another event of the catalog fails that row alone
 /// in the report.</remarks>
 internal static class ImportValidation
 {
@@ -73,9 +73,8 @@ internal static class ImportValidation
         if (facts.Key is { } key && !keys.TryAdd(key, index))
             return EventsErrors.Invalid("facts.key", $"'{key}' repeats rows[{keys[key]}]");
 
-        var sourceUrl = string.IsNullOrWhiteSpace(row.SourceUrl) ? null : row.SourceUrl.Trim();
-        if (sourceUrl is not null && !IsUrl(sourceUrl))
-            return EventsErrors.Invalid("sourceUrl", "an http(s) URL");
+        if (EventSourceUrl.Normalize(row.SourceUrl) is not { } sourceUrl)
+            return EventsErrors.Invalid("sourceUrl", "a required absolute HTTP(S) source link without credentials");
 
         TrackingValues? tracking = null;
         if (row.Tracking is { } wanted)
@@ -90,11 +89,6 @@ internal static class ImportValidation
         input = new ImportRowInput(legacyId, sourceId, facts, sourceUrl, row.RecordedAtUtc is { } recorded ? StoredClock.Truncate(recorded) : null, tracking, EventsJson.Write(row.Legacy));
         return null;
     }
-
-    private static bool IsUrl(string url) =>
-        url.Length <= EventsConstants.MaxUrlLength
-        && Uri.TryCreate(url, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     private static string Shorten(string? legacyId) =>
         legacyId is null ? "no legacyId" : legacyId.Length <= 64 ? legacyId : legacyId[..64] + "…";

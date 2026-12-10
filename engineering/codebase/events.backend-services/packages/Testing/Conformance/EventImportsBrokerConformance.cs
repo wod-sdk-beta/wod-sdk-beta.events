@@ -69,6 +69,26 @@ public abstract class EventImportsBrokerConformance : EventsConformance
         Value(await As(owner).Events.ListAsync(catalog.Slug, new EventQuery())).Items.Should().BeEmpty();
     }
 
+    /// <summary>A source-less or malformed row cannot publish any event in the import.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("/event")]
+    [InlineData("ftp://example.com/event")]
+    [InlineData("https://user:password@example.com/event")]
+    public async Task ImportAsync_ShouldRejectInvalidSourceLinks(string? sourceUrl)
+    {
+        var owner = NewMember();
+        var catalog = await CreateCatalogAsync(owner);
+        var bundle = Bundle("row-1");
+        bundle = bundle with { Rows = [.. bundle.Rows, Row("row-2") with { SourceUrl = sourceUrl }] };
+
+        var report = await As(owner).Imports.ImportAsync(catalog.Slug, bundle, dryRun: false);
+
+        Error(report).Type.Should().Be(AppErrorType.Validation);
+        Value(await As(owner).Events.ListAsync(catalog.Slug, new EventQuery())).Items.Should().BeEmpty();
+    }
+
     /// <summary>Another organization imports nothing into a private catalog: 404.</summary>
     [Fact]
     public async Task ImportAsync_ShouldFailNotFound_ForAnotherOrganization()

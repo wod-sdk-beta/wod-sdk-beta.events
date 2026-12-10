@@ -28,7 +28,7 @@ internal enum FacetOmit
 /// <param name="Stages">The stages to list; lowercase not applied, keys as given.</param>
 /// <param name="ExcludeStages">The stages to leave out.</param>
 /// <param name="Priority">The priority to list; implies tracked events only.</param>
-/// <param name="SourceNames">The source names to list, lowercase, without the reserved <c>curated</c>.</param>
+/// <param name="SourceNames">The lowercase source names or specific channel keys to list, without <c>curated</c>.</param>
 /// <param name="Curated">Whether the events no intake source reported list.</param>
 /// <param name="PublishedSince">The first instant an event may have been published at.</param>
 /// <param name="Text">The lowercased text to match.</param>
@@ -65,9 +65,10 @@ internal sealed record TrackingFilter(
         if (stages.Intersect(excluded, StringComparer.Ordinal).Any())
             return EventsErrors.Invalid("excludeStages", "a stage may not be both listed and left out");
         if (!Enum.IsDefined(query.Sort))
-            return EventsErrors.Invalid("sort", "starts, added or deadline");
+            return EventsErrors.Invalid("sort", "starts, added, deadline or harvested");
 
-        if ((CheckList("kinds", query.Kinds, 64) ?? CheckList("cities", query.Cities, EventsConstants.MaxNameLength) ?? CheckList("sources", query.Sources, EventsConstants.MaxNameLength)) is { } badList)
+        if ((CheckList("kinds", query.Kinds, 64) ?? CheckList("cities", query.Cities, EventsConstants.MaxNameLength)
+            ?? CheckList("sources", query.Sources, TrackingSourceChannelRow.FilterValueLength)) is { } badList)
             return badList;
 
         var sources = EventListQuery.Normalized(query.Sources, null);
@@ -156,21 +157,24 @@ internal sealed record TrackingFilter(
         return joined;
     }
 
-    /// <summary>Keeps the events one of the listed sources reported: by the name the source is stored under, and the
+    /// <summary>Keeps events a listed source reported, by publisher or specific channel, and the
     /// reserved <c>curated</c> for the events no intake source reported.</summary>
     private IQueryable<CatalogEventEntity> BySource(IQueryable<CatalogEventEntity> events, EventsDbContext db)
     {
         var names = SourceNames;
         var curated = Curated;
         var intake = EventsLabels.Of(EventSourceKind.Scfd);
+        var channels = TrackingSourceChannelRow.Named(db)
+            .Where(source => names.Contains(source.NameKey) || (source.Platform != string.Empty
+                && names.Contains("@" + source.Platform + ":" + source.NameKey)));
         return (names.Length > 0, curated) switch
         {
             (false, false) => events,
             (false, true) => events.Where(row => !db.Sources.Any(source => source.EventId == row.Id && source.Kind == intake)),
-            (true, false) => events.Where(row => db.Sources.Any(source => source.EventId == row.Id && source.Name != null && names.Contains(source.Name.ToLower()))),
+            (true, false) => events.Where(row => channels.Any(source => source.EventId == row.Id)),
             (true, true) => events.Where(row =>
                 !db.Sources.Any(source => source.EventId == row.Id && source.Kind == intake)
-                || db.Sources.Any(source => source.EventId == row.Id && source.Name != null && names.Contains(source.Name.ToLower()))),
+                || channels.Any(source => source.EventId == row.Id)),
         };
     }
 

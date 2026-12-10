@@ -10,7 +10,7 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Counts what each filter chip of a tracking list would list: one grouped read per facet over the list's own
 /// filtered rows, each leaving out its facet's selection, and one for the total.</summary>
-/// <remarks>Nine reads in all — total, countries, cities, kinds, stages, priorities, sources by name, curated, open
+/// <remarks>Reads total, countries, cities, kinds, stages, priorities, sources by name and channel, curated, open
 /// deadline — over the catalog's published events; the catalog is small, so no index beyond the list's own.</remarks>
 internal static class TrackingFacets
 {
@@ -58,6 +58,15 @@ internal static class TrackingFacets
                 select new { byName.Key, Label = byName.Min(row => row.Name), Count = byName.Select(row => row.Id).Distinct().Count() })
             .ToListAsync(cancellationToken);
 
+        var channelCounts = await (
+                from item in Rows(FacetOmit.Sources)
+                join source in TrackingSourceChannelRow.Named(db) on item.Event.Id equals source.EventId
+                where source.Platform != string.Empty
+                group source by new { source.NameKey, source.Platform } into channel
+                select new { channel.Key, Count = channel.Select(source => source.EventId).Distinct().Count() })
+            .ToListAsync(cancellationToken);
+        var byPublisher = channelCounts.ToLookup(channel => channel.Key.NameKey, StringComparer.Ordinal);
+
         var intake = EventsLabels.Of(EventSourceKind.Scfd);
         var curated = await Rows(FacetOmit.Sources)
             .CountAsync(item => !db.Sources.Any(source => source.EventId == item.Event.Id && source.Kind == intake), cancellationToken);
@@ -68,7 +77,13 @@ internal static class TrackingFacets
 
         var sources = named
             .Where(item => !string.IsNullOrWhiteSpace(item.Key) && item.Key != EventsConstants.CuratedSource)
-            .Select(item => new TrackingFacetCount(item.Key.Trim(), item.Count, item.Label?.Trim()))
+            .Select(item => new TrackingFacetCount(item.Key.Trim(), item.Count, item.Label?.Trim())
+            {
+                Channels = byPublisher[item.Key.Trim()].OrderBy(channel => channel.Key.Platform, StringComparer.Ordinal)
+                    .Select(channel => new TrackingSourceChannelCount(
+                        TrackingSourceChannelRow.Value(channel.Key.Platform, channel.Key.NameKey), channel.Key.Platform, channel.Count))
+                    .ToArray(),
+            })
             .Append(new TrackingFacetCount(EventsConstants.CuratedSource, curated));
 
         return new TrackingFacetsModel

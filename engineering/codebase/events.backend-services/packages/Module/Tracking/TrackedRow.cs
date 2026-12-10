@@ -14,4 +14,7 @@ internal sealed class TrackedRow
 
     /// <summary>Gets the earliest start of the event's open deadlines; read by the deadline sort only.</summary>
     public DateOnly? Next { get; init; }
+
+    /// <summary>Gets the instant used by the publication and harvest orders.</summary>
+    public DateTimeOffset? Instant { get; init; }
 }

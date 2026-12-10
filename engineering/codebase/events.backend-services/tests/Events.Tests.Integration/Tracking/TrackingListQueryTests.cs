@@ -54,8 +54,34 @@ public sealed class TrackingListQueryTests(ModuleFixture fixture) : IClassFixtur
             .Error().Type.Should().Be(AppErrorType.Validation);
     }
 
-    /// <summary>The city and kind lists match an event in any value; the single city and kind, and the status, which the
-    /// tracking list used to drop, filter now.</summary>
+    /// <summary>Counts unique events per channel and filters by a single channel or the whole publisher.</summary>
+    [Fact]
+    public async Task ListAndFacets_ShouldDistinguishChannelsWithinAPublisher()
+    {
+        var (organization, catalog) = await StartAsync();
+        var web = await EventAsync(catalog, Facts("Website listing", "2026-12-01"));
+        await CatalogSeed.SourceAsync(fixture, catalog, web, EventSourceKind.Scfd, "Publisher", url: "https://publisher.example/events/show");
+        var instagram = await EventAsync(catalog, Facts("Instagram listing", "2026-12-02"));
+        await CatalogSeed.SourceAsync(fixture, catalog, instagram, EventSourceKind.Scfd, "Publisher", url: "https://www.instagram.com/p/example/");
+        await CatalogSeed.SourceAsync(fixture, catalog, instagram, EventSourceKind.Scfd, "Publisher", url: "https://www.instagram.com/p/second/");
+        fixture.Principal.ActAsMember(organization);
+        await using var scope = fixture.Scope();
+        var broker = Broker(scope);
+
+        var exact = new TrackingQuery { Sources = ["@instagram:publisher"] };
+        Ids(await broker.ListAsync(catalog.Slug, exact)).Should().Equal(instagram.Id);
+        Ids(await broker.ListAsync(catalog.Slug, new TrackingQuery { Sources = ["publisher"] }))
+            .Should().Equal(web.Id, instagram.Id);
+        var facets = (await broker.GetFacetsAsync(catalog.Slug, exact)).Value();
+        facets.Total.Should().Be(1);
+        var publisher = facets.Sources.Single(value => value.Value == "publisher");
+        publisher.Count.Should().Be(2);
+        publisher.Channels.Should().Equal(
+            new TrackingSourceChannelCount("@instagram:publisher", "instagram", 1),
+            new TrackingSourceChannelCount("@website:publisher", "website", 1));
+    }
+
+    /// <summary>Applies the city, kind and status filters together.</summary>
     [Fact]
     public async Task ListAsync_ShouldFilterByCitiesKindsAndStatus_WithTheSingleValuesAddingToTheLists()
     {
@@ -250,6 +276,38 @@ public sealed class TrackingListQueryTests(ModuleFixture fixture) : IClassFixtur
         foreach (var size in new[] { 1, 2, 3, 4 })
             (await PageAllAsync(broker, catalog.Slug, new TrackingQuery(), size)).Should().Equal(expected, $"pages of {size}");
         Ids(await broker.ListAsync(catalog.Slug, new TrackingQuery())).Should().Equal(expected);
+    }
+
+    /// <summary>The newest first harvests lead even when Events published them earlier. Multiple sources supply one date
+    /// per event, and events with no capture still appear after the dated events, including across a cursor.</summary>
+    [Fact]
+    public async Task ListAsync_ShouldPageByFirstHarvestNewestFirst_WithUnknownDatesLast()
+    {
+        var (organization, catalog) = await StartAsync();
+        var now = fixture.Clock.GetUtcNow();
+        var older = await EventAsync(catalog, Facts("Earlier harvest"), now);
+        await CatalogSeed.SourceAsync(fixture, catalog, older, EventSourceKind.Scfd, harvestedAt: now.AddDays(-5));
+        await CatalogSeed.SourceAsync(fixture, catalog, older, EventSourceKind.Scfd, harvestedAt: now.AddDays(-1));
+        var tieOne = await EventAsync(catalog, Facts("New harvest one"), now.AddDays(-2));
+        await CatalogSeed.SourceAsync(fixture, catalog, tieOne, EventSourceKind.Scfd, harvestedAt: now.AddDays(-3));
+        var tieTwo = await EventAsync(catalog, Facts("New harvest two"), now.AddDays(-2));
+        await CatalogSeed.SourceAsync(fixture, catalog, tieTwo, EventSourceKind.Scfd, harvestedAt: now.AddDays(-3));
+        var imported = await EventAsync(catalog, Facts("Imported"));
+        await CatalogSeed.SourceAsync(fixture, catalog, imported, EventSourceKind.Import);
+        var undated = await EventAsync(catalog, Facts("No capture recorded"));
+        await CatalogSeed.SourceAsync(fixture, catalog, undated, EventSourceKind.Scfd);
+        fixture.Principal.ActAsMember(organization);
+        await using var scope = fixture.Scope();
+        var broker = Broker(scope);
+
+        var expected = ByStoreOrder(tieOne, tieTwo).Reverse().Append(older.Id)
+            .Concat(ByStoreOrder(imported, undated).Reverse());
+        var query = new TrackingQuery { Sort = TrackingSort.Harvested };
+        foreach (var size in new[] { 1, 2, 3 })
+            (await PageAllAsync(broker, catalog.Slug, query, size)).Should().Equal(expected, $"pages of {size}");
+        var first = (await broker.ListAsync(catalog.Slug, query with { Limit = 1 })).Value();
+        (await broker.ListAsync(catalog.Slug, new TrackingQuery { Sort = TrackingSort.Added, Cursor = first.NextCursor }))
+            .Error().Type.Should().Be(AppErrorType.Validation);
     }
 
     /// <summary>Two events that share their nearest open deadline and their title, and two with no open deadline and a shared

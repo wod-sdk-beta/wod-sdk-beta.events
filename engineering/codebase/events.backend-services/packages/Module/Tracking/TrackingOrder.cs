@@ -12,6 +12,7 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
 /// <remarks>
 ///   - <c>starts</c>: start ascending with unknown last, title, id
 ///   - <c>added</c>: published instant descending, id descending
+///   - <c>harvested</c>: earliest source capture descending with unknown last, id descending
 ///   - <c>deadline</c>: the earliest start among the event's open deadlines (those whose span has not ended on the day),
 ///     events with none last, title, id
 /// </remarks>
@@ -24,18 +25,29 @@ internal static class TrackingOrder
     public static string Name(TrackingSort sort) => EventsLabels.Of(sort);
 
     /// <summary>Gets how many values the sort's cursor holds.</summary>
-    public static int Arity(TrackingSort sort) => sort switch { TrackingSort.Added => 3, _ => 4 };
+    public static int Arity(TrackingSort sort) => sort is TrackingSort.Added or TrackingSort.Harvested ? 3 : 4;
 
     /// <summary>Orders the rows by the sort and keeps those after the cursor's position.</summary>
     /// <param name="rows">The filtered rows.</param>
-    /// <param name="db">The module's store, for the deadline rows.</param>
+    /// <param name="db">The module's store, for deadlines and sources.</param>
     /// <param name="sort">The sort.</param>
     /// <param name="today">The day a deadline must still be open on (UTC).</param>
     /// <param name="after">The decoded cursor; empty for the first page.</param>
     /// <returns>The ordered rows; none when the cursor does not read.</returns>
     public static IQueryable<TrackedRow>? Page(IQueryable<TrackedRow> rows, EventsDbContext db, TrackingSort sort, DateOnly today, string[] after) => sort switch
     {
-        TrackingSort.Added => ByAdded(rows, after),
+        TrackingSort.Added => ByNewest(rows.Select(item => new TrackedRow
+        {
+            Event = item.Event,
+            Tracking = item.Tracking,
+            Instant = item.Event.PublishedAt,
+        }), after),
+        TrackingSort.Harvested => ByNewest(rows.Select(item => new TrackedRow
+        {
+            Event = item.Event,
+            Tracking = item.Tracking,
+            Instant = db.Sources.Where(source => source.EventId == item.Event.Id).Min(source => source.HarvestedAt),
+        }), after),
         TrackingSort.Deadline => ByDeadline(rows, db, today, after),
         _ => ByStarts(rows, after),
     };
@@ -46,9 +58,9 @@ internal static class TrackingOrder
     /// <param name="last">The last row of the page.</param>
     public static string Encode(string scope, TrackingSort sort, TrackedRow last) => sort switch
     {
-        TrackingSort.Added => KeysetCursor.Encode(
-            scope, Name(sort), last.Event.PublishedAt is null ? Undated : Dated,
-            last.Event.PublishedAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? string.Empty, last.Event.Id.ToString("D")),
+        TrackingSort.Added or TrackingSort.Harvested => KeysetCursor.Encode(
+            scope, Name(sort), last.Instant is null ? Undated : Dated,
+            last.Instant?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? string.Empty, last.Event.Id.ToString("D")),
         TrackingSort.Deadline => KeysetCursor.Encode(
             scope, Name(sort), last.Next is null ? Undated : Dated, Day(last.Next), last.Event.TitleSort, last.Event.Id.ToString("D")),
         _ => KeysetCursor.Encode(
@@ -75,7 +87,7 @@ internal static class TrackingOrder
             .ThenBy(item => item.Event.TitleSort).ThenBy(item => item.Event.Id);
     }
 
-    private static IQueryable<TrackedRow>? ByAdded(IQueryable<TrackedRow> rows, string[] after)
+    private static IQueryable<TrackedRow>? ByNewest(IQueryable<TrackedRow> rows, string[] after)
     {
         if (after.Length > 0)
         {
@@ -85,17 +97,17 @@ internal static class TrackingOrder
             {
                 if (!long.TryParse(after[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) || ticks > DateTimeOffset.MaxValue.UtcTicks)
                     return null;
-                var published = new DateTimeOffset(ticks, TimeSpan.Zero);
-                rows = rows.Where(item => item.Event.PublishedAt == null || item.Event.PublishedAt < published
-                    || (item.Event.PublishedAt == published && item.Event.Id.CompareTo(id) < 0));
+                var instant = new DateTimeOffset(ticks, TimeSpan.Zero);
+                rows = rows.Where(item => item.Instant == null || item.Instant < instant
+                    || (item.Instant == instant && item.Event.Id.CompareTo(id) < 0));
             }
             else
             {
-                rows = rows.Where(item => item.Event.PublishedAt == null && item.Event.Id.CompareTo(id) < 0);
+                rows = rows.Where(item => item.Instant == null && item.Event.Id.CompareTo(id) < 0);
             }
         }
 
-        return rows.OrderBy(item => item.Event.PublishedAt == null).ThenByDescending(item => item.Event.PublishedAt)
+        return rows.OrderBy(item => item.Instant == null).ThenByDescending(item => item.Instant)
             .ThenByDescending(item => item.Event.Id);
     }
 

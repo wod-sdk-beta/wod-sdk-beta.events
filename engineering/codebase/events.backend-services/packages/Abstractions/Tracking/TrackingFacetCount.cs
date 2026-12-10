@@ -6,4 +6,11 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
 /// <param name="Count">The events that match it under the query's other selections.</param>
 /// <param name="Label">The value as people read it when no catalog or workflow names it: a source's name as stored,
 /// such as <c>Afisha</c>; none for every other facet.</param>
-public sealed record TrackingFacetCount(string Value, int Count, string? Label = null);
+public sealed record TrackingFacetCount(string Value, int Count, string? Label = null)
+{
+    /// <summary>Gets the independently selectable delivery channels of a source.</summary>
+    public IReadOnlyList<TrackingSourceChannelCount>? Channels { get; init; }
+}
+
+/// <summary>Represents one source channel and the events it reports.</summary>
+public sealed record TrackingSourceChannelCount(string Value, string Platform, int Count);

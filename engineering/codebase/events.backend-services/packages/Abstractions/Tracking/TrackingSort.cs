@@ -12,4 +12,7 @@ public enum TrackingSort
 
     /// <summary>Nearest open deadline first, then title; events with no open deadline come last.</summary>
     Deadline,
+
+    /// <summary>Newest first by the earliest recorded harvest of any source; events without a capture come last.</summary>
+    Harvested,
 }

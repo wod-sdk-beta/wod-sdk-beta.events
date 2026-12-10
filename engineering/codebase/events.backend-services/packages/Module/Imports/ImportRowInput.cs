@@ -15,7 +15,7 @@ internal sealed record ImportRowInput(
     string LegacyId,
     string SourceId,
     EventFacts Facts,
-    string? SourceUrl,
+    string SourceUrl,
     DateTimeOffset? RecordedAtUtc,
     TrackingValues? Tracking,
     string? Legacy);

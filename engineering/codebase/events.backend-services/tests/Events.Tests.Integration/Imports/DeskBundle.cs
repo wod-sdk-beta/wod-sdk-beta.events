@@ -53,6 +53,7 @@ internal static class DeskBundle
             Kind = "festival",
             Starts = new EventWhen { Precision = DatePrecision.Unknown },
         },
+        SourceUrl = "https://desk.example/showcase/2",
         Tracking = new EventImportTracking { Stage = "candidate", Fields = Json("""{ "participation": null, "cost": null }""") },
     };
 

@@ -78,6 +78,7 @@ internal static class EventRows
                 Name = source.Name,
                 State = source.State is { } state ? EventsLabels.Parse<EventSourceState>(state) : null,
                 PostedAtUtc = source.PostedAt,
+                HarvestedAtUtc = source.HarvestedAt,
                 MatchedBy = source.MatchedBy,
             })
             .ToList(),
