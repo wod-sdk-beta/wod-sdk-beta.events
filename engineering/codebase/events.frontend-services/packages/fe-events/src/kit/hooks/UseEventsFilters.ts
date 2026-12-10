@@ -54,6 +54,8 @@ export interface EventsFiltersOptions {
   readonly hiddenStages?: MaybeRefOrGetter<readonly string[] | undefined>;
   /** The consumer's regions: scope chips over country sets (with counts, summed from the countries facet). */
   readonly regions?: MaybeRefOrGetter<readonly EventRegion[] | undefined>;
+  /** Lets the reader select several regions. An empty selection shows all regions. */
+  readonly multipleRegions?: MaybeRefOrGetter<boolean | undefined>;
 }
 
 /** Holds the range a reader picked for the `custom` date preset, as `YYYY-MM-DD` days. */
@@ -156,6 +158,7 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
   const kinds = computed(() => toValue(options.kinds));
   const tracking = computed(() => toValue(options.tracking) ?? false);
   const regions = computed(() => toValue(options.regions));
+  const multipleRegions = computed(() => toValue(options.multipleRegions) ?? false);
   const hidden = computed(() => (toValue(options.hiddenStages) ?? []).filter((key) => key !== ''));
 
   const search = shallowRef('');
@@ -182,7 +185,12 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
   /** Whether a toggle facet is on: its selection value is `true`, its key absent while off. */
   const on = (key: string) => selected.value[key] === true;
 
-  const selectedRegion = computed(() => regions.value?.find((item) => item.key === one('scope')) ?? null);
+  const regionFilters = computed(() =>
+    regionQuery(
+      regions.value?.filter((region) => pick('scope').includes(region.key)),
+      regions.value ?? [],
+    ),
+  );
   const preset = computed<EventDatePreset>(() => {
     const value = one('when');
     return (EventDatePresetValues as readonly string[]).includes(value) ? (value as EventDatePreset) : 'upcoming';
@@ -196,10 +204,10 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
 
   /** The catalog query: the filters the catalog list and the calendar file take. */
   const eventQuery = computed<EventQuery>(() => {
-    const region = selectedRegion.value;
+    const scopedCountries = regionFilters.value.countries;
     const country = regions.value?.length
-      ? region?.countries?.length === 1 && !region.otherCountries
-        ? region.countries[0]!.toUpperCase()
+      ? scopedCountries?.length === 1
+        ? scopedCountries[0]!
         : ''
       : pick('country').length === 1
         ? pick('country')[0]!
@@ -218,11 +226,7 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
     return {
       ...(text.value ? { text: text.value } : {}),
       ...(pick('kind').length ? { kinds: pick('kind') } : {}),
-      ...(regions.value?.length
-        ? regionQuery(selectedRegion.value, regions.value)
-        : pick('country').length
-          ? { countries: pick('country') }
-          : {}),
+      ...(regions.value?.length ? regionFilters.value : pick('country').length ? { countries: pick('country') } : {}),
       ...(pick('city').length ? { cities: pick('city') } : {}),
       ...(pick('source').length ? { sources: pick('source') } : {}),
       ...(picked.length
@@ -268,9 +272,18 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
     list: readonly TrackingFacetCount[],
     label: (item: TrackingFacetCount) => string,
   ): EventsFacetOption[] {
-    const options = list.map((item) => ({ value: item.value, label: label(item), count: item.count }));
+    const options: EventsFacetOption[] = list.map((item) => ({
+      value: item.value,
+      label: label(item),
+      count: item.count,
+      ...(item.channels?.length ? { sourceChannels: item.channels } : {}),
+    }));
     for (const value of pick(key)) {
-      if (!options.some((option) => option.value === value)) {
+      if (
+        !options.some(
+          (option) => option.value === value || option.sourceChannels?.some((channel) => channel.value === value),
+        )
+      ) {
         options.push({ value, label: label({ value, count: 0 }), count: 0 });
       }
     }
@@ -306,10 +319,10 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
       definitions.push({
         key: 'scope',
         label: msg('scope'),
-        kind: EventsFacetKind.Single,
+        kind: multipleRegions.value ? EventsFacetKind.Multi : EventsFacetKind.Single,
         placement: EventsFacetPlacement.Inline,
         options: [
-          { value: allScopes, label: msg('all') },
+          ...(multipleRegions.value ? [] : [{ value: allScopes, label: msg('all') }]),
           ...regions.value.map((region) => ({
             value: region.key,
             label: pickText(region.label, lang) || region.key,
@@ -424,11 +437,20 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
     tracking.value && matchCount.value !== undefined ? baseFacets.value.value?.total : undefined,
   );
 
+  function scopeSelection(values: readonly string[]): string | readonly string[] | undefined {
+    const known = (key: string) => key !== allScopes && regions.value?.some((region) => region.key === key);
+    if (!multipleRegions.value) return values[0] && known(values[0]) ? values[0] : undefined;
+    const valid = [...new Set(values)].filter(known);
+    return valid.length ? valid : undefined;
+  }
+
   function select(next: EventsFilterSelection) {
     const { scope, when, ...rest } = next;
+    const scopeKeys = typeof scope === 'string' ? [scope] : Array.isArray(scope) ? scope : [];
+    const chosenScope = scopeSelection(scopeKeys);
     selected.value = {
       ...rest,
-      ...(typeof scope === 'string' && scope !== allScopes ? { scope } : {}),
+      ...(chosenScope !== undefined ? { scope: chosenScope } : {}),
       ...(typeof when === 'string' && when !== 'upcoming' ? { when } : {}),
     };
   }
@@ -450,7 +472,8 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
     list('kinds', 'kind');
     list('cities', 'city');
     list('sources', 'source');
-    if (one('scope')) query.regions = one('scope');
+    if (multipleRegions.value && pick('scope').length > 1) list('regions', 'scope');
+    else if (one('scope')) query.regions = one('scope');
     if (one('when')) query.when = one('when');
     if (sort.value !== 'starts') query.sort = sort.value;
     return query;
@@ -482,8 +505,8 @@ export function useEventsFilters(options: EventsFiltersOptions): EventsFilters {
         if (list.length) next[key] = list;
       }
     }
-    const scope = values('regions')[0];
-    if (scope && regions.value?.some((region) => region.key === scope)) next.scope = scope;
+    const scope = scopeSelection(values('regions'));
+    if (scope !== undefined) next.scope = scope;
     const when = values('when')[0];
     if (when && when !== 'upcoming' && (EventDatePresetValues as readonly string[]).includes(when)) next.when = when;
 

@@ -8,6 +8,8 @@ export const EventsMessages = {
   // Dates
   datesNotAnnounced: entry('Dates not announced', 'Даты не объявлены', 'Sanalar e’lon qilinmagan'),
   dateNotAnnounced: entry('Date not announced', 'Дата не объявлена', 'Sana e’lon qilinmagan'),
+  addedDateUnknown: entry('Date added unknown', 'Дата добавления неизвестна', 'Qo‘shilgan sana noma’lum'),
+  harvestDateUnknown: entry('Harvest date unknown', 'Дата сбора неизвестна', 'Yig‘ilgan sana noma’lum'),
   expected: entry('≈ {date} (expected)', '≈ {date} (ожидается)', '≈ {date} (kutilmoqda)'),
   yearOnly: entry('{year}, month not announced', '{year}, месяц не объявлен', '{year}, oyi e’lon qilinmagan'),
   tileUnknownMonth: entry('TBA', 'TBA', 'TBA'),
@@ -219,6 +221,7 @@ export const EventsMessages = {
   firstSeen: entry('First seen', 'Впервые замечено', 'Birinchi ko‘rilgan'),
   lastSeen: entry('Last seen', 'Последний раз', 'Oxirgi marta ko‘rilgan'),
   imageBy: entry('Image: {attribution}', 'Изображение: {attribution}', 'Rasm: {attribution}'),
+  eventPhoto: entry('{title}, photo {index}', '{title}, фото {index}', '{title}, {index}-rasm'),
 
   // Feed
   eventsTitle: entry('Events', 'Мероприятия', 'Tadbirlar'),
@@ -238,6 +241,7 @@ export const EventsMessages = {
   sort: entry('Sort', 'Сортировка', 'Saralash'),
   sortStarts: entry('Start date', 'Дата начала', 'Boshlanish sanasi'),
   sortAdded: entry('Recently added', 'Недавно добавленные', 'Yaqinda qo‘shilgan'),
+  sortHarvested: entry('Date harvested', 'Дата сбора', 'Yig‘ilgan sana'),
   sortDeadline: entry('Nearest deadline', 'Ближайший срок', 'Eng yaqin muddat'),
   filters: entry('Filters', 'Фильтры', 'Filtrlar'),
   clearAll: entry('Clear all', 'Сбросить всё', 'Hammasini tozalash'),

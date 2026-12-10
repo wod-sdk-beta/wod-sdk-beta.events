@@ -17,10 +17,11 @@ import { feedSortClass } from './EventsFeedStyles';
 
 /**
  * The feed's own controls: the custom range picker (the `custom` preset only), the sort (tracking only), the proposal
- * button and the overflow menu with the calendar download. `EventsFeed` renders them in its `events-actions` row, beside
+ * button and the calendar action. `EventsFeed` renders them in its `events-actions` row, beside
  * the page's own filter bar.
  */
 defineOptions({ name: 'EventsFeedActions' });
+defineSlots<{ calendar?(): unknown }>();
 
 defineProps<{
   locale: EventsLocale;
@@ -45,6 +46,7 @@ const emit = defineEmits<{
 const sortOptions: readonly { value: TrackingSort; key: EventsMessageKey }[] = [
   { value: 'starts', key: 'sortStarts' },
   { value: 'added', key: 'sortAdded' },
+  { value: 'harvested', key: 'sortHarvested' },
   { value: 'deadline', key: 'sortDeadline' },
 ];
 
@@ -83,23 +85,25 @@ function pickSort(key: TrackingSort | null) {
   <Button v-if="proposable" size="md" variant="outline" class="max-sm:grow" @click="emit('propose')">
     {{ eventsText('proposeEvent', locale) }}
   </Button>
-  <DropdownMenu placement="bottom-end">
-    <DropdownMenuTrigger as-child>
-      <Button
-        variant="ghost"
-        size="md"
-        shape="circle"
-        :aria-label="eventsText('moreActions', locale)"
-        :is-disabled="calendarPending"
-        data-test="feed-overflow"
-      >
-        <EventGlyph name="more" :size="18" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent v-bind="{ 'aria-label': eventsText('moreActions', locale) }">
-      <MenuItem class="max-sm:min-h-10" data-test="download-calendar" @select="emit('download')">
-        {{ eventsText('downloadCalendar', locale) }}
-      </MenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
+  <slot name="calendar">
+    <DropdownMenu placement="bottom-end">
+      <DropdownMenuTrigger as-child>
+        <Button
+          variant="ghost"
+          size="md"
+          shape="circle"
+          :aria-label="eventsText('moreActions', locale)"
+          :is-disabled="calendarPending"
+          data-test="feed-overflow"
+        >
+          <EventGlyph name="more" :size="18" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent v-bind="{ 'aria-label': eventsText('moreActions', locale) }">
+        <MenuItem class="max-sm:min-h-10" data-test="download-calendar" @select="emit('download')">
+          {{ eventsText('downloadCalendar', locale) }}
+        </MenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </slot>
 </template>

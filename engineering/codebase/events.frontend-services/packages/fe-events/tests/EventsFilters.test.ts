@@ -477,6 +477,24 @@ describe('the today preset (T11)', () => {
     expect(EventDatePresetValues.slice(0, 3)).toEqual(['upcoming', 'today', 'thisMonth']);
   });
 
+  it('round-trips multiple regions and applies their union to tracking', async () => {
+    const filters = await stateOf(fakeService(router()).client, { ...ocharo, multipleRegions: true });
+    expect(filters.facetDefinitions.value.find((facet) => facet.key === 'scope')).toMatchObject({
+      kind: EventsFacetKind.Multi,
+      options: [{ value: 'local' }, { value: 'regional' }, { value: 'international' }],
+    });
+
+    filters.fromRouteQuery({ regions: ['local', 'international', 'bogus', 'local'] });
+    expect(filters.toRouteQuery()).toEqual({ regions: ['local', 'international'] });
+    expect(filters.trackingQuery.value).toMatchObject({ excludeCountries: ['KZ', 'RU'], includeUnknownCountry: false });
+
+    filters.select({ scope: ['local', 'regional'] });
+    expect(filters.trackingQuery.value.countries).toEqual(['UZ', 'KZ', 'RU']);
+    filters.select({ scope: ['local', 'regional', 'international'] });
+    expect(filters.trackingQuery.value).not.toHaveProperty('countries');
+    expect(filters.trackingQuery.value).not.toHaveProperty('excludeCountries');
+  });
+
   it('shows in the `when` facet, and a pick lists that day through the feed', async () => {
     const { filters, requests } = await mountPage(router());
     const when = filters.facetDefinitions.value.find((item) => item.key === 'when');

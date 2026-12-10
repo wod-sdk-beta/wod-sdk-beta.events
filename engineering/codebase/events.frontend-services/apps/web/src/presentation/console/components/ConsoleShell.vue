@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button } from '@wow-two-beta/fe/presentation/actions';
 import { Badge } from '@wow-two-beta/fe/presentation/display';
+import { AppFrame, type AppFrameAccount } from '@wow-two-beta/fe/presentation/layout';
+import { SidebarMenu, SidebarMenuItem } from '@wow-two-beta/fe/presentation/nav';
 import {
   SelectPicker,
   SelectPickerContent,
@@ -10,7 +12,7 @@ import {
 } from '@wow-two-beta/fe/presentation/forms';
 import { EventsLocaleValues, FailureNotice, type EventsLocale } from '@wow-two-beta/fe-events/kit';
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { useConsole } from '../../../application/console/UseConsole';
 import { useSystemStatus } from '../../../application/system/UseSystemStatus';
 import { consoleText, type ConsoleMessageKey } from '../../../domain/console/ConsoleMessages';
@@ -24,6 +26,7 @@ import { organizationLabel, personLabel } from '../../../domain/session/ConsoleS
 defineOptions({ name: 'ConsoleShell' });
 
 const app = useConsole();
+const route = useRoute();
 const { status } = useSystemStatus();
 const appVersion = __APP_VERSION__;
 const locale = app.locale;
@@ -46,89 +49,104 @@ const links = computed(() =>
   })),
 );
 const text = (key: ConsoleMessageKey, params?: Record<string, string>) => consoleText(key, locale.value, params);
+const pageLabel = computed(() => {
+  const current = links.value.find((link) => link.to.path === route.path);
+  return text(current?.key ?? 'title');
+});
+const account = computed<AppFrameAccount | undefined>(() => {
+  const user = session.value;
+  if (!user) return undefined;
+  return {
+    name: personLabel(user.person),
+    description: user.organization ? organizationLabel(user.organization) : undefined,
+    avatarSrc: user.person.picture,
+    showAppearance: false,
+    onSignOut: app.signOut,
+    signOutLabel: text('signOut'),
+  };
+});
 function setLocale(value: EventsLocale | null) {
   if (value) locale.value = value;
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-background font-sans text-foreground">
-    <header class="border-b border-border">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-        <h1 class="text-xl font-semibold">{{ text('title') }}</h1>
-        <nav v-if="session" class="flex flex-wrap gap-4 text-sm" :aria-label="text('title')">
-          <RouterLink
-            v-for="link in links"
-            :key="link.key"
-            :to="link.to"
-            class="underline-offset-4 hover:underline"
-            active-class="font-semibold"
-            exact-active-class="font-semibold"
-          >
-            {{ text(link.key) }}
+  <AppFrame
+    :version="appVersion"
+    :running-version="status?.version"
+    :crumbs="[pageLabel]"
+    :account="account"
+    :has-navigation="!!session"
+    content-max-width="72rem"
+    collapse-storage-key="events.console.sidebar-collapsed"
+  >
+    <template #brand="{ isRail }">
+      <RouterLink :to="links[0]!.to" :aria-label="text('title')" class="truncate font-semibold">
+        {{ isRail ? 'E' : text('title') }}
+      </RouterLink>
+    </template>
+    <template #nav="{ isRail }">
+      <SidebarMenu :is-collapsed="isRail" v-bind="{ 'aria-label': text('title') }">
+        <SidebarMenuItem v-for="link in links" :key="link.key" :is-active="link.to.path === route.path" as-child>
+          <template v-if="isRail" #icon>{{ text(link.key).slice(0, 2) }}</template>
+          <RouterLink :to="link.to" :title="isRail ? text(link.key) : undefined">
+            <span data-sidebar-menu-label>{{ text(link.key) }}</span>
           </RouterLink>
-        </nav>
-        <div class="ml-auto flex flex-wrap items-center gap-3 text-sm">
-          <div v-if="app.catalogs.value?.length" class="flex items-center gap-2">
-            <span class="text-muted-foreground">{{ text('catalog') }}</span>
-            <SelectPicker
-              :model-value="app.catalog.value?.slug ?? null"
-              name="catalog"
-              @update:model-value="(slug) => slug && app.selectCatalog(slug)"
-            >
-              <SelectPickerTrigger
-                size="sm"
-                width="14rem"
-                v-bind="{ 'aria-label': text('catalog') }"
-                data-test="console-catalog"
-              >
-                <SelectPickerValue />
-              </SelectPickerTrigger>
-              <SelectPickerContent>
-                <SelectPickerItem
-                  v-for="item in app.catalogs.value"
-                  :key="item.slug"
-                  :item-key="item.slug"
-                  :label="item.name"
-                />
-              </SelectPickerContent>
-            </SelectPicker>
-          </div>
-          <SelectPicker :model-value="locale" name="locale" @update:model-value="setLocale">
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </template>
+    <template #bar-end>
+      <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        <div v-if="app.catalogs.value?.length" class="flex items-center gap-2">
+          <span class="hidden text-muted-foreground lg:inline">{{ text('catalog') }}</span>
+          <SelectPicker
+            :model-value="app.catalog.value?.slug ?? null"
+            name="catalog"
+            @update:model-value="(slug) => slug && app.selectCatalog(slug)"
+          >
             <SelectPickerTrigger
               size="sm"
-              width="5rem"
-              v-bind="{ 'aria-label': text('language') }"
-              data-test="console-locale"
+              class="w-28 sm:w-40 lg:w-56"
+              v-bind="{ 'aria-label': text('catalog') }"
+              data-test="console-catalog"
             >
               <SelectPickerValue />
             </SelectPickerTrigger>
             <SelectPickerContent>
-              <SelectPickerItem v-for="item in EventsLocaleValues" :key="item" :item-key="item" :label="item" />
+              <SelectPickerItem
+                v-for="item in app.catalogs.value"
+                :key="item.slug"
+                :item-key="item.slug"
+                :label="item.name"
+              />
             </SelectPickerContent>
           </SelectPicker>
-          <template v-if="session">
-            <span aria-label="Signed in" data-test="session">
-              <span class="font-medium">{{ personLabel(session.person) }}</span>
-              <span v-if="session.organization" class="text-muted-foreground">
-                · {{ organizationLabel(session.organization) }}
-              </span>
-            </span>
-            <Button size="sm" variant="ghost" @click="app.signOut()">{{ text('signOut') }}</Button>
-          </template>
-          <a
-            v-else-if="signedOut"
-            :href="app.signInHref()"
-            class="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
-            data-test="sign-in"
-          >
-            {{ text('signIn') }}
-          </a>
         </div>
+        <SelectPicker :model-value="locale" name="locale" @update:model-value="setLocale">
+          <SelectPickerTrigger
+            size="sm"
+            width="5rem"
+            v-bind="{ 'aria-label': text('language') }"
+            data-test="console-locale"
+          >
+            <SelectPickerValue />
+          </SelectPickerTrigger>
+          <SelectPickerContent>
+            <SelectPickerItem v-for="item in EventsLocaleValues" :key="item" :item-key="item" :label="item" />
+          </SelectPickerContent>
+        </SelectPicker>
+        <a
+          v-if="signedOut"
+          :href="app.signInHref()"
+          class="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
+          data-test="sign-in"
+        >
+          {{ text('signIn') }}
+        </a>
       </div>
-    </header>
+    </template>
 
-    <main class="mx-auto max-w-6xl space-y-4 px-6 py-8">
+    <section class="min-w-0 space-y-4">
       <p v-if="!app.session.value && !app.sessionFailed.value" role="status" class="text-muted-foreground">
         {{ text('checkingSession') }}
       </p>
@@ -171,13 +189,15 @@ function setLocale(value: EventsLocale | null) {
         </p>
         <slot></slot>
       </template>
-    </main>
+    </section>
 
-    <footer class="mx-auto flex max-w-6xl gap-2 px-6 pb-8">
-      <span class="contents" aria-label="App version"><Badge>{{ text('appVersion', { version: appVersion }) }}</Badge></span>
+    <footer class="mt-8 flex gap-2">
+      <span class="contents" aria-label="App version">
+        <Badge>{{ text('appVersion', { version: appVersion }) }}</Badge>
+      </span>
       <span v-if="status" class="contents" aria-label="API version">
         <Badge>{{ text('apiVersion', { version: status.version }) }}</Badge>
       </span>
     </footer>
-  </div>
+  </AppFrame>
 </template>

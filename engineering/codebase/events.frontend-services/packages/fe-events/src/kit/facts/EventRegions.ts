@@ -32,17 +32,23 @@ export function regionOfCountry(
 }
 
 /**
- * Builds the tracking filter a region selects (E21): its `countries`, or for an `otherCountries` region every country the
- * other regions list as `excludeCountries`; an event with no country matches neither.
+ * Builds the union of the selected regions for tracking. With the remainder selected, only the explicit countries
+ * outside the selection are excluded. An unrestricted selection also shows events with no country.
  */
 export function regionQuery(
-  region: EventRegion | null | undefined,
+  region: EventRegion | readonly EventRegion[] | null | undefined,
   regions: readonly EventRegion[],
 ): Pick<TrackingQuery, 'countries' | 'excludeCountries' | 'includeUnknownCountry'> {
   if (!region) return {};
-  if (region.otherCountries) {
-    const listed = regions.flatMap((item) => (item.otherCountries ? [] : (item.countries ?? [])));
-    return { excludeCountries: [...new Set(listed.map((item) => item.toUpperCase()))], includeUnknownCountry: false };
-  }
-  return { countries: [...new Set((region.countries ?? []).map((item) => item.toUpperCase()))] };
+  const selected = 'key' in region ? [region] : region;
+  if (!selected.length) return {};
+  const explicit = (items: readonly EventRegion[]) =>
+    items.flatMap((item) =>
+      item.otherCountries ? [] : (item.countries ?? []).map((country) => country.toUpperCase()),
+    );
+  const countries = new Set(explicit(selected));
+  if (!selected.some((item) => item.otherCountries)) return { countries: [...countries] };
+
+  const excludeCountries = [...new Set(explicit(regions))].filter((country) => !countries.has(country));
+  return excludeCountries.length ? { excludeCountries, includeUnknownCountry: false } : {};
 }

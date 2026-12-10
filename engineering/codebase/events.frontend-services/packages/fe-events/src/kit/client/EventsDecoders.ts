@@ -54,7 +54,12 @@ export const EventsShapes = {
     lastReceivedAtUtc: isOptional(isString),
     newestObservedAtUtc: isOptional(isString),
   }),
-  facetCount: has({ value: isString, count: isNumber, label: isOptional(isString) }),
+  facetCount: has({
+    value: isString,
+    count: isNumber,
+    label: isOptional(isString),
+    channels: isOptional(isArrayOf(has({ value: isString, platform: isString, count: isNumber }))),
+  }),
   importReport: has({ dryRun: (value: unknown) => typeof value === 'boolean', map: Array.isArray }),
   digest: has({
     id: isString,

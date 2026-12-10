@@ -32,8 +32,10 @@ export interface EventCardFallbackSlot extends EventCardSlotBase {
   readonly kindKey: string | undefined;
 }
 
-/** `pills` (top start): the kind, stage, status, online and removed pills are the default. Labels are not lower-cased. */
+/** `pills` (top start): the ongoing, kind, stage, status, online and removed pills. Labels are not lower-cased. */
 export interface EventCardPillsSlot extends EventCardSlotBase {
+  /** Whether the card would show the ongoing icon before the kind. */
+  readonly ongoing: boolean;
   /** The kind's label; empty without a kind. */
   readonly kind: string;
   /** The stage's label; empty while the event is untracked. */

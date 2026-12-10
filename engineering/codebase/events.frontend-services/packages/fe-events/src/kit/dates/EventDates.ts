@@ -1,4 +1,5 @@
 import type { DatePrecision, EventDeadline, EventModel, EventWhen } from '../../contracts';
+import { eventHarvestedAt } from '../facts/EventSources';
 import type { EventsLocale } from '../text/EventsLocale';
 import { eventsText } from '../text/EventsMessages';
 
@@ -156,11 +157,12 @@ export function eventMonthName(
   return monthNames[locale][form][month] ?? '';
 }
 
-function formatParts(parts: EventWhenParts, locale: EventsLocale): string {
+function formatParts(parts: EventWhenParts, locale: EventsLocale, showYear = true): string {
   const names = monthNames[locale];
   if (parts.month === undefined) return String(parts.year);
-  if (parts.day === undefined) return `${names.standalone[parts.month]} ${parts.year}`;
-  const day = `${parts.day} ${names.short[parts.month]} ${parts.year}`;
+  const year = showYear ? ` ${parts.year}` : '';
+  if (parts.day === undefined) return `${names.standalone[parts.month]}${year}`;
+  const day = `${parts.day} ${names.short[parts.month]}${year}`;
   return parts.hour === undefined ? day : `${day}, ${pad(parts.hour)}:${pad(parts.minute ?? 0)}`;
 }
 
@@ -177,27 +179,29 @@ export function formatEventWhen(when: EventWhen | null | undefined, locale: Even
   return when?.certainty === 'estimated' ? expected(text, locale) : text;
 }
 
-function formatSpanParts(start: EventWhenParts, end: EventWhenParts, locale: EventsLocale): string {
+function formatSpanParts(start: EventWhenParts, end: EventWhenParts, locale: EventsLocale, showYear: boolean): string {
   const names = monthNames[locale];
-  if (start.precision !== end.precision) return `${formatParts(start, locale)} – ${formatParts(end, locale)}`;
+  const fullSpan = () => `${formatParts(start, locale, showYear)} – ${formatParts(end, locale, showYear)}`;
+  if (start.precision !== end.precision) return fullSpan();
   const sameYear = start.year === end.year;
   const sameMonth = sameYear && start.month === end.month;
+  const year = showYear ? ` ${start.year}` : '';
   switch (start.precision) {
     case 'year':
       return `${start.year}–${end.year}`;
     case 'month':
       return sameYear
-        ? `${names.standalone[start.month ?? 0]} – ${names.standalone[end.month ?? 0]} ${start.year}`
-        : `${formatParts(start, locale)} – ${formatParts(end, locale)}`;
+        ? `${names.standalone[start.month ?? 0]} – ${names.standalone[end.month ?? 0]}${year}`
+        : fullSpan();
     case 'day':
-      if (sameMonth) return `${start.day}–${end.day} ${names.short[start.month ?? 0]} ${start.year}`;
+      if (sameMonth) return `${start.day}–${end.day} ${names.short[start.month ?? 0]}${year}`;
       if (sameYear)
-        return `${start.day} ${names.short[start.month ?? 0]} – ${end.day} ${names.short[end.month ?? 0]} ${start.year}`;
-      return `${formatParts(start, locale)} – ${formatParts(end, locale)}`;
+        return `${start.day} ${names.short[start.month ?? 0]} – ${end.day} ${names.short[end.month ?? 0]}${year}`;
+      return fullSpan();
     default:
       if (sameMonth && start.day === end.day)
-        return `${formatParts({ ...start, precision: 'day', hour: undefined }, locale)}, ${pad(start.hour ?? 0)}:${pad(start.minute ?? 0)}–${pad(end.hour ?? 0)}:${pad(end.minute ?? 0)}`;
-      return `${formatParts(start, locale)} – ${formatParts(end, locale)}`;
+        return `${formatParts({ ...start, precision: 'day', hour: undefined }, locale, showYear)}, ${pad(start.hour ?? 0)}:${pad(start.minute ?? 0)}–${pad(end.hour ?? 0)}:${pad(end.minute ?? 0)}`;
+      return fullSpan();
   }
 }
 
@@ -207,6 +211,11 @@ export interface EventZoneOptions {
   readonly timeZone?: string | null;
   /** The viewer's IANA zone; the browser's by default. */
   readonly viewerZone?: string | null;
+}
+
+export interface EventDateFormatOptions extends EventZoneOptions {
+  /** Hides the year when both endpoints fall in this year and their months are known. */
+  readonly omitYearForRangesIn?: number;
 }
 
 /** Returns the browser's own IANA time zone; undefined where it names none. */
@@ -296,21 +305,22 @@ export function formatEventSpan(
   starts: EventWhen | null | undefined,
   ends: EventWhen | null | undefined,
   locale: EventsLocale,
-  zones: EventZoneOptions = {},
+  options: EventDateFormatOptions = {},
 ): string {
   const start = readEventWhen(starts);
   if (!start) return eventsText('datesNotAnnounced', locale);
   const end = readEventWhen(ends);
   const startRange = eventWhenRange(starts);
   const endRange = eventWhenRange(ends);
-  const usable =
-    end !== null &&
-    startRange !== null &&
-    endRange !== null &&
-    endRange.last >= startRange.first &&
-    !(end.precision === start.precision && whenKey(end) === whenKey(start));
-  const spanned = usable && end ? formatSpanParts(start, end, locale) : formatParts(start, locale);
-  const zone = startZoneName(starts, locale, zones);
+  const validEnd = end && startRange && endRange && endRange.last >= startRange.first ? end : null;
+  const usable = validEnd !== null && !(validEnd.precision === start.precision && whenKey(validEnd) === whenKey(start));
+  const showYear =
+    start.month === undefined ||
+    validEnd?.month === undefined ||
+    start.year !== options.omitYearForRangesIn ||
+    validEnd.year !== options.omitYearForRangesIn;
+  const spanned = usable ? formatSpanParts(start, validEnd, locale, showYear) : formatParts(start, locale, showYear);
+  const zone = startZoneName(starts, locale, options);
   const text = zone ? `${spanned} ${zone}` : spanned;
   const estimated = starts?.certainty === 'estimated' || (usable && ends?.certainty === 'estimated');
   return estimated ? expected(text, locale) : text;
@@ -320,7 +330,7 @@ export function formatEventSpan(
 export function formatEventDates(
   event: Pick<EventModel, 'facts'>,
   locale: EventsLocale,
-  options: Pick<EventZoneOptions, 'viewerZone'> = {},
+  options: Pick<EventDateFormatOptions, 'viewerZone' | 'omitYearForRangesIn'> = {},
 ): string {
   return formatEventSpan(event.facts.starts, event.facts.ends, locale, {
     timeZone: event.facts.timeZone ?? null,
@@ -348,7 +358,7 @@ export function sortEventsByDate<T extends Pick<EventModel, 'facts'>>(events: re
     .map(({ event }) => event);
 }
 
-/** Holds the events that start in one month (`YYYY-MM`), one year with no month (`YYYY`), or with no date. */
+/** Holds the events in one month (`YYYY-MM`), one year with no month (`YYYY`), or with no date. */
 export interface EventMonthGroup<T> {
   readonly key: string;
   readonly events: readonly T[];
@@ -362,22 +372,50 @@ export const undatedGroupKey = 'undated';
  * undated events close the list.
  */
 export function groupEventsByMonth<T extends Pick<EventModel, 'facts'>>(events: readonly T[]): EventMonthGroup<T>[] {
-  const groups = new Map<string, T[]>();
-  for (const event of sortEventsByDate(events)) {
+  const groups = groupByDateKey(sortEventsByDate(events), (event) => {
     const parts = readEventWhen(event.facts.starts);
-    const key = !parts
+    return !parts
       ? undatedGroupKey
       : parts.month === undefined
         ? String(parts.year)
         : `${parts.year}-${pad(parts.month + 1)}`;
+  });
+  const order = (key: string) => (key === undatedGroupKey ? '9999-99' : key.length === 4 ? `${key}-13` : key);
+  return groups.sort((a, b) => order(a.key).localeCompare(order(b.key)));
+}
+
+/** Groups the Date added results by local month, newest first, in list order within each month. */
+export function groupEventsByAddedMonth<T extends Pick<EventModel, 'publishedAtUtc'>>(
+  events: readonly T[],
+): EventMonthGroup<T>[] {
+  return groupByInstantMonth(events, (event) => (event.publishedAtUtc ? new Date(event.publishedAtUtc) : null));
+}
+
+/** Groups the Date harvested results by local month, keeping list order within each month. */
+export function groupEventsByHarvestedMonth<T extends Pick<EventModel, 'sources'>>(
+  events: readonly T[],
+): EventMonthGroup<T>[] {
+  return groupByInstantMonth(events, eventHarvestedAt);
+}
+
+function groupByInstantMonth<T>(events: readonly T[], dateOf: (event: T) => Date | null): EventMonthGroup<T>[] {
+  const groups = groupByDateKey(events, (event) => {
+    const date = dateOf(event);
+    return date && Number.isFinite(date.getTime()) ? localIsoDate(date).slice(0, 7) : undatedGroupKey;
+  });
+  const order = (key: string) => (key === undatedGroupKey ? '' : key);
+  return groups.sort((a, b) => order(b.key).localeCompare(order(a.key)));
+}
+
+function groupByDateKey<T>(events: readonly T[], keyOf: (event: T) => string): EventMonthGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const event of events) {
+    const key = keyOf(event);
     const group = groups.get(key);
     if (group) group.push(event);
     else groups.set(key, [event]);
   }
-  const order = (key: string) => (key === undatedGroupKey ? '9999-99' : key.length === 4 ? `${key}-13` : key);
-  return [...groups.entries()]
-    .sort(([a], [b]) => order(a).localeCompare(order(b)))
-    .map(([key, items]) => ({ key, events: items }));
+  return Array.from(groups, ([key, items]) => ({ key, events: items }));
 }
 
 /** Writes a group heading: `October 2026`, `2026, month not announced` or `Date not announced`. */

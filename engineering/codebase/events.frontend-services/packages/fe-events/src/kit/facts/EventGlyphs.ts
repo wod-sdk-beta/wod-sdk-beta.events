@@ -1,5 +1,5 @@
 /** Names a small outline icon the media card draws itself: fe-events carries no icon library, so each is a few paths. */
-export type EventGlyphName = 'calendar' | 'shirt' | 'mic' | 'store' | 'users' | 'flag' | 'more';
+export type EventGlyphName = 'calendar' | 'shirt' | 'mic' | 'store' | 'users' | 'flag' | 'more' | 'activity';
 
 /** Holds each glyph's strokes, on a 24 × 24 grid drawn with a 2-unit round line. */
 export const EventGlyphPaths: Readonly<Record<EventGlyphName, readonly string[]>> = {
@@ -22,6 +22,7 @@ export const EventGlyphPaths: Readonly<Record<EventGlyphName, readonly string[]>
   ],
   flag: ['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z', 'M4 22v-7'],
   more: ['M12 12h.01', 'M19 12h.01', 'M5 12h.01'],
+  activity: ['M2 12h4l3-6 5 12 3-6h5'],
 };
 
 /** Maps well-known kind keys to a glyph; a catalog's own kinds carry no icon, so any other key reads as a calendar. */

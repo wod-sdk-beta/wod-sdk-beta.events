@@ -67,6 +67,7 @@ export {
   type TrackingPage,
   type TrackingDeadlineFacet,
   type TrackingFacetCount,
+  type TrackingSourceChannelCount,
   type TrackingFacetsModel,
   type TrackingPriority,
   type TrackingQuery,

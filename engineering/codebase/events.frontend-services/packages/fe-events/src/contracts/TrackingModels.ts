@@ -7,7 +7,7 @@ export const TrackingPriorityValues = ['high', 'normal', 'low'] as const;
 export type TrackingPriority = (typeof TrackingPriorityValues)[number];
 
 /** Mirrors `TrackingSort`: how a tracking list is ordered; every order ends on the event id. */
-export const TrackingSortValues = ['starts', 'added', 'deadline'] as const;
+export const TrackingSortValues = ['starts', 'added', 'deadline', 'harvested'] as const;
 export type TrackingSort = (typeof TrackingSortValues)[number];
 
 /** Mirrors `TrackingReference`: a product entity the tracking points at, by opaque type and id. */
@@ -149,6 +149,14 @@ export interface TrackingFacetCount {
   readonly value: string;
   readonly count: number;
   readonly label?: string | null;
+  readonly channels?: readonly TrackingSourceChannelCount[] | null;
+}
+
+/** A source's independently selectable platform. */
+export interface TrackingSourceChannelCount {
+  readonly value: string;
+  readonly platform: string;
+  readonly count: number;
 }
 
 /** Mirrors `TrackingDeadlineFacet`: the events with an open deadline starting on or before `before` (`YYYY-MM-DD`). */

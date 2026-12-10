@@ -189,7 +189,9 @@ describe('sign-in', () => {
     serve(signedIn);
     const wrapper = await renderAt('/');
 
-    expect(wrapper.get('[data-test="session"]').text()).toBe('Malika Karimova · Ocharo');
+    const account = wrapper.get('button[aria-label="Account menu for Malika Karimova"]');
+    await account.trigger('click');
+    await vi.waitFor(() => expect(document.querySelector('[role="menu"]')?.textContent).toContain('Ocharo'));
     expect(wrapper.get('[data-test="console-catalog"]').text()).toContain('Ocharo showcase');
     expect(wrapper.get('[aria-label="App version"]').text()).toBe('app test');
     expect(wrapper.get('[aria-label="API version"]').text()).toBe('api 0.1.4+abc1234');

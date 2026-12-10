@@ -1,6 +1,17 @@
 import type { EventModel, EventSourceModel } from '../../contracts';
 import { safeHttpUrl } from './EventFactsText';
 
+/** Returns the earliest recorded harvest of any source attached to the event. */
+export function eventHarvestedAt(event: Pick<EventModel, 'sources'>): Date | null {
+  let earliest = Infinity;
+  for (const source of event.sources ?? []) {
+    if (!source.harvestedAtUtc) continue;
+    const capturedAt = Date.parse(source.harvestedAtUtc);
+    if (capturedAt < earliest) earliest = capturedAt;
+  }
+  return Number.isFinite(earliest) ? new Date(earliest) : null;
+}
+
 /** Says whether the event's listing left every source that reported one: each source `gone` or `unmatched`. */
 export function listingRemoved(event: Pick<EventModel, 'sources'>): boolean {
   const sources = event.sources ?? [];

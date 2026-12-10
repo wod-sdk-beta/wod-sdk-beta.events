@@ -584,6 +584,20 @@ describe('event detail on a phone and a desktop (events review #19-#23)', () => 
     expect(distinctEventImages(undefined)).toEqual([]);
   });
 
+  it('displays one Afisha photo across its medium and large variants', async () => {
+    const afisha = 'https://www.afisha.uz/uploads/media/2026/08/e1de191d47cac18a0f69fa7b49556130';
+    const facts = eventModel('e6', {
+      title: { en: 'Gallery' },
+      images: [{ url: `${afisha}_l.webp` }, { url: `${afisha}_m.webp` }],
+    });
+    const detail = await show(facts, { titleTag: 'h1' });
+    expect(detail.get('h1').text()).toBe('Gallery');
+    expect(detail.emitted('title-change')).toEqual([[null], ['Gallery']]);
+    expect(detail.findAll('[data-test="event-image"]').map((image) => image.attributes('alt'))).toEqual([
+      'Gallery, photo 1',
+    ]);
+  });
+
   it('#22: names the languages in words, once each, and leaves the unknown one out', async () => {
     const english = await show();
     expect(languagesOf(english)).toBe('Russian');

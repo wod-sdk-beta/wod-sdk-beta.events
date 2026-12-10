@@ -2,6 +2,7 @@
 import { Button } from '@wow-two-beta/fe/presentation/actions';
 import { Badge, BadgeVariant, CardLink, MediaCard } from '@wow-two-beta/fe/presentation/display';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wow-two-beta/fe/presentation/nav';
+import { Tooltip } from '@wow-two-beta/fe/presentation/overlays';
 import { computed, shallowRef } from 'vue';
 import type { CatalogKindModel, EventImage, EventModel, TrackingModel, WorkflowStageModel } from '../../contracts';
 import {
@@ -57,6 +58,8 @@ const props = withDefaults(
     locale?: EventsLocale;
     /** The person's calendar day, `YYYY-MM-DD`; the browser's by default. */
     today?: string;
+    /** Shortens date ranges whose endpoints both fall in today's year. */
+    omitCurrentYearInRange?: boolean;
     /** The catalog's kinds, to label the event's kind. */
     kinds?: readonly CatalogKindModel[];
     /** The event's own page; the title emits `open` on a plain click either way. */
@@ -67,6 +70,10 @@ const props = withDefaults(
     stages?: readonly WorkflowStageModel[];
     /** The workflow's default stage: an event at it, tracked or not, is still to triage and offers the quick stages. */
     defaultStage?: string;
+    /** Whether a stored tracking record in the default stage gets a badge. */
+    showDefaultStageBadge?: boolean;
+    /** Moves the ongoing status from the dates line to an icon before the kind pill. */
+    showOngoingBadge?: boolean;
     /** Stages offered in the top-end menu on an event at the default stage (Ocharo: shortlisted, skipped). */
     quickStages?: readonly string[];
     /** Whether the person may write tracking; the menu shows only then. */
@@ -80,20 +87,29 @@ const props = withDefaults(
      * `fileRef`; null keeps the image's own `url`. A source that fails to load falls back to the `url`, then to the date tile.
      */
     imageSrc?: (event: EventModel, image: EventImage, index: number) => string | null;
+    /** A CSS background-image for the built-in date tile. */
+    dateTileBackground?: (event: EventModel) => string;
+    /** Maximum height of the text panel, including its bottom padding. */
+    panelHeight?: string;
   }>(),
   {
     locale: 'en',
     today: undefined,
+    omitCurrentYearInRange: false,
     kinds: undefined,
     href: undefined,
     tracking: null,
     stages: undefined,
     defaultStage: undefined,
+    showDefaultStageBadge: true,
+    showOngoingBadge: false,
     quickStages: () => [],
     canTrack: false,
     trackPending: false,
     viewerZone: undefined,
     imageSrc: undefined,
+    dateTileBackground: undefined,
+    panelHeight: undefined,
   },
 );
 
@@ -141,7 +157,10 @@ const image = computed(() => {
 
 const kind = computed(() => EventsLabels.kind(props.event.facts.kind, props.kinds, props.locale));
 const stage = computed(() => props.tracking?.stage ?? null);
-const stageLabel = computed(() => (stage.value ? EventsLabels.stage(stage.value, props.stages, props.locale) : ''));
+const stageLabel = computed(() => {
+  if (!stage.value || (!props.showDefaultStageBadge && stage.value === props.defaultStage)) return '';
+  return EventsLabels.stage(stage.value, props.stages, props.locale);
+});
 const status = computed(() => props.event.facts.status ?? 'scheduled');
 const cancelled = computed(() => status.value === 'cancelled');
 const statusPill = computed(() =>
@@ -149,9 +168,6 @@ const statusPill = computed(() =>
 );
 const online = computed(() => props.event.facts.attendance === 'online' || status.value === 'movedOnline');
 const removed = computed(() => listingRemoved(props.event));
-const hasPills = computed(() =>
-  Boolean(kind.value || stageLabel.value || statusPill.value || online.value || removed.value),
-);
 const finished = computed(() => isEventPast(props.event, day.value));
 const dimmed = computed(() => cancelled.value || removed.value || finished.value);
 
@@ -184,7 +200,10 @@ const tile = computed(() => {
 });
 
 const dates = computed(() =>
-  formatEventDates(props.event, props.locale, props.viewerZone ? { viewerZone: props.viewerZone } : {}),
+  formatEventDates(props.event, props.locale, {
+    ...(props.viewerZone ? { viewerZone: props.viewerZone } : {}),
+    ...(props.omitCurrentYearInRange ? { omitYearForRangesIn: Number(day.value.slice(0, 4)) } : {}),
+  }),
 );
 const city = computed(() => props.event.facts.place?.city?.trim() ?? '');
 /** Whether a start day in the past (or today) still covers today; a month or a year estimate never reads as ongoing. */
@@ -194,6 +213,10 @@ const ongoing = computed(() => {
   if (!start || start.first !== start.last || start.first > day.value) return false;
   return (eventWhenRange(props.event.facts.ends) ?? start).last >= day.value;
 });
+const ongoingBadge = computed(() => props.showOngoingBadge && ongoing.value && !statusPill.value);
+const hasPills = computed(() =>
+  Boolean(ongoingBadge.value || kind.value || stageLabel.value || statusPill.value || online.value || removed.value),
+);
 
 /** Whether `date` (`YYYY-MM-DD`) lies 12 or more calendar months after `from`, the point where a day and month alone mislead. */
 function yearsAway(date: string, from: string): boolean {
@@ -241,7 +264,7 @@ const track = (next: string) => emit('track', props.event.id, next);
 </script>
 
 <template>
-  <MediaCard :is-dimmed="dimmed" data-test="event-media-card" :data-event-id="event.id">
+  <MediaCard :is-dimmed="dimmed" :panel-height="panelHeight" data-test="event-media-card" :data-event-id="event.id">
     <template v-if="image || slots.media" #media>
       <slot name="media" :event="event" :tracking="tracking" :image="image">
         <img
@@ -261,6 +284,7 @@ const track = (next: string) => emit('track', props.event.id, next);
       <slot name="fallback" :event="event" :tracking="tracking" :tile="tile" :kind-key="event.facts.kind">
         <div
           class="grid size-full place-items-center bg-gradient-to-br from-primary/30 via-primary-soft to-muted text-primary-soft-foreground"
+          :style="{ backgroundImage: dateTileBackground?.(event) }"
           data-test="event-date-tile"
         >
           <div
@@ -296,10 +320,22 @@ const track = (next: string) => emit('track', props.event.id, next);
         :kind="kind"
         :stage="stageLabel"
         :status="statusPill"
+        :ongoing="ongoingBadge"
         :online="online"
         :removed="removed"
       >
         <div class="flex max-w-[10.5rem] flex-wrap items-center gap-1.5" data-test="event-pills">
+          <Tooltip v-if="ongoingBadge">
+            <Badge
+              :variant="BadgeVariant.GlassSuccess"
+              class="aspect-square shrink-0 justify-center px-0 text-emerald-200"
+              v-bind="{ role: 'img', 'aria-label': eventsText('ongoing', locale) }"
+              data-test="event-ongoing-badge"
+            >
+              <EventGlyph name="activity" />
+            </Badge>
+            <template #content>{{ eventsText('ongoing', locale) }}</template>
+          </Tooltip>
           <Badge v-if="kind" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-kind">
             {{ lower(kind) }}
           </Badge>
@@ -370,7 +406,12 @@ const track = (next: string) => emit('track', props.event.id, next);
       </slot>
     </template>
 
-    <h3 :id="titleId" class="line-clamp-2 break-words text-[15px] leading-snug font-semibold" data-test="event-title">
+    <h3
+      :id="titleId"
+      :title="title"
+      class="line-clamp-2 break-words text-[15px] leading-snug font-semibold"
+      data-test="event-title"
+    >
       <slot name="title" :event="event" :tracking="tracking" :title="title" :href="href" :open="open" :follow="follow">
         <CardLink as-child>
           <a
@@ -402,9 +443,9 @@ const track = (next: string) => emit('track', props.event.id, next);
     >
       <p class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] leading-5 text-white/75">
         <!-- The dates keep their width up to the whole line; the city takes what is left and is the one that is cut. -->
-        <span class="max-w-full shrink-0 truncate" data-test="event-dates">{{ dates }}</span>
+        <span class="max-w-full shrink-0 truncate" :title="dates" data-test="event-dates">{{ dates }}</span>
         <span
-          v-if="finished || ongoing"
+          v-if="finished || (ongoing && !showOngoingBadge)"
           class="shrink-0 before:me-1.5 before:content-['·']"
           :class="ongoing ? 'text-emerald-200' : 'opacity-60'"
           :data-test="finished ? 'event-finished' : 'event-ongoing'"

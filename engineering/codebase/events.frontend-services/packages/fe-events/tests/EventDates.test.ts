@@ -79,6 +79,15 @@ describe('spans', () => {
     expect(formatEventSpan(when('2026-10-28', 'day'), when('2026-11', 'month'), 'en')).toBe('28 Oct 2026 – Nov 2026');
   });
 
+  it('shortens ranges only when both known endpoints are in the requested year', () => {
+    const options = { omitYearForRangesIn: 2026 };
+    const start = when('2026-11-22T19:00', 'minute');
+    expect(formatEventSpan(start, when('2026-12-12', 'day'), 'en', options)).toBe('22 Nov, 19:00 – 12 Dec');
+    expect(formatEventSpan(start, when('2027-01-02', 'day'), 'en', options)).toBe('22 Nov 2026, 19:00 – 2 Jan 2027');
+    expect(formatEventSpan(start, null, 'en', options)).toBe('22 Nov 2026, 19:00');
+    expect(formatEventSpan(when('2027-01-02', 'day'), when('2027-01-04', 'day'), 'en', options)).toBe('2–4 Jan 2027');
+  });
+
   it('ignores an end before the start, or equal to it', () => {
     expect(formatEventSpan(when('2026-10-12', 'day'), when('2026-10-01', 'day'), 'en')).toBe('12 Oct 2026');
     expect(formatEventSpan(when('2026-10-12', 'day'), when('2026-10-12', 'day'), 'en')).toBe('12 Oct 2026');

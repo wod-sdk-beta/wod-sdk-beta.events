@@ -89,7 +89,9 @@ describe('events feed', () => {
     expect(wrapper.findAllComponents(EventMediaCard)).toHaveLength(3);
     const grids = wrapper.findAll('[data-test="event-cards"]');
     expect(grids).toHaveLength(3);
-    expect(grids[0]!.classes()).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]');
+    expect(grids[0]!.classes()).toContain(
+      'grid-cols-[repeat(auto-fill,minmax(min(100%,var(--event-card-min-width,17rem)),1fr))]',
+    );
     expect(wrapper.findAll('[data-test="event-media-card"]')).toHaveLength(3);
     expect(wrapper.findAll('img').map((image) => image.attributes('src'))).toEqual([
       'https://cdn.example.test/curated.jpg',

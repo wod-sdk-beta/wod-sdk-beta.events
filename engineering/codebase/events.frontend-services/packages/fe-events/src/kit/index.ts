@@ -31,6 +31,7 @@ export {
   zonedInstant,
   zoneOffsetMinutes,
   type DeadlineTone,
+  type EventDateFormatOptions,
   type EventMonthGroup,
   type EventWhenParts,
   type EventWhenRange,
@@ -39,6 +40,7 @@ export {
 export { downloadEventsCalendar, type EventsCalendarRequest } from './calendar/DownloadEventsCalendar';
 export {
   createEventCalendar,
+  createEventsCalendar,
   downloadEventCalendar,
   type EventCalendarFile,
   type EventCalendarOptions,
@@ -72,7 +74,7 @@ export {
   type EventsFilterSelection,
   type EventsToggleFacet,
 } from './facts/EventsFacets';
-export { attributedSource, listingRemoved, sourceLabel } from './facts/EventSources';
+export { attributedSource, eventHarvestedAt, listingRemoved, sourceLabel } from './facts/EventSources';
 export { shownFieldValue, type TrackingShownField } from './facts/TrackingFields';
 export type { EventProposalOptions } from './facts/EventProposalOptions';
 export { eventFactsDraft, validateEventFactsDraft, type EventFactsDraft } from './facts/EventFactsDraft';

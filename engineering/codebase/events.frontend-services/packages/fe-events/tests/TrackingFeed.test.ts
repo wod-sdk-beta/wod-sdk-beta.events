@@ -157,7 +157,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     expect(cards).toHaveLength(2);
     expect(wrapper.findAll('[data-test="event-card"]')).toHaveLength(0);
     expect(wrapper.get('[data-test="event-cards"]').classes()).toContain(
-      'grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]',
+      'grid-cols-[repeat(auto-fill,minmax(min(100%,var(--event-card-min-width,17rem)),1fr))]',
     );
     expect(cards[0]!.find('[data-test="event-stage"]').exists()).toBe(false);
     expect(cards[0]!.find('[data-test="event-scope"]').exists()).toBe(false);
@@ -332,7 +332,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     expect(filters.sort.value).toBe('deadline');
   });
 
-  it('sends the sort with the list, starts the cursor over and drops the month dividers outside `starts`', async () => {
+  it('sends the sort with the list, starts the cursor over and leaves the default added order ungrouped', async () => {
     const view = stubIntersectionObserver();
     const { wrapper, requests } = await render(
       ocharo,
@@ -348,7 +348,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     const before = listRequests(requests).length;
 
     await openPicker(wrapper.get('[data-test="feed-sort"]').element);
-    expect(panelLabels()).toEqual(['Start date', 'Recently added', 'Nearest deadline']);
+    expect(panelLabels()).toEqual(['Start date', 'Recently added', 'Date harvested', 'Nearest deadline']);
     await pickOption('Recently added');
     await flushPromises();
 
@@ -365,6 +365,47 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     await pick(wrapper.get('[data-test="feed-sort"]').element, 'Start date');
     await flushPromises();
     expect(wrapper.findAll('[data-test="event-group"] > h3')).toHaveLength(2);
+  });
+
+  it('merges Date added results into descending publication months across cursor pages when enabled', async () => {
+    const view = stubIntersectionObserver();
+    const row = (id: string, publishedAtUtc?: string): TrackedEventModel => ({
+      event: { ...shortlisted, id, publishedAtUtc: publishedAtUtc ?? null },
+      tracking: null,
+    });
+    const { wrapper, filters } = await render(
+      { ...ocharo, groupByAddedMonth: true },
+      router({
+        list: (url) =>
+          url.searchParams.get('cursor')
+            ? {
+                items: [row('nov-1', '2026-11-05T12:00:00Z'), row('oct', '2026-10-10T12:00:00Z'), row('unknown')],
+                nextCursor: null,
+              }
+            : {
+                items: [row('dec', '2026-12-16T12:00:00Z'), row('nov-2', '2026-11-24T12:00:00Z')],
+                nextCursor: 'added-2',
+              },
+      }),
+    );
+    filters.sort.value = 'added';
+    await flushPromises();
+    view.fire();
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-test="event-group"] > h3').map((heading) => heading.text())).toEqual([
+      'December 2026',
+      'November 2026',
+      'October 2026',
+      'Date added unknown',
+    ]);
+    expect(wrapper.findAll('[data-test="event-media-card"]').map((card) => card.attributes('data-event-id'))).toEqual([
+      'dec',
+      'nov-2',
+      'nov-1',
+      'oct',
+      'unknown',
+    ]);
   });
 
   it('lists with every pick in the selection, and writing the selection without one drops that filter', async () => {
@@ -429,7 +470,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     expect(filters.filtered.value).toBe(false);
   });
 
-  it('moves an untracked event from the stage menu on its card, then reloads the list and the counts', async () => {
+  it('updates a matching card after a stage change and refreshes the counts', async () => {
     const { wrapper, requests } = await render(ocharo, router());
     const facetsBefore = facetRequests(requests).length;
 
@@ -445,10 +486,36 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     const put = requests.find((request) => request.method === 'PUT')!;
     expect(new URL(put.url).pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/imported');
     expect(await put.json()).toEqual({ stage: 'shortlisted', expectedRevision: null });
-    expect(listRequests(requests)).toHaveLength(2);
+    expect(listRequests(requests)).toHaveLength(1);
+    const updated = wrapper.findAll('[data-test="event-media-card"]')[0]!;
+    expect(updated.element).toBe(cards[0]!.element);
+    expect(updated.get('[data-test="event-stage"]').text()).toBe('shortlisted');
     expect(facetRequests(requests).length).toBeGreaterThan(facetsBefore);
     expect(wrapper.emitted('tracked')).toHaveLength(1);
     expect(wrapper.emitted('open')).toBeUndefined();
+  });
+
+  it('refreshes the results when a stage write moves a card out of the current filter', async () => {
+    let saved = false;
+    const { wrapper, requests } = await render(
+      ocharo,
+      router({
+        list: () => ({ items: saved ? items.slice(1) : items }),
+        put: () => {
+          saved = true;
+          return envelope(tracking('imported', 'skipped'));
+        },
+      }),
+    );
+
+    await wrapper.get('[data-test="event-stage-menu"]').trigger('click');
+    await flushPromises();
+    document.querySelectorAll<HTMLElement>('[data-test="event-quick-stage"]')[1]!.click();
+    await flushPromises();
+
+    expect(listRequests(requests)).toHaveLength(2);
+    expect(wrapper.findAll('[data-test="event-media-card"]')).toHaveLength(1);
+    expect(wrapper.get('[data-test="event-media-card"]').text()).toContain('Fashion Week');
   });
 
   it('reloads and says so when the quick action meets a newer version', async () => {

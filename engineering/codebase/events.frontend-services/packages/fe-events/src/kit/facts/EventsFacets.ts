@@ -1,3 +1,5 @@
+import type { TrackingFacetCount } from '../../contracts/TrackingModels';
+
 /**
  * The neutral shape of the feed's filters: what `useEventsFilters` hands a page's own filter bar. They carry no rendering
  * (no icons, no component props), so any bar can read them; the fe sdk ships input primitives only, and each product
@@ -32,6 +34,8 @@ export interface EventsFacetOption {
   readonly label: string;
   /** How many rows this value would match; absent without the server's counts (outside `tracking`, or not read yet). */
   readonly count?: number;
+  /** Independently selectable channels of a source choice. */
+  readonly sourceChannels?: NonNullable<TrackingFacetCount['channels']>;
 }
 
 /** Defines what every facet carries, whatever its kind. */
@@ -68,3 +72,4 @@ export type EventsFacet = EventsChoiceFacet | EventsToggleFacet;
  * A facet with nothing chosen has no key.
  */
 export type EventsFilterSelection = Readonly<Record<string, string | readonly string[] | boolean | null | undefined>>;
+

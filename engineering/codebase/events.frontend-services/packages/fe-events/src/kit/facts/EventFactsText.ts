@@ -46,6 +46,13 @@ function imageAddress(url: string): string {
   if (!href) return url.trim();
   const address = new URL(href);
   address.hash = '';
+  // Afisha serves the same hashed photo at _m and _l sizes under its dated media paths.
+  if (/^(www\.)?afisha\.uz$/.test(address.hostname)) {
+    address.pathname = address.pathname.replace(
+      /^(\/uploads\/media\/\d{4}\/\d{2}\/[0-9a-f]{32})_[ml](\.(?:webp|jpe?g|png))$/i,
+      '$1$2',
+    );
+  }
   return address.href;
 }
 

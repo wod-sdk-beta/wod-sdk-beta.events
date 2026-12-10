@@ -80,16 +80,7 @@ function exact(when: EventWhen | null | undefined): { parts: EventWhenParts; iso
   return parts && range && parts.day !== undefined ? { parts, iso: range.first } : null;
 }
 
-/**
- * Builds one event's calendar file (PG17): the occurrence when its dates are exact — all-day, or at its start time in its
- * zone (`DTSTART;TZID=…` with that zone's offset as its `VTIMEZONE`), floating local time without a zone — and a separate
- * all-day entry for its application deadline when exact. Null when neither is exact; estimated dates never enter it.
- */
-export function createEventCalendar(
-  event: EventModel,
-  locale: EventsLocale,
-  options: EventCalendarOptions = {},
-): EventCalendarFile | null {
+function calendarEntries(event: EventModel, locale: EventsLocale, options: EventCalendarOptions, useUtcTimes = false) {
   const facts = event.facts;
   const start = exact(facts.starts);
   const end = facts.ends ? exact(facts.ends) : null;
@@ -121,12 +112,7 @@ export function createEventCalendar(
     ...(Number.isNaN(updated.getTime()) ? [] : [`LAST-MODIFIED:${stamp(updated)}`]),
     'TRANSP:TRANSPARENT',
   ];
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    `PRODID:${options.productId ?? '-//WoW2//Events kit//EN'}`,
-    'CALSCALE:GREGORIAN',
-  ];
+  const lines: string[] = [];
 
   if (hasOccurrence && start) {
     const endIso = end?.iso ?? start.iso;
@@ -137,11 +123,28 @@ export function createEventCalendar(
       const instant = zone ? zonedInstant(start.parts, zone) : null;
       const zoneOffset = zone && instant !== null ? zoneOffsetMinutes(zone, instant) : null;
       const property = (name: string) => (zone && zoneOffset !== null ? `${name};TZID=${zone}` : name);
-      times.push(
-        `${property('DTSTART')}:${day(start.iso)}T${pad(start.parts.hour ?? 0)}${pad(start.parts.minute ?? 0)}00`,
-      );
-      if (endIso > start.iso) times.push(`${property('DTEND')}:${exclusiveEnd(endIso)}T000000`);
-      if (zone && zoneOffset !== null)
+      if (useUtcTimes && zone && instant !== null) {
+        times.push(`DTSTART:${stamp(new Date(instant))}`);
+        if (endIso > start.iso) {
+          const next = exclusiveEnd(endIso);
+          const boundary = zonedInstant(
+            {
+              year: Number(next.slice(0, 4)),
+              month: Number(next.slice(4, 6)) - 1,
+              day: Number(next.slice(6, 8)),
+              precision: 'minute',
+            },
+            zone,
+          );
+          if (boundary !== null) times.push(`DTEND:${stamp(new Date(boundary))}`);
+        }
+      } else {
+        times.push(
+          `${property('DTSTART')}:${day(start.iso)}T${pad(start.parts.hour ?? 0)}${pad(start.parts.minute ?? 0)}00`,
+        );
+        if (endIso > start.iso) times.push(`${property('DTEND')}:${exclusiveEnd(endIso)}T000000`);
+      }
+      if (!useUtcTimes && zone && zoneOffset !== null)
         zoneLines.push(
           'BEGIN:VTIMEZONE',
           `TZID:${zone}`,
@@ -181,12 +184,56 @@ export function createEventCalendar(
       'END:VEVENT',
     );
   }
-  lines.push('END:VCALENDAR');
+  return { lines, hasOccurrence, hasDeadline: Boolean(deadline) };
+}
+
+function calendarContent(lines: readonly string[], options: EventCalendarOptions): string {
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:${options.productId ?? '-//WoW2//Events kit//EN'}`,
+    'CALSCALE:GREGORIAN',
+    ...lines,
+    'END:VCALENDAR',
+    '',
+  ]
+    .map(fold)
+    .join('\r\n');
+}
+
+/** Creates a calendar file for one event's exact occurrence and application deadline. */
+export function createEventCalendar(
+  event: EventModel,
+  locale: EventsLocale,
+  options: EventCalendarOptions = {},
+): EventCalendarFile | null {
+  const entries = calendarEntries(event, locale, options);
+  if (!entries) return null;
   return {
     fileName: options.fileName ?? `event-${event.id}.ics`,
-    content: `${lines.map(fold).join('\r\n')}\r\n`,
-    hasOccurrence,
-    hasDeadline: Boolean(deadline),
+    content: calendarContent(entries.lines, options),
+    hasOccurrence: entries.hasOccurrence,
+    hasDeadline: entries.hasDeadline,
+  };
+}
+
+/** Creates one calendar file for a filtered list. Zoned times are written in UTC. */
+export function createEventsCalendar(
+  events: readonly EventModel[],
+  locale: EventsLocale,
+  options: EventCalendarOptions = {},
+): EventCalendarFile | null {
+  const settings = { ...options, now: options.now ?? new Date() };
+  const entries = events.flatMap((event) => calendarEntries(event, locale, settings, true) ?? []);
+  if (!entries.length) return null;
+  return {
+    fileName: options.fileName ?? 'events.ics',
+    content: calendarContent(
+      entries.flatMap((entry) => entry.lines),
+      settings,
+    ),
+    hasOccurrence: entries.some((entry) => entry.hasOccurrence),
+    hasDeadline: entries.some((entry) => entry.hasDeadline),
   };
 }
 

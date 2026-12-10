@@ -133,6 +133,28 @@ describe('event media card', () => {
     expect(render(estimate).find('[data-test="event-ongoing"]').exists()).toBe(false);
   });
 
+  it('can move ongoing into the first pill, leaving the dates and city together', () => {
+    const card = render(build(), { today: '2026-12-13', locale: 'ru', showOngoingBadge: true });
+    const firstPill = card.get('[data-test="event-pills"] > :first-child');
+
+    expect(firstPill.attributes('data-test')).toBe('event-ongoing-badge');
+    expect(firstPill.attributes('aria-label')).toBe('идёт сейчас');
+    expect(firstPill.find('[data-glyph="activity"]').exists()).toBe(true);
+    expect(card.find('[data-test="event-ongoing"]').exists()).toBe(false);
+    expect(card.get('[data-test="event-dates"] + [data-test="event-city"]').text()).toBe('Tashkent');
+  });
+
+  it('keeps the ongoing badge off estimated and interrupted events', () => {
+    const props = { today: '2026-12-13', showOngoingBadge: true };
+    const estimate = build({ starts: { value: '2026-12', precision: 'month', certainty: 'estimated' } });
+
+    for (const event of [estimate, build({ status: 'cancelled' }), build({ status: 'postponed' })]) {
+      const card = render(event, props);
+      expect(card.find('[data-test="event-ongoing-badge"]').exists()).toBe(false);
+      expect(card.find('[data-test="event-ongoing"]').exists()).toBe(false);
+    }
+  });
+
   it('fills the card with the curated image, lazily and without a referrer', () => {
     const wrapper = render(build({ images: [poster, { url: 'https://cdn.example.test/second.jpg' }] }));
 

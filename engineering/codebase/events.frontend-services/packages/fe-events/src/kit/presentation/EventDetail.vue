@@ -50,6 +50,8 @@ const props = withDefaults(
     catalog: string;
     eventId: string;
     locale?: EventsLocale;
+    /** Heading level for a standalone event page or an embedded detail. */
+    titleTag?: 'h1' | 'h2';
     /** The person's calendar day, `YYYY-MM-DD`; the browser's by default. */
     today?: string;
     kinds?: readonly CatalogKindModel[];
@@ -77,6 +79,7 @@ const props = withDefaults(
   }>(),
   {
     locale: 'en',
+    titleTag: 'h2',
     today: undefined,
     kinds: undefined,
     trackable: false,
@@ -96,7 +99,10 @@ const emit = defineEmits<{
   dirty: [dirty: boolean];
   /** Fires with the tracking the form saved. */
   trackingSaved: [tracking: TrackingModel];
+  /** Identifies the open event to a consumer's page chrome. */
+  'title-change': [title: string | null];
 }>();
+defineSlots<{ 'header-actions'?(props: { event: EventModel }): unknown }>();
 
 const tracking = shallowRef<TrackingModel | null>(null);
 const calendarFailed = shallowRef(false);
@@ -109,6 +115,8 @@ const request = useEventsRequest(async (signal): EventsResult<EventModel> => {
 });
 const event = computed(() => request.value.value);
 const facts = computed(() => event.value?.facts);
+const heading = computed(() => (facts.value ? eventTitle(facts.value, props.locale) : null));
+watch(heading, (title) => emit('title-change', title), { immediate: true });
 const day = computed(() => props.today ?? localIsoDate());
 /** The image sources that failed to load, as `index source`, so an image moves on to its next source and is then left out. */
 const failedImages = shallowRef<readonly string[]>([]);
@@ -212,7 +220,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
       </div>
     </div>
     <template v-else-if="request.failure.value">
-      <h2 class="text-xl font-semibold">{{ eventsText('eventUnavailable', locale) }}</h2>
+      <component :is="titleTag" class="text-xl font-semibold">{{ eventsText('eventUnavailable', locale) }}</component>
       <FailureNotice :failure="request.failure.value" :locale="locale" retry @retry="request.run()" />
     </template>
     <article v-else-if="event && facts" class="space-y-5" aria-labelledby="event-detail-title">
@@ -235,8 +243,8 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
             {{ eventsText('listingRemoved', locale) }}
           </Badge>
         </div>
-        <h2 id="event-detail-title" class="break-words text-2xl font-semibold">
-          <span :class="{ 'line-through': facts.status === 'cancelled' }">{{ eventTitle(facts, locale) }}</span>
+        <component :is="titleTag" id="event-detail-title" class="break-words text-2xl font-semibold">
+          <span :class="{ 'line-through': facts.status === 'cancelled' }">{{ heading }}</span>
           <span
             v-if="titleLanguage"
             class="ml-2 rounded border border-border px-1 align-middle text-xs font-medium text-muted-foreground"
@@ -244,7 +252,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
             data-test="title-language"
             v-text="titleLanguage"
           ></span>
-        </h2>
+        </component>
         <p v-if="sourceUpdated" class="text-sm text-info" data-test="event-source-updated">
           {{ eventsText('updatedBySource', locale, { date: formatTimestamp(sourceUpdated, locale) }) }}
         </p>
@@ -260,13 +268,18 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
           </a>
           <template v-else>{{ facts.organizer.name }}</template>
         </p>
+        <slot name="header-actions" :event="event"></slot>
       </header>
 
       <div v-if="images.length" class="flex gap-3 overflow-x-auto" data-test="event-images">
-        <figure v-for="image in images" :key="`${image.index} ${image.source}`" class="shrink-0">
+        <figure v-for="(image, index) in images" :key="`${image.index} ${image.source}`" class="shrink-0">
           <img
             :src="image.source"
-            :alt="image.attribution ? eventsText('imageBy', locale, { attribution: image.attribution }) : ''"
+            :alt="
+              image.attribution
+                ? eventsText('imageBy', locale, { attribution: image.attribution })
+                : eventsText('eventPhoto', locale, { title: heading ?? '', index: index + 1 })
+            "
             class="h-48 rounded-md object-cover"
             loading="lazy"
             referrerpolicy="no-referrer"
@@ -291,7 +304,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
             <Button
               size="sm"
               variant="link"
-              class="min-h-10 border-0 sm:min-h-8"
+              class="min-h-11 border-0 lg:min-h-8"
               data-test="event-calendar"
               @click="downloadCalendar"
             >
@@ -400,7 +413,13 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
             class="flex flex-wrap items-center gap-x-2 gap-y-1"
             data-test="event-source"
           >
-            <a v-if="item.url" :href="item.url" target="_blank" rel="noopener noreferrer" class="font-medium underline">
+            <a
+              v-if="item.url"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center font-medium underline max-lg:min-h-11 max-lg:min-w-11"
+            >
               {{ item.label }}
             </a>
             <span v-else class="font-medium">{{ item.label }}</span>

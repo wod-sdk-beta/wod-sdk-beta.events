@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Button, RefreshButton } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import {
+  Badge,
+  BadgeVariant,
+  CollapsibleGroup,
+  CollapsibleGroupContent,
+  CollapsibleGroupTrigger,
+} from '@wow-two-beta/fe/presentation/display';
 import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
 import { onMounted, shallowRef, watch } from 'vue';
 import type { DigestRunModel, DigestRunStatus } from '../../contracts';
@@ -94,31 +100,30 @@ watch([() => props.catalog, () => props.digestId, () => props.client], () => loa
         data-test="digest-run"
         :data-status="run.status"
       >
-        <button
-          type="button"
-          class="flex min-h-10 w-full flex-wrap items-center gap-2 text-left text-sm"
-          :aria-expanded="open === run.id"
-          @click="open = open === run.id ? null : run.id"
-        >
-          <time :datetime="run.startedAtUtc" class="font-medium">{{ formatTimestamp(run.startedAtUtc, locale) }}</time>
-          <span class="text-muted-foreground">{{
-            eventsText(run.trigger === 'manual' ? 'triggerManual' : 'triggerSchedule', locale)
-          }}</span>
-          <Badge :variant="statusVariants[run.status] ?? BadgeVariant.Neutral">
-            {{ statusKeys[run.status] ? eventsText(statusKeys[run.status], locale) : run.status }}
-          </Badge>
-          <span class="text-muted-foreground">
-            {{ eventsText('digestMatched', locale, { selected: run.selected, matched: run.matched }) }}
-          </span>
-          <span class="ml-auto text-xs text-muted-foreground" data-test="digest-run-counts">{{ tally(run) }}</span>
-        </button>
-        <div v-if="open === run.id" class="mt-3 space-y-3">
-          <DigestRecipients :recipients="run.recipients ?? []" :locale="locale" />
-          <TelegramText v-for="text in run.texts ?? []" :key="text.language" :text="text.text" />
-          <ul v-if="run.notes?.length" class="list-disc pl-5 text-sm text-muted-foreground">
-            <li v-for="note in run.notes" :key="note">{{ note }}</li>
-          </ul>
-        </div>
+        <CollapsibleGroup :open="open === run.id" @update:open="open = $event ? run.id : null">
+          <CollapsibleGroupTrigger class="flex min-h-10 w-full flex-wrap items-center gap-2 text-left text-sm">
+            <time :datetime="run.startedAtUtc" class="font-medium">{{ formatTimestamp(run.startedAtUtc, locale) }}</time>
+            <span class="text-muted-foreground">{{
+              eventsText(run.trigger === 'manual' ? 'triggerManual' : 'triggerSchedule', locale)
+            }}</span>
+            <Badge :variant="statusVariants[run.status] ?? BadgeVariant.Neutral">
+              {{ statusKeys[run.status] ? eventsText(statusKeys[run.status], locale) : run.status }}
+            </Badge>
+            <span class="text-muted-foreground">
+              {{ eventsText('digestMatched', locale, { selected: run.selected, matched: run.matched }) }}
+            </span>
+            <span class="ml-auto text-xs text-muted-foreground" data-test="digest-run-counts">{{ tally(run) }}</span>
+          </CollapsibleGroupTrigger>
+          <CollapsibleGroupContent>
+            <div class="space-y-3 pt-3">
+              <DigestRecipients :recipients="run.recipients ?? []" :locale="locale" />
+              <TelegramText v-for="text in run.texts ?? []" :key="text.language" :text="text.text" />
+              <ul v-if="run.notes?.length" class="list-disc pl-5 text-sm text-muted-foreground">
+                <li v-for="note in run.notes" :key="note">{{ note }}</li>
+              </ul>
+            </div>
+          </CollapsibleGroupContent>
+        </CollapsibleGroup>
       </li>
     </ol>
     <Button v-if="next" size="md" variant="outline" :is-loading="request.pending.value" @click="load(true)">
