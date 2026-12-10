@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Says where an event stands in review; consumers see <see cref="Published"/> events only.</summary>
 public enum EventReviewState

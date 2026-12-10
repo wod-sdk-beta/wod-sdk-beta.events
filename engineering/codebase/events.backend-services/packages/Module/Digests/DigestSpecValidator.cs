@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Validates and normalizes a digest's fields: trimmed texts, lists without repeats, cities in lower case.</summary>
 internal static partial class DigestSpecValidator

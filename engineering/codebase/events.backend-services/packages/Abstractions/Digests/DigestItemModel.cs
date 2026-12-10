@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents one event a digest lists, in no language: what every channel renders from.</summary>
 public sealed record DigestItemModel

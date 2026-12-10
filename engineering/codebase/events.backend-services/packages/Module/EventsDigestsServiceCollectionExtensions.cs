@@ -2,12 +2,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Identity;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Telegram;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Module.Digests;
+using WoD.Sdk.Beta.Be.Events.Module.Digests.Identity;
+using WoD.Sdk.Beta.Be.Events.Module.Digests.Telegram;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module;
+namespace WoD.Sdk.Beta.Be.Events.Module;
 
 /// <summary>Registers the scheduler of the in-process Events module's digests (V07).</summary>
 public static class EventsDigestsServiceCollectionExtensions

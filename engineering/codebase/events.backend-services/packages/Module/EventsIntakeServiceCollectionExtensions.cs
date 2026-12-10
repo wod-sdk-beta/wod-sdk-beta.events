@@ -2,10 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module;
+namespace WoD.Sdk.Beta.Be.Events.Module;
 
 /// <summary>Registers the SCFD intake of the in-process Events module (events-integration #15, #19).</summary>
 public static class EventsIntakeServiceCollectionExtensions

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Represents what is known about an event: the fields a curator writes, a reviewer accepts and a source proposes.</summary>
 /// <remarks>Localized texts map a locale (<c>uz</c>, <c>ru</c>, <c>en</c>, <see cref="EventsConstants.UnknownLocale"/>) to

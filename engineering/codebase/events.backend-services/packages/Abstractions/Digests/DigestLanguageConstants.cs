@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Names the languages a digest is rendered in.</summary>
 public static class DigestLanguageConstants

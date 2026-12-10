@@ -1,11 +1,11 @@
 using System.Text.Json;
 using Events.Api.Configurations;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Identity.CurrentPrincipal;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Identity.CurrentPrincipal;
 
 namespace Events.Api.Provisioning;
 

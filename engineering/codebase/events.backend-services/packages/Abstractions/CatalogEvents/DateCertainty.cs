@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Says how sure a date is.</summary>
 public enum DateCertainty

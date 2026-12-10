@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImportPanel } from '@wow-two-beta/fe-events/admin';
+import { ImportPanel } from '@wod-beta/fe-events/admin';
 import { useConsole } from '../../../application/console/UseConsole';
 
 /** Renders the import screen of the chosen catalog: a dry run of a bundle file, then the real import. */

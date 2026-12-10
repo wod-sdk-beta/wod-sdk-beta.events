@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Integrates a catalog's events — list, read, curate and archive them — in process or over the service.</summary>
 /// <remarks>Every call acts for the current principal. Reading needs a catalog the caller can see; anyone but the owner

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Represents one page a feed answered.</summary>
 /// <param name="Records">The records, in log order.</param>

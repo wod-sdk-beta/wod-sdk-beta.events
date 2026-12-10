@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Says what started a digest run.</summary>
 public enum DigestRunTrigger

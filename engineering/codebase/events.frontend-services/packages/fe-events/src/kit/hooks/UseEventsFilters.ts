@@ -1,4 +1,4 @@
-import { RegionCodes, regionFlag, regionName } from '@wow-two-beta/fe/foundation/i18n';
+import { RegionCodes, regionFlag, regionName } from '@wod-beta/fe/foundation/i18n';
 import {
   computed,
   getCurrentInstance,

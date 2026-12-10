@@ -33,18 +33,18 @@ cat > "$consumer/Consumer.csproj" <<XML
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Events.Module" Version="$version" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Events.Client" Version="$version" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Events.Testing" Version="$version" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Events.Module" Version="$version" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Events.Client" Version="$version" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Events.Testing" Version="$version" />
   </ItemGroup>
 </Project>
 XML
 
 cat > "$consumer/Program.cs" <<CS
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.Client;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
-using WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+using WoD.Sdk.Beta.Be.Events.Client;
+using WoD.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 var formOne = new ServiceCollection();
 formOne.AddEvents().Configure(options => options.ConnectionString = "Host=localhost;Database=events");

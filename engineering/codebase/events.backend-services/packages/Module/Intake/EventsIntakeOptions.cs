@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Holds the SCFD intake's settings: the sources it pulls, from the <see cref="SectionName"/> section.</summary>
 public sealed class EventsIntakeOptions

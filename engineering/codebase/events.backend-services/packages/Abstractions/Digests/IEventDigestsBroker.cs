@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Integrates scheduled event digests of a catalog, kept per organization: the definitions, a preview, a send now
 /// and the run history, in process or over the service.</summary>

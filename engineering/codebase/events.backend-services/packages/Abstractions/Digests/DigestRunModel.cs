@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents one run of a digest: one occurrence of its schedule, or one send now, and what each recipient got.</summary>
 public sealed record DigestRunModel

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Represents one source link behind an observation: where the record was read and what was captured.</summary>
 public sealed record ObservationLinkModel

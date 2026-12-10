@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Telegram;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Identity.Notices;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Module.Digests.Telegram;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Identity.Notices;
 
 namespace Events.Tests.Unit.Digests;
 

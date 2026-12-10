@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Reads SCFD's answer envelope: <c>{ "data": … }</c>.</summary>
 /// <typeparam name="T">The answer's type.</typeparam>

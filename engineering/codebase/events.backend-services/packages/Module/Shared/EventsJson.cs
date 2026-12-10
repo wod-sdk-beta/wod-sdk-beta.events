@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Reads and writes the module's jsonb columns in the wire's shape: camelCase names, camelCase enum labels.</summary>
 internal static class EventsJson

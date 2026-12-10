@@ -1,6 +1,6 @@
 # engineering/
 
-The HOW of wow-two-sdk-beta.events — architecture, codebase, development, deployment, planning, research, scripts.
+The HOW of wod-sdk-beta.events — architecture, codebase, development, deployment, planning, research, scripts.
 
 | Folder | Holds |
 |---|---|

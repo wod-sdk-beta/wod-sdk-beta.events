@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Calendar;
+namespace WoD.Sdk.Beta.Be.Events.Calendar;
 
 /// <summary>Represents an exported iCalendar (RFC 5545) file.</summary>
 /// <param name="FileName">The file's name, such as <c>ocharo-fashion.ics</c>.</param>

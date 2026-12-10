@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Pages a digest's runs, newest first.</summary>
 public sealed record DigestRunQuery

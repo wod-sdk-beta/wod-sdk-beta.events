@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wow-two-beta/fe/presentation/forms';
+} from '@wod-beta/fe/presentation/forms';
 import { onMounted, onScopeDispose, shallowRef, watch } from 'vue';
 import {
   EventReviewStateValues,
@@ -122,12 +122,12 @@ onScopeDispose(() => clearTimeout(timer));
 
 const reviewVariant = (state: EventReviewState) =>
   state === 'published'
-    ? BadgeVariant.Success
+    ? InertPillVariant.Success
     : state === 'candidate'
-      ? BadgeVariant.Warning
+      ? InertPillVariant.Warning
       : state === 'rejected'
-        ? BadgeVariant.Danger
-        : BadgeVariant.Neutral;
+        ? InertPillVariant.Danger
+        : InertPillVariant.Neutral;
 </script>
 
 <template>
@@ -217,12 +217,12 @@ const reviewVariant = (state: EventReviewState) =>
               <td class="py-2 pr-3">{{ formatEventPlace(item.facts, locale, { venue: false }) }}</td>
               <td class="py-2 pr-3">{{ EventsLabels.kind(item.facts.kind, kinds, locale) }}</td>
               <td class="space-x-1 py-2 pr-3">
-                <Badge :variant="reviewVariant(item.review)">
+                <InertPill :variant="reviewVariant(item.review)">
                   {{ EventsLabels.review(item.review, locale) }}
-                </Badge>
-                <Badge v-if="item.pendingChanges" :variant="BadgeVariant.Info">
+                </InertPill>
+                <InertPill v-if="item.pendingChanges" :variant="InertPillVariant.Info">
                   {{ eventsText('pendingChanges', locale, { count: item.pendingChanges }) }}
-                </Badge>
+                </InertPill>
                 <ReviewAttribution :event="item" :locale="locale" />
               </td>
               <td class="py-2 pr-3 text-xs text-muted-foreground">{{ formatTimestamp(item.updatedAtUtc, locale) }}</td>

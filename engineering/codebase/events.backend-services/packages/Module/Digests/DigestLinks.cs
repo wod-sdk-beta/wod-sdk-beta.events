@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Builds an event's link from a digest's template: <c>{id}</c>, <c>{key}</c> (the key, or the id when none) and
 /// <c>{catalog}</c>, each escaped as a URL's data.</summary>

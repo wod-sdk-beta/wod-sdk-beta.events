@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Names what became of one recipient's message in a run, in the words of Identity's app notices.</summary>
 public static class DigestRecipientStatusConstants

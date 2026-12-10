@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Reads one page of an SCFD pull cursor off the wire: <c>{ data, next, hasMore }</c>.</summary>
 internal sealed record ScfdCursorPage

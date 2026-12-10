@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Identity.CurrentPrincipal;
+using WoD.Sdk.Beta.Be.Identity.CurrentPrincipal;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Represents who calls a broker: an organization at an issuer, and the person or service acting.</summary>
 /// <param name="Kind">How the principal is identified.</param>

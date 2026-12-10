@@ -1,4 +1,4 @@
-using WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+using WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 namespace Events.Tests.Conformance.Client;
 

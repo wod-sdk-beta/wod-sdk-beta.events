@@ -1,8 +1,8 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Events.Tracking;
 
 namespace Events.Tests.Integration.Imports;
 

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_digest_runs</c>: one occurrence a digest ran for, and what it rendered.</summary>
 internal sealed class DigestRunEntity

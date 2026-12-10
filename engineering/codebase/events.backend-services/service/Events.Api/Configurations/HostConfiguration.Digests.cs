@@ -1,8 +1,8 @@
 using Events.Api.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
-using WoW.Two.Sdk.Beta.Be.Identity.Members;
-using WoW.Two.Sdk.Beta.Be.Identity.Notices;
+using WoD.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
+using WoD.Sdk.Beta.Be.Identity.Members;
+using WoD.Sdk.Beta.Be.Identity.Notices;
 
 namespace Events.Api.Configurations;
 

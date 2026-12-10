@@ -1,10 +1,10 @@
 using System.Globalization;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Identity.Notices;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Identity.Notices;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Telegram;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests.Telegram;
 
 /// <summary>Delivers digests to people's linked Telegram accounts through Identity's app notices
 /// (<see cref="DigestChannelConstants.Telegram"/>): the app never talks to the bot; Identity sends, once per idempotency key.</summary>

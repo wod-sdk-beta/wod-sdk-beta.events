@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_tracking</c>: one organization's record about one event.</summary>
 internal sealed class TrackingEntity

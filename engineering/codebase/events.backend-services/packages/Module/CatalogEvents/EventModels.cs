@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Review;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.Module.CatalogEvents;
 
 /// <summary>Maps event rows to <see cref="EventModel"/> with their sources and pending-change counts, loaded in one
 /// batch per list.</summary>

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Catalogs;
+namespace WoD.Sdk.Beta.Be.Events.Catalogs;
 
 /// <summary>Says who reads a catalog's published events.</summary>
 public enum CatalogVisibility

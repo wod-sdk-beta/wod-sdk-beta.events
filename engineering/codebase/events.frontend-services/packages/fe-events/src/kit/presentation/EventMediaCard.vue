@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant, CardLink, MediaCard } from '@wow-two-beta/fe/presentation/display';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wow-two-beta/fe/presentation/nav';
-import { Tooltip } from '@wow-two-beta/fe/presentation/overlays';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant, CardLink, MediaCard } from '@wod-beta/fe/presentation/display';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-beta/fe/presentation/nav';
+import { Tooltip } from '@wod-beta/fe/presentation/overlays';
 import { computed, shallowRef } from 'vue';
 import type { CatalogKindModel, EventImage, EventModel, TrackingModel, WorkflowStageModel } from '../../contracts';
 import {
@@ -326,31 +326,31 @@ const track = (next: string) => emit('track', props.event.id, next);
       >
         <div class="flex max-w-[10.5rem] flex-wrap items-center gap-1.5" data-test="event-pills">
           <Tooltip v-if="ongoingBadge">
-            <Badge
-              :variant="BadgeVariant.GlassSuccess"
+            <InertPill
+              :variant="InertPillVariant.GlassSuccess"
               class="aspect-square shrink-0 justify-center px-0 text-emerald-200"
               v-bind="{ role: 'img', 'aria-label': eventsText('ongoing', locale) }"
               data-test="event-ongoing-badge"
             >
               <EventGlyph name="activity" />
-            </Badge>
+            </InertPill>
             <template #content>{{ eventsText('ongoing', locale) }}</template>
           </Tooltip>
-          <Badge v-if="kind" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-kind">
+          <InertPill v-if="kind" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-kind">
             {{ lower(kind) }}
-          </Badge>
-          <Badge v-if="stageLabel" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-stage">
+          </InertPill>
+          <InertPill v-if="stageLabel" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-stage">
             {{ lower(stageLabel) }}
-          </Badge>
-          <Badge v-if="statusPill" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-status">
+          </InertPill>
+          <InertPill v-if="statusPill" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-status">
             {{ lower(statusPill) }}
-          </Badge>
-          <Badge v-if="online" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-online">
+          </InertPill>
+          <InertPill v-if="online" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-online">
             {{ lower(EventsLabels.attendance('online', locale)) }}
-          </Badge>
-          <Badge v-if="removed" :variant="BadgeVariant.Glass" is-shrinkable data-test="event-removed">
+          </InertPill>
+          <InertPill v-if="removed" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-removed">
             {{ lower(eventsText('sourceStateGone', locale)) }}
-          </Badge>
+          </InertPill>
         </div>
       </slot>
     </template>

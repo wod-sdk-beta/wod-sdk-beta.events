@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Represents one page of the review queue.</summary>
 /// <param name="Items">The entries on this page.</param>

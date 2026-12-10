@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Names the channels a digest goes out through; each is an <see cref="IDigestDelivery"/> the host registers.</summary>
 public static class DigestChannelConstants

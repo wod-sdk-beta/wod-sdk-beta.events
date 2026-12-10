@@ -1,17 +1,17 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Review;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Review;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Consumes one page of a source: its observations, source posts, event changes and the next cursor commit in one
 /// transaction (events-integration #15, #19), so a crash before the commit replays the page.</summary>

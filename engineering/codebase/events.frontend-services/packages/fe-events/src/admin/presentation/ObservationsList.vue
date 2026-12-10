@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wow-two-beta/fe/presentation/actions';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { Button, RefreshButton } from '@wod-beta/fe/presentation/actions';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { onMounted, shallowRef, watch } from 'vue';
 import type { ObservationModel, ObservationPage, ObservationState } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';

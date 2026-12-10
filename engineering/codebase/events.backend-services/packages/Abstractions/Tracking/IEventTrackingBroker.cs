@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Integrates the caller organization's tracking of a catalog's events, in process or over the service.</summary>
 /// <remarks>Every call acts for the current principal's active organization and sees its tracking only; a call without

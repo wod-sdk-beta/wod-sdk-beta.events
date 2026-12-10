@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Represents who runs an event (P1 embeds the organizer in the event).</summary>
 public sealed record EventOrganizer

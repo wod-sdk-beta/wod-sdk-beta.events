@@ -17,8 +17,8 @@ export const EventsConstants = {
   maxPageSize: 200,
   maxImportRows: 5_000,
   unknownLocale: 'und',
-  importFormat: 'wow2.events-import.v1',
-  eventSchema: 'wow2.event.v1',
+  importFormat: 'wod.events-import.v1',
+  eventSchema: 'wod.event.v1',
 } as const;
 
 /** Mirrors `EventsScopeConstants`: the OAuth scopes an app holds. */

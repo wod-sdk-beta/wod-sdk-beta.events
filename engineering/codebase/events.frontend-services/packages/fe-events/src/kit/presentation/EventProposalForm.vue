@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
+import { Button } from '@wod-beta/fe/presentation/actions';
 import { shallowRef } from 'vue';
 import type { CatalogKindModel, EventModel, JsonValue, TrackingModel, TrackingSpec } from '../../contracts';
 import type { EventsClient } from '../client/CreateEventsClient';

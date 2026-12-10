@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
+import { Button } from '@wod-beta/fe/presentation/actions';
 import { computed, shallowRef } from 'vue';
 import type { EventImportBundle, EventImportMapEntry, EventImportReport } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
@@ -9,7 +9,7 @@ import type { EventsLocale } from '../../kit/text/EventsLocale';
 import { eventsText } from '../../kit/text/EventsMessages';
 
 /**
- * Imports a `wow2.events-import.v1` bundle file into a catalog: the reviewer picks the file, runs a dry run, reads the
+ * Imports a `wod.events-import.v1` bundle file into a catalog: the reviewer picks the file, runs a dry run, reads the
  * report, then imports the same file after a confirmation. Needs `events:admin`.
  */
 defineOptions({ name: 'ImportPanel' });
@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{ client: EventsClient; catalog: string; 
   locale: 'en',
 });
 
-const importFormat = 'wow2.events-import.v1';
+const importFormat = 'wod.events-import.v1';
 const bundle = shallowRef<EventImportBundle | null>(null);
 const fileError = shallowRef<'importInvalidJson' | 'importWrongFormat' | null>(null);
 const dryReport = shallowRef<EventImportReport | null>(null);

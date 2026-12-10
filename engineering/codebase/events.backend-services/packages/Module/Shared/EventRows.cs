@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Maps event rows to the contract and keeps their filter columns in step with their facts.</summary>
 internal static class EventRows

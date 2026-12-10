@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events;
+namespace WoD.Sdk.Beta.Be.Events;
 
 /// <summary>Holds the scopes a calling app asks of Events, each named <c>events.{action}</c> (events-integration #21).</summary>
 public static class EventsScopeConstants

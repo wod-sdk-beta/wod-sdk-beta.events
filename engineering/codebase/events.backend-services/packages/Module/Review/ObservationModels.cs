@@ -1,9 +1,9 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Review;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Review;
+namespace WoD.Sdk.Beta.Be.Events.Module.Review;
 
 /// <summary>Maps observation rows to <see cref="ObservationModel"/>: evidence and proposals read from their jsonb.</summary>
 internal static class ObservationModels

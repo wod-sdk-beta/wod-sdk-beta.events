@@ -7,11 +7,11 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be" />
+    <PackageReference Include="WoD.Sdk.Beta.Be" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Abstractions\WoW.Two.Sdk.Beta.Be.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\Abstractions\WoD.Sdk.Beta.Be.Events.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

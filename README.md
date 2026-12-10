@@ -1,19 +1,19 @@
-# wow-two-sdk-beta.events
+# wod-sdk-beta.events
 
 Internal event catalog fed by SCFD and curated in review, with private tracking per organization — as a .NET package family, an npm package and a service image, under one contract. Sourced records serve internal use only, and every item credits its source by the external link.
 
-> **Pre-release.** Published to NuGet (`WoW2.Sdk.Beta.Be.Events.*`), npm (`@wow-two-beta/fe-events`) and as the image of each GitHub Release (`v*`); running on Wheelhouse `events-dev`. Plan: `engineering/planning/version-track/v0.1/`.
+> **Pre-release.** Published to NuGet (`WoD.Sdk.Beta.Be.Events.*`), npm (`@wod-beta/fe-events`) and as the image of each GitHub Release (`v*`); running on Wheelhouse `events-dev`. Plan: `engineering/planning/version-track/v0.1/`.
 
 ## Artifacts
 
 | Artifact | Registry | Line · tag | Install |
 |---|---|---|---|
-| `WoW2.Sdk.Beta.Be.Events.Abstractions` — the contract | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoW2.Sdk.Beta.Be.Events.Abstractions --prerelease` |
-| `WoW2.Sdk.Beta.Be.Events.Module` — Form 1, in process | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoW2.Sdk.Beta.Be.Events.Module --prerelease` |
-| `WoW2.Sdk.Beta.Be.Events.Client` — Forms 2 and 3, over HTTP | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoW2.Sdk.Beta.Be.Events.Client --prerelease` |
-| `WoW2.Sdk.Beta.Be.Events.Testing` — fake and conformance suite | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoW2.Sdk.Beta.Be.Events.Testing --prerelease` |
-| `@wow-two-beta/fe-events` — contract mirror, widget, forward, admin panels | npm | `0.0.z` · `fe-v*` | `pnpm add @wow-two-beta/fe-events` |
-| `events` service image | GHCR | `X.Y.Z` · `v*` | `ghcr.io/wow-two-sdk-beta/wow-two-sdk-beta.events/events`, deployed by Wheelhouse |
+| `WoD.Sdk.Beta.Be.Events.Abstractions` — the contract | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Abstractions --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Module` — Form 1, in process | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Module --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Client` — Forms 2 and 3, over HTTP | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Client --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Testing` — fake and conformance suite | nuget.org | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Testing --prerelease` |
+| `@wod-beta/fe-events` — contract mirror, widget, forward, admin panels | npm | `0.0.z` · `fe-v*` | `pnpm add @wod-beta/fe-events` |
+| `events` service image | GHCR | `X.Y.Z` · `v*` | `ghcr.io/wod-sdk-beta/wod-sdk-beta.events/events`, deployed by Wheelhouse |
 
 A product pins the family with one `EventsSdkVersion` property beside `BackendSdkVersion`.
 
@@ -72,4 +72,4 @@ bash engineering/scripts/test-next-version.sh
 - Contract: `engineering/architecture/contract.md` · packages: `engineering/architecture/package-registry.md`
 - Releases: `engineering/scripts/scripts.md` · deployment: `engineering/deployment/deployment.md`
 - Plan: `engineering/planning/backlog.md` · active version: newest `engineering/planning/version-track/v{X.Y}/`
-- Conventions: `wow-two-ws/conventions/development/repo/structure/domain-structure.md`
+- Conventions: `wod-ws/conventions/development/repo/structure/domain-structure.md`

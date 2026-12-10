@@ -1,10 +1,10 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Validates a tracking write: one rule set for the tracking broker and imports.</summary>
 internal static class TrackingRules

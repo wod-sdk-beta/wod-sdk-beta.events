@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Names who receives a digest: one person by their Identity <c>sub</c>, or every member of the digest's
 /// organization holding a role.</summary>

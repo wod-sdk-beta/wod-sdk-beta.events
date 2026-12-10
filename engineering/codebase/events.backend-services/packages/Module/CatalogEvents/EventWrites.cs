@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.Module.CatalogEvents;
 
 /// <summary>Writes validated facts into an event and its deadline rows, and maps store failures to the contract's
 /// errors: the one write path for curators, reviewers and intake.</summary>

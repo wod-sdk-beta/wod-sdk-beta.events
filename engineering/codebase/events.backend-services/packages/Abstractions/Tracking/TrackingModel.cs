@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents one organization's private record about one event.</summary>
 public sealed record TrackingModel

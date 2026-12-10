@@ -1,10 +1,10 @@
-using WoW.Two.Sdk.Beta.Be.Events.Calendar;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Client.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Calendar;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Client.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Calendar;
+namespace WoD.Sdk.Beta.Be.Events.Client.Calendar;
 
 /// <summary>Integrates the running Events service's calendar export: the answer is the <c>text/calendar</c> file itself,
 /// with no envelope.</summary>

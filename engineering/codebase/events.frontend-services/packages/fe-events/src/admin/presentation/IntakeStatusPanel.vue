@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { Button, RefreshButton } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { computed, onMounted, watch } from 'vue';
 import type { IntakeStatusModel } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
@@ -90,9 +90,9 @@ watch(
       >
         <div class="flex flex-wrap items-center gap-2">
           <h3 class="font-semibold">{{ source.name }}</h3>
-          <Badge :variant="source.enabled ? BadgeVariant.Success : BadgeVariant.Neutral">
+          <InertPill :variant="source.enabled ? InertPillVariant.Success : InertPillVariant.Neutral">
             {{ source.enabled ? eventsText('enabled', locale) : eventsText('disabled', locale) }}
-          </Badge>
+          </InertPill>
           <span class="text-xs text-muted-foreground"
             >{{ source.catalog }} · {{ eventsText('subscription', locale) }} {{ source.subscriptionId }}</span
           >

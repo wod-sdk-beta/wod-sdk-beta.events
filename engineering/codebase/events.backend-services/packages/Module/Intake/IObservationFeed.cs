@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Defines where intake reads records from: SCFD's pull cursor in production, a fake in tests.</summary>
 internal interface IObservationFeed

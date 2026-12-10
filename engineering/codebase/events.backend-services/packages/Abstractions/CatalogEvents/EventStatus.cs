@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Says whether an event still happens as listed.</summary>
 public enum EventStatus

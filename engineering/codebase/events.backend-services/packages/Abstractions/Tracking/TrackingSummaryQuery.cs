@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Asks for the organization's tracking summary: the day deadlines count from and the deadline kinds to list.</summary>
 public sealed record TrackingSummaryQuery

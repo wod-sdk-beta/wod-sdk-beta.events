@@ -1,12 +1,12 @@
-# wow-two-sdk-beta.events — Capability spec
+# wod-sdk-beta.events — Capability spec
 
 *Last updated: 2026-11-17*
 
 > The capability's definition: what it does, for whom, in which forms. State and decisions: `context.md`; one spec per
-> feature group in `features/`. Rules: wow-two-ws/conventions/development/capability-forms.md.
+> feature group in `features/`. Rules: wod-ws/conventions/development/capability-forms.md.
 
-Reconciled 2026-11-10 (events-integration #14) from wow-two-ws `ideas/events-service-spec.md` (2026-10-27, written for
-webhook intake and a `wow-two-platform.events` host) and `ideas/events-infrastructure-next.md` (2026-11-05: pull
+Reconciled 2026-11-10 (events-integration #14) from wod-ws `ideas/events-service-spec.md` (2026-10-27, written for
+webhook intake and a `wod-platform.events` host) and `ideas/events-infrastructure-next.md` (2026-11-05: pull
 delivery, evidence, Desk migration). What changed: SCFD delivers by pull, never webhook (#6); every caller of ours
 holds an Identity token, never an API key (#3); each observation keeps its evidence; Desk's `showcase_events` moves in
 through an import bundle with a stable id map; one domain repo ships every form (#2).
@@ -36,7 +36,7 @@ events for ocharo and not post them anywhere else".
 
 | Form | Ships | Named consumer | State |
 |---|---|---|---|
-| 1 · library | `WoW2.Sdk.Beta.Be.Events.Module` | the `events` service | planned, P1 |
+| 1 · library | `WoD.Sdk.Beta.Be.Events.Module` | the `events` service | planned, P1 |
 | 2 · self-hosted service | `…Events.Client` + the `events` image | Ocharo Desk, through its backend | planned, P1 |
 | 3 · provided service | `…Events.Client` | a second product sharing a catalog with no sourced records (#50) | P2 |
 
@@ -81,14 +81,14 @@ events for ocharo and not post them anywhere else".
 
 ## Intake
 
-SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects and delivers; Events consumes.
+SCFD (Source Collection and Feed Delivery, `wod-sdk-beta.harvest`) collects and delivers; Events consumes.
 
-- Events pulls one provisioned subscription per catalog (`Schema` `wow2.event.v1`) with its own client-credentials
+- Events pulls one provisioned subscription per catalog (`Schema` `wod.event.v1`) with its own client-credentials
   token: `GET api/subscriptions/{id}/events?cursor=&limit=`, at least once, no global order.
 - each page's observations and the next cursor commit in one transaction; a crash before the commit replays the page.
 - a retry deduplicates on (subscription, delivery `EventId`); `ItemId` identifies content across resyncs.
 - the highest `Revision` per `PostId` wins; an older revision arriving late is stored and marked superseded.
-- a malformed record (no payload, a schema other than `wow2.event.v1`, no title, unreadable dates) is stored as
+- a malformed record (no payload, a schema other than `wod.event.v1`, no title, unreadable dates) is stored as
   quarantined and never blocks the page.
 - lifecycle records (`link.state`, `post.merged`, `post.unmerged`, `post.purged`, `post.relisted`) change evidence,
   never a reviewed fact: a missing source page does not cancel an event; run and health records feed the status.
@@ -212,7 +212,7 @@ SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects 
 
 ## Imports
 
-`wow2.events-import.v1`: one bundle moves a product's own events into a catalog and its tracking (#26).
+`wod.events-import.v1`: one bundle moves a product's own events into a catalog and its tracking (#26).
 
 - `POST …/catalogs/{c}/imports` with `dryRun`; the whole bundle validates before any write.
 - each row carries the old id (`legacyId`), so a rerun updates nothing twice and returns the same old → new map.
@@ -272,7 +272,7 @@ SCFD (Source Collection and Feed Delivery, `wow-two-sdk-beta.harvest`) collects 
 
 ## Sources
 
-- wow-two-ws `system/sessions/events-integration/events-integration.md` — the integration's contracts #14–#33.
-- wow-two-ws `ideas/events-service-spec.md`, `ideas/events-infrastructure-next.md` — the inputs reconciled here.
-- wow-two-ws `conventions/development/backend/dotnet/core/hla/api-communication.md` — the auth rules.
+- wod-ws `system/sessions/events-integration/events-integration.md` — the integration's contracts #14–#33.
+- wod-ws `ideas/events-service-spec.md`, `ideas/events-infrastructure-next.md` — the inputs reconciled here.
+- wod-ws `conventions/development/backend/dotnet/core/hla/api-communication.md` — the auth rules.
 - `ocharo-ws` `docs/app-boundaries.md` E1 — what Events owns and what Desk keeps.

@@ -2,14 +2,14 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.Module.CatalogEvents;
 
 /// <summary>Integrates a catalog's events in process: readers see published events, the owner organization sees and
 /// writes every state. A member's proposal publishes at once in a private catalog, whose only reader is the proposer's

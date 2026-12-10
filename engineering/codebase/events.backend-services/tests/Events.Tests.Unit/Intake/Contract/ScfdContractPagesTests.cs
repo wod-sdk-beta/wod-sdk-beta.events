@@ -3,14 +3,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Events.Tests.Contract;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Unit.Intake.Contract;
 
 /// <summary>The contract test with SCFD (the services sweep, after Events' own fixture diverged from the live record
-/// twice): harvest's golden <c>wow2.event.v1</c> pages, copied unchanged, read through the real feed and mapper. Harvest
+/// twice): harvest's golden <c>wod.event.v1</c> pages, copied unchanged, read through the real feed and mapper. Harvest
 /// fails its own build on the first byte its host serves differently, so a pass here is a pass against the wire.</summary>
 public sealed partial class ScfdContractPagesTests
 {
@@ -28,7 +28,7 @@ public sealed partial class ScfdContractPagesTests
         manifest.Schema.Should().Be(EventsConstants.EventSchema);
         foreach (var file in manifest.Files)
             Convert.ToHexStringLower(SHA256.HashData(ContractPages.Bytes(file.Name))).Should().Be(file.Sha256, $"{file.Name} is copied unchanged");
-        Directory.GetFiles(Path.Combine(ContractPages.Folder, "wow2.event.v1")).Select(Path.GetFileName)
+        Directory.GetFiles(Path.Combine(ContractPages.Folder, "wod.event.v1")).Select(Path.GetFileName)
             .Should().BeEquivalentTo([.. manifest.Files.Select(file => file.Name), ContractPages.ManifestName], "the folder holds what the manifest names, nothing else");
     }
 
@@ -37,7 +37,7 @@ public sealed partial class ScfdContractPagesTests
     {
         using var source = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(ContractPages.Folder, "source.json")));
 
-        source.RootElement.GetProperty("repository").GetString().Should().Be("wow-two-sdk-beta/wow-two-sdk-beta.scfd");
+        source.RootElement.GetProperty("repository").GetString().Should().Be("wod-sdk-beta/wod-sdk-beta.scfd");
         if (source.RootElement.GetProperty("tag").GetString() is { } tag)
             tag.Should().MatchRegex(@"^v\d+\.\d+\.\d+$", "a tag, when the pages came from one; none while no tag holds the commit yet");
         source.RootElement.GetProperty("commit").GetString().Should().MatchRegex("^[0-9a-f]{40}$");
@@ -126,7 +126,7 @@ public sealed partial class ScfdContractPagesTests
         facts.Deadlines.Should().BeEmpty("the page states none");
         facts.TimeZone.Should().BeNull("the mapper alone knows no source's zone");
 
-        ScfdEventMapper.MappingVersion(data).Should().Be("wow2.event.v1/norm@1/rules@5/schema.org.event");
+        ScfdEventMapper.MappingVersion(data).Should().Be("wod.event.v1/norm@1/rules@5/schema.org.event");
         ScfdEventMapper.PostState(data).Should().Be("live");
         ScfdEventMapper.MergedInto(data).Should().BeNull();
         var link = ScfdEventMapper.Links(data).Should().ContainSingle("the capture is the link's own").Subject;

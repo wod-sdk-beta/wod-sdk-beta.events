@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
 import { computed, shallowRef } from 'vue';
 import type { CatalogKindModel, EventFacts, EventModel, ObservationModel, ReviewItemModel } from '../../contracts';
 import type { EventsClient, EventsResult } from '../../kit/client/CreateEventsClient';
@@ -138,16 +138,16 @@ function openMerge() {
   >
     <header class="space-y-1">
       <div class="flex flex-wrap items-center gap-2">
-        <Badge :variant="isCandidate ? BadgeVariant.Warning : BadgeVariant.Info">
+        <InertPill :variant="isCandidate ? InertPillVariant.Warning : InertPillVariant.Info">
           {{
             isCandidate
               ? EventsLabels.review('candidate', locale)
               : eventsText('pendingChanges', locale, { count: pendingChanges.length })
           }}
-        </Badge>
-        <Badge v-if="event.facts.kind" :variant="BadgeVariant.Outline">
+        </InertPill>
+        <InertPill v-if="event.facts.kind" :variant="InertPillVariant.Outline">
           {{ EventsLabels.kind(event.facts.kind, kinds, locale) }}
-        </Badge>
+        </InertPill>
         <span class="text-xs text-muted-foreground">r{{ event.revision }}</span>
       </div>
       <h3 :id="`review-${event.id}`" class="break-words text-base font-semibold">

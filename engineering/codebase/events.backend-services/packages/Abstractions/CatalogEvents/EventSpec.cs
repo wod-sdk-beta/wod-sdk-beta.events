@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Describes a curator's write: the facts, and the revision read before changing an existing event.</summary>
 public sealed record EventSpec

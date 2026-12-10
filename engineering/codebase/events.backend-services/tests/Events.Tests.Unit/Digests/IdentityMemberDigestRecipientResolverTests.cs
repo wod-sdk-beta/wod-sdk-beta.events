@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Identity;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Identity.Members;
+using WoD.Sdk.Beta.Be.Events.Module.Digests.Identity;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Identity.Members;
 
 namespace Events.Tests.Unit.Digests;
 

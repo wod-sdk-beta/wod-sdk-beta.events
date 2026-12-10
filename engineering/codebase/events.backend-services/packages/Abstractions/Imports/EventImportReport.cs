@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Represents what an import did, or would do in a dry run.</summary>
 public sealed record EventImportReport

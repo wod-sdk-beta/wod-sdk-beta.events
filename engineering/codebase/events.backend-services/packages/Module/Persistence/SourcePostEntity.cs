@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_source_posts</c>: the newest revision applied per post of one SCFD instance in one
 /// catalog, whichever of that catalog's subscriptions delivered it.</summary>

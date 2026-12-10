@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Workflows;
 
 /// <summary>Says what a stage means for reports and deadlines.</summary>
 public enum StageClass

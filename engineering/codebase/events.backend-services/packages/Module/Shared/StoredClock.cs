@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module;
+namespace WoD.Sdk.Beta.Be.Events.Module;
 
 /// <summary>Reads the clock at the precision the store keeps, so what a write returns equals what a later read returns.</summary>
 /// <remarks>PostgreSQL's <c>timestamptz</c> keeps microseconds; a Linux clock ticks in 100-nanosecond steps, and an

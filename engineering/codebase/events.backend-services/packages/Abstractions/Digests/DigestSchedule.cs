@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents when a digest goes out: the days of the week and the local times, in one IANA time zone.</summary>
 /// <remarks>Each pair of a day and a time is one occurrence, such as Monday 09:00 <c>Asia/Tashkent</c> (04:00 UTC). A time a

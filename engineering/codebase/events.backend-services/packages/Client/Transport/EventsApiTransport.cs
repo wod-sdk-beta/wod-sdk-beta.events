@@ -1,13 +1,13 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Foundation.Serialization;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2TokenExchange;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Serialization;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2TokenExchange;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+namespace WoD.Sdk.Beta.Be.Events.Client.Transport;
 
 /// <summary>Sends calls to the Events service through <see cref="EventsClientConstants.HttpClientName"/> and reads its
 /// answers: the <c>{ data }</c> envelope on success, the status back into an <see cref="AppError"/> on failure.</summary>

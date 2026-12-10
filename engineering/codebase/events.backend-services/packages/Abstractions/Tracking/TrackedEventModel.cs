@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents an event joined with the caller organization's tracking of it.</summary>
 public sealed record TrackedEventModel

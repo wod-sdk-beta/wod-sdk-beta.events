@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
 import type { DigestRecipientStatus, DigestRunRecipientModel } from '../../contracts';
 import type { EventsLocale } from '../../kit/text/EventsLocale';
 import { eventsText } from '../../kit/text/EventsMessages';
@@ -12,12 +12,12 @@ withDefaults(defineProps<{ recipients: readonly DigestRunRecipientModel[]; local
   locale: 'en',
 });
 
-const variants: Readonly<Record<DigestRecipientStatus, BadgeVariant>> = {
-  pending: BadgeVariant.Info,
-  sent: BadgeVariant.Success,
-  not_linked: BadgeVariant.Warning,
-  muted: BadgeVariant.Neutral,
-  failed: BadgeVariant.Danger,
+const variants: Readonly<Record<DigestRecipientStatus, InertPillVariant>> = {
+  pending: InertPillVariant.Info,
+  sent: InertPillVariant.Success,
+  not_linked: InertPillVariant.Warning,
+  muted: InertPillVariant.Neutral,
+  failed: InertPillVariant.Danger,
 };
 </script>
 
@@ -31,13 +31,13 @@ const variants: Readonly<Record<DigestRecipientStatus, BadgeVariant>> = {
       :data-status="recipient.status"
     >
       <span class="font-mono text-xs">{{ recipient.subject }}</span>
-      <Badge :variant="variants[recipient.status] ?? BadgeVariant.Neutral">
+      <InertPill :variant="variants[recipient.status] ?? InertPillVariant.Neutral">
         {{
           recipientStatusKeys[recipient.status]
             ? eventsText(recipientStatusKeys[recipient.status], locale)
             : recipient.status
         }}
-      </Badge>
+      </InertPill>
       <span v-if="recipient.error" class="text-xs text-destructive">{{ recipient.error }}</span>
     </li>
   </ul>

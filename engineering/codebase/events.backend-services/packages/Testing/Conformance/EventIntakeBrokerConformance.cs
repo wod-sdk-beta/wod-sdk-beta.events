@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Intake;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Intake;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 using Xunit;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 /// <summary>The shape of <see cref="IEventIntakeBroker"/>'s status, an operator's view, and who may read a catalog's
 /// freshness; the pull itself, and the freshness's figures over configured sources, are the module's, proved in its own

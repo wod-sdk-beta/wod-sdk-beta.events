@@ -1,4 +1,4 @@
-import { downloadText } from '@wow-two-beta/fe/foundation/files';
+import { downloadText } from '@wod-beta/fe/foundation/files';
 import type { EventModel, EventWhen } from '../../contracts';
 import {
   eventWhenRange,
@@ -92,7 +92,7 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
     .find((item) => item !== null);
   if (!hasOccurrence && !deadline) return null;
 
-  const domain = options.uidDomain ?? 'wow-two-events';
+  const domain = options.uidDomain ?? 'wod-events';
   const title = eventTitle(facts, locale);
   const website = safeHttpUrl(facts.website);
   const place = facts.place;
@@ -191,7 +191,7 @@ function calendarContent(lines: readonly string[], options: EventCalendarOptions
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    `PRODID:${options.productId ?? '-//WoW2//Events kit//EN'}`,
+    `PRODID:${options.productId ?? '-//WoD//Events kit//EN'}`,
     'CALSCALE:GREGORIAN',
     ...lines,
     'END:VCALENDAR',

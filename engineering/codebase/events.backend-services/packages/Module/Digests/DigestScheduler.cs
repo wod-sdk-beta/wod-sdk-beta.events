@@ -2,7 +2,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Runs the digests' scheduler every <see cref="EventDigestsOptions.PollInterval"/> while
 /// <see cref="EventDigestsOptions.Enabled"/>; never crashes the host.</summary>

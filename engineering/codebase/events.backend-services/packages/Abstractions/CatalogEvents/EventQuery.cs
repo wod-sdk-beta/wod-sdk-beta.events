@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Filters and pages a catalog's events; every filter is optional.</summary>
 /// <remarks>A month or year value covers its whole span; events with no date match only with <see cref="IncludeUndated"/>.

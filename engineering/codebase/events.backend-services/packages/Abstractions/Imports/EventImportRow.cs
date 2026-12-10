@@ -1,7 +1,7 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Represents one event of an import bundle, with the importing organization's tracking of it.</summary>
 public sealed record EventImportRow

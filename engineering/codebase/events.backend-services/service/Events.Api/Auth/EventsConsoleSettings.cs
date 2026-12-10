@@ -1,4 +1,4 @@
-using WoW.Two.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events;
 
 namespace Events.Api.Auth;
 

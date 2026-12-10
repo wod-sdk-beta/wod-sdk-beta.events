@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Represents a digest rendered as of an instant: what a run stores and sends, and what a preview shows.</summary>
 /// <param name="AsOf">The instant it was rendered as of.</param>

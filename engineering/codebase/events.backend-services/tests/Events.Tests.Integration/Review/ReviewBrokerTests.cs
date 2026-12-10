@@ -2,12 +2,12 @@ using AwesomeAssertions;
 using Events.Tests.Integration.Catalogs;
 using Events.Tests.Integration.Intake;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
 namespace Events.Tests.Integration.Review;
 
@@ -73,7 +73,7 @@ public sealed class ReviewBrokerTests(IntakeFixture fixture) : IClassFixture<Int
         accepted.Revision.Should().Be(candidate.Revision + 1);
         accepted.Facts.Title.Should().Equal(new Dictionary<string, string> { ["en"] = "Edited title" });
         accepted.Facts.Key.Should().Be("edited");
-        TestResults.ErrorOf(again).Message.Should().Be(WoW.Two.Sdk.Beta.Be.Events.EventsErrors.ReviewStateInvalid("a candidate").Message);
+        TestResults.ErrorOf(again).Message.Should().Be(WoD.Sdk.Beta.Be.Events.EventsErrors.ReviewStateInvalid("a candidate").Message);
     }
 
     [Fact]

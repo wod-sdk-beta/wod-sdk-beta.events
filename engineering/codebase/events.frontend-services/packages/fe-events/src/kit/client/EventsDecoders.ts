@@ -1,5 +1,5 @@
-import { ApiFailureFactory, type ApiDecoder } from '@wow-two-beta/fe/foundation/http';
-import { ResultExtensions } from '@wow-two-beta/fe/foundation/results';
+import { ApiFailureFactory, type ApiDecoder } from '@wod-beta/fe/foundation/http';
+import { ResultExtensions } from '@wod-beta/fe/foundation/results';
 import type {
   CatalogModel,
   DigestModel,

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents what a channel did with one message (<see cref="IDigestDelivery"/>).</summary>
 public sealed record DigestDeliveryOutcome

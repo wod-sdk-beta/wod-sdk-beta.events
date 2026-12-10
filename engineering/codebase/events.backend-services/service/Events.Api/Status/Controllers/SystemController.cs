@@ -2,8 +2,8 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Events.Api.Status.Models;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Web.Contracts;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Web.Contracts;
 
 namespace Events.Api.Status.Controllers;
 

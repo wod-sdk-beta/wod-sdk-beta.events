@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+namespace WoD.Sdk.Beta.Be.Events.Client.Transport;
 
 /// <summary>Builds a route's query string with the names the service reads: the query records' properties in camelCase,
 /// enums by their wire names, dates as <c>yyyy-MM-dd</c>; an unset value stays out.</summary>

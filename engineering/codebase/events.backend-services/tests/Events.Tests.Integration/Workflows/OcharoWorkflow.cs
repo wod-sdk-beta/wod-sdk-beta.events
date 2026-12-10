@@ -1,4 +1,4 @@
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Events.Workflows;
 
 namespace Events.Tests.Integration.Workflows;
 

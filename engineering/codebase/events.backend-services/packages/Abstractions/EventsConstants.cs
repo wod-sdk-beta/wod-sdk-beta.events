@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events;
+namespace WoD.Sdk.Beta.Be.Events;
 
 /// <summary>Holds the limits of the Events contract.</summary>
 public static class EventsConstants
@@ -53,10 +53,10 @@ public static class EventsConstants
     public const string UnknownLocale = "und";
 
     /// <summary>Holds the import bundle's format name.</summary>
-    public const string ImportFormat = "wow2.events-import.v1";
+    public const string ImportFormat = "wod.events-import.v1";
 
     /// <summary>Holds the payload schema Events reads from SCFD.</summary>
-    public const string EventSchema = "wow2.event.v1";
+    public const string EventSchema = "wod.event.v1";
 
     /// <summary>Holds the most events one digest message lists.</summary>
     public const int MaxDigestItems = 50;

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events;
+namespace WoD.Sdk.Beta.Be.Events;
 
 /// <summary>Holds the organization permissions a person needs beside the app's scope (events-integration #21, #23).</summary>
 public static class EventsPermissionConstants

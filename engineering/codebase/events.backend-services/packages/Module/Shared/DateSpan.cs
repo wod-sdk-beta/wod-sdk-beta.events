@@ -1,7 +1,7 @@
 using System.Globalization;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Reads an <see cref="EventWhen"/> as the days it covers: a day itself, a month or a year whole.</summary>
 /// <param name="Min">The first day covered.</param>

@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Defines how a digest's role recipient becomes people: the members of an organization holding a role. The host
 /// binds it to its Identity; with none bound, a role reads nothing and the run notes it.</summary>

@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events;
+namespace WoD.Sdk.Beta.Be.Events;
 
 /// <summary>Holds the error catalogue of the Events contract.</summary>
 public static class EventsErrors

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Intake;
 
 /// <summary>Represents one intake source's freshness: its cursor, its last poll and what waits in review.</summary>
 public sealed record IntakeSourceStatusModel

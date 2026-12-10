@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Contract;
 
-/// <summary>Reads SCFD's golden pages (<c>Intake/Contract/wow2.event.v1/</c>, copied unchanged from harvest) and serves
+/// <summary>Reads SCFD's golden pages (<c>Intake/Contract/wod.event.v1/</c>, copied unchanged from harvest) and serves
 /// them to the real <see cref="ScfdObservationFeed"/> as SCFD's HTTP API would. Shared by the unit and integration tiers.</summary>
 internal static class ContractPages
 {
@@ -24,7 +24,7 @@ internal static class ContractPages
 
     /// <summary>Reads a copied file's bytes.</summary>
     /// <param name="name">The file's name.</param>
-    public static byte[] Bytes(string name) => File.ReadAllBytes(Path.Combine(Folder, "wow2.event.v1", name));
+    public static byte[] Bytes(string name) => File.ReadAllBytes(Path.Combine(Folder, "wod.event.v1", name));
 
     /// <summary>Reads the manifest: every file with its hash and the cases its records carry, in order.</summary>
     public static ContractManifest Manifest() =>
@@ -69,11 +69,11 @@ internal static class ContractPages
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {
             var path = Path.Combine(folder.FullName, "tests", "Events.Tests.Unit", "Intake", "Contract");
-            if (Directory.Exists(Path.Combine(path, "wow2.event.v1")))
+            if (Directory.Exists(Path.Combine(path, "wod.event.v1")))
                 return path;
         }
 
-        throw new DirectoryNotFoundException("tests/Events.Tests.Unit/Intake/Contract/wow2.event.v1 was not found above the test output.");
+        throw new DirectoryNotFoundException("tests/Events.Tests.Unit/Intake/Contract/wod.event.v1 was not found above the test output.");
     }
 
     private sealed class SingleHandlerClientFactory(HttpMessageHandler handler) : IHttpClientFactory

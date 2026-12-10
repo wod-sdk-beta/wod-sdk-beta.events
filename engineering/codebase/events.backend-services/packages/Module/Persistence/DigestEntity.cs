@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_digests</c>: one organization's digest of one catalog.</summary>
 internal sealed class DigestEntity

@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events.Workflows;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Counts what each filter chip of a tracking list would list: one grouped read per facet over the list's own
 /// filtered rows, each leaving out its facet's selection, and one for the total.</summary>

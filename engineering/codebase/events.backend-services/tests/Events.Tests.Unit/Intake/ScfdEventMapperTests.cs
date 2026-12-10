@@ -1,13 +1,13 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 namespace Events.Tests.Unit.Intake;
 
-/// <summary>Reading SCFD's <c>wow2.event.v1</c> projection: honest facts, evidence kept, sourced media becoming
+/// <summary>Reading SCFD's <c>wod.event.v1</c> projection: honest facts, evidence kept, sourced media becoming
 /// <c>facts.images</c> with the source URL as the credit link, sourced text staying evidence.</summary>
 public sealed class ScfdEventMapperTests
 {
@@ -20,7 +20,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldReadEachPrecision_AtItsOwnGrain()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "starts":{"value":"2026-11-03T19:00:00+05:00","precisionLevel":"second"},
              "ends":{"value":"2026-11","precisionLevel":"month"}}
             """);
@@ -76,7 +76,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldReadMentionKinds_AsNumbers()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "place":{"mentions":[{"type":4,"text":"Venue"},{"type":0,"text":"Ташкент"},{"type":3,"text":"Street 2"},{"type":5,"text":"Whole address"}]}}
             """);
 
@@ -89,7 +89,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldFillTheCityAndCoordinates_FromSchemaOrgsLocation()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "place":{"mentions":[{"type":"venue","text":"Дворец творчества молодёжи"}]},
              "schemaOrg":{"@type":"Event","location":{"@type":"Place","name":"Дворец творчества молодёжи",
                "address":{"@type":"PostalAddress","addressLocality":"Ташкент","streetAddress":"просп. Мустакиллик, 2"},
@@ -116,9 +116,9 @@ public sealed class ScfdEventMapperTests
     [InlineData("Tashkent", "Tashkent")]
     public void TryMap_ShouldNameAKnownCityInOneLatinSpelling(string written, string city)
     {
-        var fromMention = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"CITY"}]}}""".Replace("CITY", written));
+        var fromMention = Map("""{"schema":"wod.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"CITY"}]}}""".Replace("CITY", written));
         var fromSchemaOrg = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}
             """.Replace("CITY", written));
 
@@ -129,19 +129,19 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldPassAnUnknownCityThrough_AsTheSourceWroteIt()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"Париж"}]}}""");
+        var facts = Map("""{"schema":"wod.event.v1","title":"Show","place":{"mentions":[{"type":"city","text":"Париж"}]}}""");
 
         facts.Place!.City.Should().Be("Париж");
     }
 
     private static string LiveRecord(string place) => $$$"""
-        {"schema":"wow2.event.v1","title":"Показ мод The Fashion Show Line 2026",
+        {"schema":"wod.event.v1","title":"Показ мод The Fashion Show Line 2026",
          "starts":{"value":"2026-11-21T17:00+05:00","precisionLevel":"second"},
          "postedAt":{"value":"2026-10-14","precisionLevel":"day"},
          "organizer":null,
          "offers":[{"min":100000,"currency":"UZS"}],
          {{{place}}},
-         "mapping":{"schema":"wow2.event.v1","norm":"norm@1","rules":"rules@4","parser":"afisha-html@3"}}
+         "mapping":{"schema":"wod.event.v1","norm":"norm@1","rules":"rules@4","parser":"afisha-html@3"}}
         """;
 
     [Theory]
@@ -150,7 +150,7 @@ public sealed class ScfdEventMapperTests
     [InlineData("""{"value":"2026-10-15T09","precisionLevel":"hour"}""", "2026-10-15T09:00", DatePrecision.Minute)]
     public void TryMap_ShouldReadStarts(string starts, string value, DatePrecision precision)
     {
-        var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","starts":{{starts}}}""");
+        var facts = Map($$"""{"schema":"wod.event.v1","title":"Show","starts":{{starts}}}""");
 
         facts.Starts.Value.Should().Be(value);
         facts.Starts.Precision.Should().Be(precision);
@@ -169,7 +169,7 @@ public sealed class ScfdEventMapperTests
     [InlineData("""{"value":"2026-12-12","precisionLevel":"day","certaintyType":null}""", "2026-12-12", DatePrecision.Day, DateCertainty.Announced)]
     public void TryMap_ShouldReadTheDatesCertainty_AndNeverCallAnEstimateAnnounced(string starts, string value, DatePrecision precision, DateCertainty certainty)
     {
-        var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","starts":{{starts}},"ends":{{starts}}}""");
+        var facts = Map($$"""{"schema":"wod.event.v1","title":"Show","starts":{{starts}},"ends":{{starts}}}""");
 
         var expected = new EventWhen { Value = value, Precision = precision, Certainty = certainty };
         facts.Starts.Should().Be(expected);
@@ -179,17 +179,17 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldKeepAnUndatedPostUnknown_WhateverItsCertainty()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","starts":null,"ends":null}""");
+        var facts = Map("""{"schema":"wod.event.v1","title":"Show","starts":null,"ends":null}""");
 
         facts.Starts.Should().Be(new EventWhen { Value = null, Precision = DatePrecision.Unknown, Certainty = DateCertainty.Announced });
         facts.Ends.Should().BeNull();
     }
 
     [Theory]
-    [InlineData("""{"schema":"wow2.event.v1"}""", "no title")]
-    [InlineData("""{"schema":"wow2.event.v1","title":"   "}""", "no title")]
-    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"--03-14","precisionLevel":"day"}}""", "unreadable dates: starts '--03-14' at precision 'day'")]
-    [InlineData("""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"2026-10","precisionLevel":"day"}}""", "unreadable dates: starts '2026-10' at precision 'day'")]
+    [InlineData("""{"schema":"wod.event.v1"}""", "no title")]
+    [InlineData("""{"schema":"wod.event.v1","title":"   "}""", "no title")]
+    [InlineData("""{"schema":"wod.event.v1","title":"Show","starts":{"value":"--03-14","precisionLevel":"day"}}""", "unreadable dates: starts '--03-14' at precision 'day'")]
+    [InlineData("""{"schema":"wod.event.v1","title":"Show","starts":{"value":"2026-10","precisionLevel":"day"}}""", "unreadable dates: starts '2026-10' at precision 'day'")]
     public void TryMap_ShouldRefuseAMalformedPayload(string json, string reason)
     {
         ScfdEventMapper.TryMap(Json(json), Kinds, out _, out var why).Should().BeFalse();
@@ -201,7 +201,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldKeepSourcedText_AsEvidenceOnly()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show","description":"Long sourced text",
+            {"schema":"wod.event.v1","title":"Show","description":"Long sourced text",
              "media":[{"type":"image","url":"https://cdn.example/a.jpg"}],
              "sourceTags":["#fashion"]}
             """);
@@ -217,7 +217,7 @@ public sealed class ScfdEventMapperTests
     {
         var copy = Guid.NewGuid();
         var facts = Map($$"""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "media":[{"type":"image","url":"https://cdn.example/a.jpg","fileRef":"{{copy:D}}"},
                       {"type":"image","url":"https://cdn.example/b.jpg","fileRef":null},
                       {"type":"image","url":"https://cdn.example/c.jpg"}]}
@@ -236,7 +236,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldDropUnsafeMedia_AndANonGuidFileRef()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "media":[{"type":"video","url":"https://cdn.example/clip.mp4"},
                       {"type":"image","url":"http://cdn.example/plain.jpg"},
                       {"type":"image","url":"javascript:alert(1)"},
@@ -255,7 +255,7 @@ public sealed class ScfdEventMapperTests
     {
         var items = string.Join(',', Enumerable.Range(0, EventsConstants.MaxListLength + 5).Select(index => $$"""{"type":"image","url":"https://cdn.example/{{index}}.jpg"}"""));
 
-        var facts = Map($$"""{"schema":"wow2.event.v1","title":"Show","media":[{{items}}]}""");
+        var facts = Map($$"""{"schema":"wod.event.v1","title":"Show","media":[{{items}}]}""");
 
         facts.Images.Should().HaveCount(EventsConstants.MaxListLength);
         facts.Images[0].Url.Should().Be("https://cdn.example/0.jpg", "the order is the source's");
@@ -265,7 +265,7 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void Validate_ShouldRejectAFileRef_ThatIsNoFileId()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show"}""") with
+        var facts = Map("""{"schema":"wod.event.v1","title":"Show"}""") with
         {
             Images = [new EventImage { Url = "https://cdn.example/a.jpg", FileRef = "files://stored/poster" }],
         };
@@ -276,8 +276,8 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldTitleInTheUnknownLocale_AndFallBackToTheOtherKind()
     {
-        var unknown = Map("""{"schema":"wow2.event.v1","title":"Show","language":{"code":"other"},"kind":"concert"}""");
-        var known = Map("""{"schema":"wow2.event.v1","title":"Shou","language":{"code":"uz","script":"Latn"},"kind":"Runway"}""");
+        var unknown = Map("""{"schema":"wod.event.v1","title":"Show","language":{"code":"other"},"kind":"concert"}""");
+        var known = Map("""{"schema":"wod.event.v1","title":"Shou","language":{"code":"uz","script":"Latn"},"kind":"Runway"}""");
 
         unknown.Title.Should().Equal(new Dictionary<string, string> { ["und"] = "Show" });
         unknown.Kind.Should().Be("other");
@@ -293,13 +293,13 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldPutTheMachineEnglishTitle_BesideTheSourceTitle()
     {
         var russian = Map("""
-            {"schema":"wow2.event.v1","title":"Выставка","language":{"code":"ru","script":"Cyrl"},
+            {"schema":"wod.event.v1","title":"Выставка","language":{"code":"ru","script":"Cyrl"},
              "titles":[{"text":" Exhibition ","language":"en","machine":true},{"text":"Ausstellung","language":"de"},{"text":"","language":"fr","machine":true}]}
             """);
         var english = Map("""
-            {"schema":"wow2.event.v1","title":"Fashion Week","language":{"code":"en"},"titles":[{"text":"Fashion week (machine)","language":"en","machine":true}]}
+            {"schema":"wod.event.v1","title":"Fashion Week","language":{"code":"en"},"titles":[{"text":"Fashion week (machine)","language":"en","machine":true}]}
             """);
-        var unknown = Map("""{"schema":"wow2.event.v1","title":"Show","titles":[{"text":"Show","language":"EN","machine":true}]}""");
+        var unknown = Map("""{"schema":"wod.event.v1","title":"Show","titles":[{"text":"Show","language":"EN","machine":true}]}""");
 
         russian.Title.Should().Equal(new Dictionary<string, string> { ["ru-Cyrl"] = "Выставка", ["en"] = "Exhibition" });
         russian.Languages.Should().Equal(["ru-Cyrl"], "the languages are the source's own, never the machine's");
@@ -328,7 +328,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldReadPlaceOrganizerOffersAndLinks()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "organizer":{"name":" Mstar ","handle":"mstar","url":"https://t.me/mstar"},
              "place":{"mentions":[{"text":"Tashkent","type":0},{"text":"Main road 1","type":"street"},{"text":"Hall","type":4,"geo":{"latitude":41.3,"longitude":69.2}}]},
              "offers":[{"amount":150000,"currency":"uzs","roleType":1},{"min":10,"max":5},{"free":true,"roleType":"listed"}],
@@ -379,21 +379,21 @@ public sealed class ScfdEventMapperTests
     [Fact]
     public void TryMap_ShouldKeepTheOnlySiteLink_WhenThePayloadNamesNoSourceLink()
     {
-        var facts = Map("""{"schema":"wow2.event.v1","title":"Show","contentLinks":[{"url":"https://mstar.example.uz","type":"site"}]}""");
+        var facts = Map("""{"schema":"wod.event.v1","title":"Show","contentLinks":[{"url":"https://mstar.example.uz","type":"site"}]}""");
 
         facts.Website.Should().Be("https://mstar.example.uz");
     }
 
     /// <summary>A payload whose post links sit on the aggregator, with one <c>site</c> content link per given URL.</summary>
     private static string WithSiteLinks(params string[] urls) =>
-        """{"schema":"wow2.event.v1","title":"Show","links":[{"url":"https://afisha.example.test/events/jazz-night","roleType":"primary"}],"contentLinks":["""
+        """{"schema":"wod.event.v1","title":"Show","links":[{"url":"https://afisha.example.test/events/jazz-night","roleType":"primary"}],"contentLinks":["""
         + string.Join(',', urls.Select(url => "{\"url\":\"" + url + "\",\"type\":\"site\"}")) + "]}";
 
     [Fact]
     public void MappingVersion_ShouldJoinTheStamp_WithinSixtyFourCharacters()
     {
-        ScfdEventMapper.MappingVersion(Json("""{"mapping":{"schema":"wow2.event.v1","norm":"norm@2","rules":"rules@4","parser":null}}"""))
-            .Should().Be("wow2.event.v1/norm@2/rules@4");
+        ScfdEventMapper.MappingVersion(Json("""{"mapping":{"schema":"wod.event.v1","norm":"norm@2","rules":"rules@4","parser":null}}"""))
+            .Should().Be("wod.event.v1/norm@2/rules@4");
         ScfdEventMapper.MappingVersion(Json("{\"mapping\":{\"schema\":\"" + new string('x', 80) + "\"}}")).Should().HaveLength(64);
         ScfdEventMapper.MappingVersion(Json("""{"title":"No stamp"}""")).Should().BeNull();
         ScfdEventMapper.MappingVersion(null).Should().BeNull();
@@ -435,7 +435,7 @@ public sealed class ScfdEventMapperTests
     public void TryMap_ShouldReadTheStatedDeadlines_AndLeaveOutAnUnreadableOne()
     {
         var facts = Map("""
-            {"schema":"wow2.event.v1","title":"Fair","deadlines":[
+            {"schema":"wod.event.v1","title":"Fair","deadlines":[
               {"kind":"application","value":"2026-10-26","precisionLevel":"day","raw":"26 October","status":"open"},
               {"kind":"application","value":"soon","precisionLevel":"day"},
               {"kind":"stand-booking","value":"2026-11","precisionLevel":"month"},
@@ -445,8 +445,8 @@ public sealed class ScfdEventMapperTests
         facts.Deadlines.Should().Equal(
             new EventDeadline { Kind = DeadlineKind.Application, At = new EventWhen { Value = "2026-10-26", Precision = DatePrecision.Day } },
             new EventDeadline { Kind = DeadlineKind.Other, At = new EventWhen { Value = "2026-11", Precision = DatePrecision.Month } });
-        Map("""{"schema":"wow2.event.v1","title":"Fair","deadlines":[]}""").Deadlines.Should().BeEmpty();
-        Map("""{"schema":"wow2.event.v1","title":"Fair"}""").Deadlines.Should().BeEmpty("a payload from before harvest E07 names none");
+        Map("""{"schema":"wod.event.v1","title":"Fair","deadlines":[]}""").Deadlines.Should().BeEmpty();
+        Map("""{"schema":"wod.event.v1","title":"Fair"}""").Deadlines.Should().BeEmpty("a payload from before harvest E07 names none");
     }
 
     [Fact]
@@ -454,7 +454,7 @@ public sealed class ScfdEventMapperTests
     {
         var many = string.Join(',', Enumerable.Range(1, EventsConstants.MaxListLength + 10).Select(day => $$"""{"kind":"application","value":"2026-10-{{day % 28 + 1:00}}","precisionLevel":"day"}"""));
 
-        Map($$"""{"schema":"wow2.event.v1","title":"Fair","deadlines":[{{many}}]}""").Deadlines.Should().HaveCount(EventsConstants.MaxListLength);
+        Map($$"""{"schema":"wod.event.v1","title":"Fair","deadlines":[{{many}}]}""").Deadlines.Should().HaveCount(EventsConstants.MaxListLength);
     }
 
     /// <summary>A zone is set only when the start states an offset and that offset is the zone's own on that date.</summary>
@@ -470,7 +470,7 @@ public sealed class ScfdEventMapperTests
     [InlineData("2026-12-05T19:00:00+05:00", "Not/AZone", null)]
     public void TimeZone_ShouldBeTheSourcesZone_OnlyWhenTheStartsOffsetIsItsOwnOnThatDate(string starts, string? zone, string? expected)
     {
-        var data = Json($$$"""{"schema":"wow2.event.v1","title":"Show","starts":{"value":"{{{starts}}}","precisionLevel":"minute"}}""");
+        var data = Json($$$"""{"schema":"wod.event.v1","title":"Show","starts":{"value":"{{{starts}}}","precisionLevel":"minute"}}""");
 
         ScfdEventMapper.TimeZone(data, zone).Should().Be(expected);
     }

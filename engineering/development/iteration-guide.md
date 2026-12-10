@@ -1,8 +1,8 @@
-# wow-two-sdk-beta.events — Iteration Guide
+# wod-sdk-beta.events — Iteration Guide
 
 *Last updated: 2026-11-10*
 
-Repo-specific deltas to wow-two-ws/conventions/planning/version-track/version-track.md.
+Repo-specific deltas to wod-ws/conventions/planning/version-track/version-track.md.
 
 - Plan: an iteration is a row group in the active `planning/version-track/v{X.Y}/v{X.Y}.md`; the backlog row moves
   there when the iteration starts.

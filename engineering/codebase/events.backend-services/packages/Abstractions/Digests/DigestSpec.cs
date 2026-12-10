@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Describes a digest to create or replace: what goes out of a catalog, when, to whom and through which channel.</summary>
 public sealed record DigestSpec

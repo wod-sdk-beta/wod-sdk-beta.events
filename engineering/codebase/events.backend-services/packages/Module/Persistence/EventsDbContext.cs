@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Data.EntityFrameworkCore;
+using WoD.Sdk.Beta.Be.Data.EntityFrameworkCore;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>The Events module's context — a pure mapper over the SQL-owned schema in <c>Migrations/</c>, on snake_case columns.</summary>
 /// <remarks>

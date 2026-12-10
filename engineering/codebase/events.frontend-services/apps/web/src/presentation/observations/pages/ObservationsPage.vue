@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ObservationsList } from '@wow-two-beta/fe-events/admin';
+import { ObservationsList } from '@wod-beta/fe-events/admin';
 import { useConsole } from '../../../application/console/UseConsole';
 
 /** Renders the chosen catalog's observations, filterable by state, quarantined first after all. */

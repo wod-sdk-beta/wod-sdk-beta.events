@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+namespace WoD.Sdk.Beta.Be.Events.Client.Transport;
 
 /// <summary>Ends a token client's pipeline in the Events client's own, so the handlers and the primary handler set on
 /// <see cref="EventsClientServiceCollectionExtensions.AddEventsClient"/>'s builder serve token calls too.</summary>

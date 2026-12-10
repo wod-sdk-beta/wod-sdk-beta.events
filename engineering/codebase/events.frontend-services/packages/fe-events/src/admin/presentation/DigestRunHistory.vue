@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wow-two-beta/fe/presentation/actions';
+import { Button, RefreshButton } from '@wod-beta/fe/presentation/actions';
 import {
-  Badge,
-  BadgeVariant,
+  InertPill,
+  InertPillVariant,
   CollapsibleGroup,
   CollapsibleGroupContent,
   CollapsibleGroupTrigger,
-} from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+} from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { onMounted, shallowRef, watch } from 'vue';
 import type { DigestRunModel, DigestRunStatus } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
@@ -53,13 +53,13 @@ const statusKeys: Readonly<Record<DigestRunStatus, EventsMessageKey>> = {
   empty: 'runEmpty',
   missed: 'runMissed',
 };
-const statusVariants: Readonly<Record<DigestRunStatus, BadgeVariant>> = {
-  running: BadgeVariant.Info,
-  completed: BadgeVariant.Success,
-  partial: BadgeVariant.Warning,
-  failed: BadgeVariant.Danger,
-  empty: BadgeVariant.Neutral,
-  missed: BadgeVariant.Warning,
+const statusVariants: Readonly<Record<DigestRunStatus, InertPillVariant>> = {
+  running: InertPillVariant.Info,
+  completed: InertPillVariant.Success,
+  partial: InertPillVariant.Warning,
+  failed: InertPillVariant.Danger,
+  empty: InertPillVariant.Neutral,
+  missed: InertPillVariant.Warning,
 };
 const count = (run: DigestRunModel, status: string) =>
   (run.recipients ?? []).filter((item) => item.status === status).length;
@@ -106,9 +106,9 @@ watch([() => props.catalog, () => props.digestId, () => props.client], () => loa
             <span class="text-muted-foreground">{{
               eventsText(run.trigger === 'manual' ? 'triggerManual' : 'triggerSchedule', locale)
             }}</span>
-            <Badge :variant="statusVariants[run.status] ?? BadgeVariant.Neutral">
+            <InertPill :variant="statusVariants[run.status] ?? InertPillVariant.Neutral">
               {{ statusKeys[run.status] ? eventsText(statusKeys[run.status], locale) : run.status }}
-            </Badge>
+            </InertPill>
             <span class="text-muted-foreground">
               {{ eventsText('digestMatched', locale, { selected: run.selected, matched: run.matched }) }}
             </span>

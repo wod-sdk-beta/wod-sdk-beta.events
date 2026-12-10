@@ -1,7 +1,7 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Unit.Intake;
 
@@ -56,7 +56,7 @@ public sealed class ScfdSubscriptionTests
     }
 
     [Theory]
-    [InlineData("wow2.post.v1", "active", "schema-mismatch")]
+    [InlineData("wod.post.v1", "active", "schema-mismatch")]
     [InlineData(Schema, "suspended", "state-suspended")]
     [InlineData(Schema, "archived", "state-archived")]
     public void MismatchWith_ShouldCheckSchemaAndStateFirst_ForASelector(string schema, string state, string mismatch)
@@ -74,9 +74,9 @@ public sealed class ScfdSubscriptionTests
     }
 
     [Theory]
-    [InlineData("""{"type":"selector","name":"ocharo-events","schema":"wow2.event.v1","status":"active"}""")]
-    [InlineData("""{"type":"Selector","name":"ocharo-events","schema":"wow2.event.v1","status":"active"}""")]
-    [InlineData("""{"type":3,"name":"ocharo-events","schema":"wow2.event.v1","status":0}""")]
+    [InlineData("""{"type":"selector","name":"ocharo-events","schema":"wod.event.v1","status":"active"}""")]
+    [InlineData("""{"type":"Selector","name":"ocharo-events","schema":"wod.event.v1","status":"active"}""")]
+    [InlineData("""{"type":3,"name":"ocharo-events","schema":"wod.event.v1","status":0}""")]
     public void Read_ShouldTakeASelectorsKindAndName_AsALabelOrTheNumber(string json)
     {
         var subscription = Read(json);
@@ -86,9 +86,9 @@ public sealed class ScfdSubscriptionTests
     }
 
     [Theory]
-    [InlineData("""{"type":"channel","filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
-    [InlineData("""{"type":0,"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
-    [InlineData("""{"filterKey":"ocharo-fashion-v1","schema":"wow2.event.v1","status":"active"}""")]
+    [InlineData("""{"type":"channel","filterKey":"ocharo-fashion-v1","schema":"wod.event.v1","status":"active"}""")]
+    [InlineData("""{"type":0,"filterKey":"ocharo-fashion-v1","schema":"wod.event.v1","status":"active"}""")]
+    [InlineData("""{"filterKey":"ocharo-fashion-v1","schema":"wod.event.v1","status":"active"}""")]
     public void Read_ShouldReadAChannelAsBefore_WithNoKindAndNoName(string json)
     {
         Read(json).Should().Be(new ScfdSubscription("ocharo-fashion-v1", Schema, Active));

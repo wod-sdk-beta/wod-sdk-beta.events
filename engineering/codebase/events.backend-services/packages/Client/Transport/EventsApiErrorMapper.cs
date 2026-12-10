@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+namespace WoD.Sdk.Beta.Be.Events.Client.Transport;
 
 /// <summary>Maps a failed answer back to the error the contract names, by its status; the problem body lends its message.</summary>
 internal static class EventsApiErrorMapper

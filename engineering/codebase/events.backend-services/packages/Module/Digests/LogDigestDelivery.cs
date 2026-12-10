@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Delivers digests to the host's log only (<see cref="DigestChannelConstants.Log"/>): every message reads
 /// <c>sent</c>. For local runs and tests.</summary>

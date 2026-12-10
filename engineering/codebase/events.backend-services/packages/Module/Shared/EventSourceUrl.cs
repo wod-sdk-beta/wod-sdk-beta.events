@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Normalizes a link to an external source page that the event's reader can open.</summary>
 internal static class EventSourceUrl

@@ -2,10 +2,10 @@ using AwesomeAssertions;
 using Events.Tests.Integration.Infrastructure;
 using Events.Tests.Integration.Tracking;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.Calendar;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.Calendar;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
 namespace Events.Tests.Integration.Calendar;
 

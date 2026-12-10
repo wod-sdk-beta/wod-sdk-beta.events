@@ -1,7 +1,7 @@
 using System.Globalization;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Reads a digest's schedule as instants: each day and local time in its IANA zone is one occurrence.</summary>
 /// <remarks>A local time a daylight-saving change skips runs at the first valid minute after the gap; a repeated local time

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Time.Testing;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Events.Module;
 
 namespace Events.Tests.Unit.Shared;
 

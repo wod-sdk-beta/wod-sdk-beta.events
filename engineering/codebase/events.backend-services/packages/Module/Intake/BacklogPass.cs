@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Represents what one backlog pass of a source did (events-integration #53).</summary>
 /// <param name="Checked">The held events it read: unreviewed candidates and events its classifier reviewed.</param>

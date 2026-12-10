@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Workflows;
 
 /// <summary>Represents the stages and custom fields one organization tracks events with.</summary>
 public sealed record WorkflowModel

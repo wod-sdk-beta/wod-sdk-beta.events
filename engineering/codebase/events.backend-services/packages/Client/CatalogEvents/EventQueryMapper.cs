@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.Client.CatalogEvents;
 
 /// <summary>Maps an <see cref="EventQuery"/> onto the query string the events and calendar routes read.</summary>
 internal static class EventQueryMapper

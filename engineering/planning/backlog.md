@@ -1,13 +1,13 @@
-# wow-two-sdk-beta.events — Backlog
+# wod-sdk-beta.events — Backlog
 
 *Last updated: 2026-11-21*
 
 Every unbuilt item, grouped; top of each group = next. Shipped work lives in [`version-track/`](version-track/).
-Shape: wow-two-ws/conventions/planning/version-track/version-track.md
+Shape: wod-ws/conventions/planning/version-track/version-track.md
 
-- Source: [the capability spec](../../product/product.md), reconciled 2026-11-10 from wow-two-ws
+- Source: [the capability spec](../../product/product.md), reconciled 2026-11-10 from wod-ws
   `ideas/events-service-spec.md` and `ideas/events-infrastructure-next.md` under the Events integration
-  (wow-two-ws `system/sessions/events-integration/events-integration.md`, cited `events-integration #N`).
+  (wod-ws `system/sessions/events-integration/events-integration.md`, cited `events-integration #N`).
 - `P1` · `P2` in Notes is the integration's phase (P1: the Afisha → review → Desk slice on dev; P2: the rest of the
   vector), not a version. Items the active version holds are in its doc, not here.
 
@@ -17,13 +17,13 @@ The events lane's verdict and phase for each contract it owns (events-integratio
 
 | # | Contract | Verdict | Phase | Pick |
 |---|---|---|---|---|
-| #14 | Spec reconciled | change | P1 | the reconciled spec is [`product/product.md`](../../product/product.md): pull intake from SCFD, Identity tokens, evidence per observation, the Desk import; the old webhook intake, API keys for our own callers and the `wow-two-platform.events` host drop |
-| #15 | SCFD pull, consumer side | provided, with one gap | P1 | Events polls `GET api/subscriptions/{id}/events?cursor=&limit=` (no ack, no long-poll) with its client-credentials token; the subscription is provisioned (`Events:Intake:Sources:N:SubscriptionId`) with `Schema` `wow2.event.v1`; the page's observations and the next cursor commit in one transaction; dedup on (subscription, `EventId`), highest `Revision` per `PostId`; gap: SCFD's `Harvest.Abstractions` and `Harvest.Client` are on no registry, so P1 reads the wire through Events' own reader behind `IObservationFeed`, swapped for `Harvest.Client` once published (P2 row below) |
-| #19 | Evidence, consumer side | change | P1 | each observation keeps the SCFD instance, subscription, pipeline (from settings; the event carries none), `EventId`, `ItemId`, `PostId`, `Revision`, type, reason, `OccurredAtUtc`, every link's `Url`, `SourceId`, `CaptureId`, `CapturedAtUtc` and `SourceFields`, and the raw payload; asks of SCFD: the extraction stamp (norm and rules versions) in the `wow2.event.v1` projection, and `PipelineId` on `DeliveryEvent`; Events reads the stamp as the mapping version (`ScfdEventMapper.cs`) and stores unknown when absent |
+| #14 | Spec reconciled | change | P1 | the reconciled spec is [`product/product.md`](../../product/product.md): pull intake from SCFD, Identity tokens, evidence per observation, the Desk import; the old webhook intake, API keys for our own callers and the `wod-platform.events` host drop |
+| #15 | SCFD pull, consumer side | provided, with one gap | P1 | Events polls `GET api/subscriptions/{id}/events?cursor=&limit=` (no ack, no long-poll) with its client-credentials token; the subscription is provisioned (`Events:Intake:Sources:N:SubscriptionId`) with `Schema` `wod.event.v1`; the page's observations and the next cursor commit in one transaction; dedup on (subscription, `EventId`), highest `Revision` per `PostId`; gap: SCFD's `Harvest.Abstractions` and `Harvest.Client` are on no registry, so P1 reads the wire through Events' own reader behind `IObservationFeed`, swapped for `Harvest.Client` once published (P2 row below) |
+| #19 | Evidence, consumer side | change | P1 | each observation keeps the SCFD instance, subscription, pipeline (from settings; the event carries none), `EventId`, `ItemId`, `PostId`, `Revision`, type, reason, `OccurredAtUtc`, every link's `Url`, `SourceId`, `CaptureId`, `CapturedAtUtc` and `SourceFields`, and the raw payload; asks of SCFD: the extraction stamp (norm and rules versions) in the `wod.event.v1` projection, and `PipelineId` on `DeliveryEvent`; Events reads the stamp as the mapping version (`ScfdEventMapper.cs`) and stores unknown when absent |
 | #21 | Names in Ocharo's Identity | add | P1 | resource `events`, `Uri` `https://events.{domain}/` with its slash, `SignalUrl` `{Uri}signals/identity`; scopes `events.read`, `events.track`, `events.review`, `events.import`, `events.admin`; organization permissions `events:read`, `events:track`, `events:review`, `events:admin`; Desk's backend grant: `events.read events.track events.import` by token exchange; the console client `events-console` (#30) |
 | #23 | Policies | add | P1 | a policy per scope; a person's call needs the scope plus its permission (`events.read` + `events:read`, `events.track` + `events:track`, `events.review` + `events:review`, `events.import` and `events.admin` + `events:admin`), a service's call its scope alone; record rules on Events' rows: tracking keys by the caller's (`iss`, `org_id`) and another organization's route answers 404; a private catalog reads only for its owner organization; review, curation and imports need the owner organization |
-| #25 | Client and fe package | change | P1 | `IEventsClient` becomes the broker family in `Events.Abstractions` (catalog, review, tracking, workflow, imports, intake status, ICS) that Module and Client implement under one conformance suite; `AddEventsClient()` takes the be sdk's `AddOAuth2TokenExchange` for a person or `AddOAuth2ClientCredentials` for a service; npm `@wow-two-beta/fe-events`: contract mirror, client, date formatting, ICS and the feed, card, deadline, detail, tracking and review components, calling the host's proxy routes; NuGet from `be-v*`, npm from `fe-v*` |
-| #26 | Import bundle | add | P1 | `wow2.events-import.v1`, below in § Imports; `dryRun`; idempotent on (catalog, organization, `legacyId`), so a rerun returns the same id map; month precision and `estimated` kept; language per row, `und` when unknown |
+| #25 | Client and fe package | change | P1 | `IEventsClient` becomes the broker family in `Events.Abstractions` (catalog, review, tracking, workflow, imports, intake status, ICS) that Module and Client implement under one conformance suite; `AddEventsClient()` takes the be sdk's `AddOAuth2TokenExchange` for a person or `AddOAuth2ClientCredentials` for a service; npm `@wod-beta/fe-events`: contract mirror, client, date formatting, ICS and the feed, card, deadline, detail, tracking and review components, calling the host's proxy routes; NuGet from `be-v*`, npm from `fe-v*` |
+| #26 | Import bundle | add | P1 | `wod.events-import.v1`, below in § Imports; `dryRun`; idempotent on (catalog, organization, `legacyId`), so a rerun returns the same id map; month precision and `estimated` kept; language per row, `und` when unknown |
 | #28 | Deploy | add | P1 | `deploy.yml`: product and service `events`, PostgreSQL (`needs: [postgres]`), site `app` (API, pages and console), typed issuer, audience, SCFD base URL, token endpoint, client id and secret, subscription id; signal route `/signals/identity`; dev check on health and status |
 | #30 | Review console | add | P1 | Events' own pages on the `app` site; reviewers sign in through Ocharo's Identity with Identity's BFF as confidential client `events-console` (code with PKCE) and need `events:review` in the catalog's owner organization; platform registers the client, wheelhouse types its redirect URIs and secret; reviewers from other issuers wait for P2 |
 | #31 | Event images | change | P1 references, P2 curated bytes | P1: no bytes copied; intake maps a sourced event's media into its image references, each keeping its source URL as the credit link and SCFD's Files copy as `fileRef` when SCFD holds one; a curator may add more. P2: curated images in a Files instance, not Ocharo's tenant (#48 open) |
@@ -44,12 +44,12 @@ The events lane's verdict and phase for each contract it owns (events-integratio
 
 ## Specced next
 
-ChatGPT builds these in the pull order of wow-two-ws `system/sessions/events-integration/tasks/tasks.md`; each row's spec is its id in the named file there. Delete a row when it ships, with any older row it covers.
+ChatGPT builds these in the pull order of wod-ws `system/sessions/events-integration/tasks/tasks.md`; each row's spec is its id in the named file there. Delete a row when it ships, with any older row it covers.
 
 | Item | Type | Notes |
 |---|---|---|
 | E26 Ship a conformance-tested in-memory Events fake | engineering | spec in `tasks-events-path.md` |
-| O14 WoW2 Events prod target `events-prod` | engineering | spec in `tasks-platform.md` |
+| O14 WoD Events prod target `events-prod` | engineering | spec in `tasks-platform.md` |
 | V01 Review console on AppFrame and the SDK session | engineering | spec in `tasks-platform.md` |
 | V02 Places and organizers as deduplicated entities | feature | spec in `tasks-platform.md` |
 | V03 Cross-source match proposals | feature | spec in `tasks-platform.md`; E17's exact rule join is built, this adds scored proposals beside it (`pg_trgm`, a dismissed pair never re-proposes) |

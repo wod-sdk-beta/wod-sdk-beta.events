@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Identity.Bff;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Identity.Bff;
 using static Events.Tests.E2E.EventsApiRequests;
 
 namespace Events.Tests.E2E;

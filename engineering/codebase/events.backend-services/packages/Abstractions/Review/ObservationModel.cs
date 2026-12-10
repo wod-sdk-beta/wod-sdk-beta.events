@@ -1,7 +1,7 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Represents one record a source delivered, with its evidence and what intake did with it.</summary>
 public sealed record ObservationModel

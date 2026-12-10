@@ -13,9 +13,9 @@
     The SDK testing packages bring xunit, AwesomeAssertions, Npgsql and Testcontainers transitively.
   -->
   <ItemGroup>
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Testing" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Testing.Data" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Identity.Testing" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Testing" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Testing.Data" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Identity.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>

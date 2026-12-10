@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Converts the contract's enums to and from the camelCase labels the text columns hold, as on the wire.</summary>
 internal static class EventsLabels

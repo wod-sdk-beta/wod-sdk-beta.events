@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge } from '@wow-two-beta/fe/presentation/display';
-import { AppFrame, type AppFrameAccount } from '@wow-two-beta/fe/presentation/layout';
-import { SidebarMenu, SidebarMenuItem } from '@wow-two-beta/fe/presentation/nav';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill } from '@wod-beta/fe/presentation/display';
+import { AppFrame, type AppFrameAccount } from '@wod-beta/fe/presentation/layout';
+import { SidebarMenu, SidebarMenuItem } from '@wod-beta/fe/presentation/nav';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wow-two-beta/fe/presentation/forms';
-import { EventsLocaleValues, FailureNotice, type EventsLocale } from '@wow-two-beta/fe-events/kit';
+} from '@wod-beta/fe/presentation/forms';
+import { EventsLocaleValues, FailureNotice, type EventsLocale } from '@wod-beta/fe-events/kit';
 import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useConsole } from '../../../application/console/UseConsole';
@@ -193,10 +193,10 @@ function setLocale(value: EventsLocale | null) {
 
     <footer class="mt-8 flex gap-2">
       <span class="contents" aria-label="App version">
-        <Badge>{{ text('appVersion', { version: appVersion }) }}</Badge>
+        <InertPill>{{ text('appVersion', { version: appVersion }) }}</InertPill>
       </span>
       <span v-if="status" class="contents" aria-label="API version">
-        <Badge>{{ text('apiVersion', { version: status.version }) }}</Badge>
+        <InertPill>{{ text('apiVersion', { version: status.version }) }}</InertPill>
       </span>
     </footer>
   </AppFrame>

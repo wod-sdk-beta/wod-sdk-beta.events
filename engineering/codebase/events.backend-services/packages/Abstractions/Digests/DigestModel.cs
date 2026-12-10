@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents a digest: a schedule that sends a catalog's chosen events to people of one organization.</summary>
 public sealed record DigestModel

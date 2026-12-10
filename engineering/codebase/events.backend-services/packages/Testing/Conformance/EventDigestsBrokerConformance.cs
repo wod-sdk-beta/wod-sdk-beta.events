@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 using Xunit;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 /// <summary>The contract of <see cref="IEventDigestsBroker"/>: digests kept per organization and catalog, replaced at the
 /// revision read, previewed with the texts a send now sends, and each send kept in the run history. Cases send through

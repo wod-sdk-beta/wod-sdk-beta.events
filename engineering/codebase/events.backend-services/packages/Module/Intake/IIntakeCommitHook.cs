@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Runs just before a page's transaction commits; a test seam proving that a crash there commits nothing.</summary>
 internal interface IIntakeCommitHook

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents one recipient's message of a run, as a run hands it to its channel (<see cref="IDigestDelivery"/>).</summary>
 public sealed record DigestMessage

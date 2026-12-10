@@ -1,4 +1,4 @@
-import { createAppRouter, lazyRoute, RouterHistoryMode, type RouteConfig } from '@wow-two-beta/fe/router';
+import { createAppRouter, lazyRoute, RouterHistoryMode, type RouteConfig } from '@wod-beta/fe/router';
 import { ConsolePaths } from '../../domain/console/ConsolePaths';
 
 /** Holds the console's route table: the review queue at the root, then observations, catalog events, intake, imports and digests. */

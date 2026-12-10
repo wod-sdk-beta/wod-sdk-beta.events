@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Catalogs;
+namespace WoD.Sdk.Beta.Be.Events.Catalogs;
 
 /// <summary>Integrates Events' catalogs — read, create and change them — in process or over the service.</summary>
 /// <remarks>Every call acts for the current principal: it sees the catalogs its organization owns and the public ones.</remarks>

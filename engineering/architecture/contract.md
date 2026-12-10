@@ -1,9 +1,9 @@
-# wow-two-sdk-beta.events — Contract
+# wod-sdk-beta.events — Contract
 
 *Last updated: 2026-11-20*
 
-> One broker per capability, the same in every form. Rules: wow-two-ws/conventions/development/capability-forms.md
-> § Contract. Types: `packages/Abstractions` (namespaces under `WoW.Two.Sdk.Beta.Be.Events`).
+> One broker per capability, the same in every form. Rules: wod-ws/conventions/development/capability-forms.md
+> § Contract. Types: `packages/Abstractions` (namespaces under `WoD.Sdk.Beta.Be.Events`).
 
 ## Brokers
 
@@ -199,11 +199,11 @@ its own selection** (the SCFD console's chip rule) and under every other, so a c
   rate limits and outages, after `Retry-After`), `LinkTemplates:{catalog}`. Each recipient's idempotency key is
   `events-digest:{runId}:{sub}`, so a resumed run sends nothing twice.
 
-## Imports — `wow2.events-import.v1`
+## Imports — `wod.events-import.v1`
 
 ```json
 {
-  "format": "wow2.events-import.v1",
+  "format": "wod.events-import.v1",
   "source": "ocharo-desk",
   "rows": [
     {

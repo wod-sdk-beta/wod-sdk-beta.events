@@ -1,5 +1,5 @@
-import { createApiClient, type ApiDecoder, type ApiFailure } from '@wow-two-beta/fe/foundation/http';
-import { ResultExtensions, type Result } from '@wow-two-beta/fe/foundation/results';
+import { createApiClient, type ApiDecoder, type ApiFailure } from '@wod-beta/fe/foundation/http';
+import { ResultExtensions, type Result } from '@wod-beta/fe/foundation/results';
 import {
   EventsRoutes,
   digestRunQueryParams,

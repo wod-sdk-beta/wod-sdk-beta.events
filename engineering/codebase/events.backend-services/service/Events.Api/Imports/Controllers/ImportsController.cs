@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Events.Api.Shared;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Web.Contracts;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Web.Contracts;
 
 namespace Events.Api.Imports.Controllers;
 
@@ -12,7 +12,7 @@ namespace Events.Api.Imports.Controllers;
 [Route(EventsRouteConstants.Catalogs + "/{catalog}/" + EventsRouteConstants.Imports)]
 public sealed class ImportsController(IEventImportsBroker imports) : EventsControllerBase
 {
-    /// <summary>Imports a <c>wow2.events-import.v1</c> bundle into the catalog and the caller's tracking.</summary>
+    /// <summary>Imports a <c>wod.events-import.v1</c> bundle into the catalog and the caller's tracking.</summary>
     /// <param name="catalog">The catalog's slug.</param>
     /// <param name="bundle">The bundle.</param>
     /// <param name="dryRun">Whether to validate and report only, writing nothing.</param>

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents one stage change of a tracking record.</summary>
 public sealed record TrackingHistoryEntryModel

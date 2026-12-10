@@ -1,10 +1,10 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 using Xunit.Sdk;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 /// <summary>The base of every Events conformance suite: who calls, and the steps the cases share.</summary>
 /// <remarks>Derive a suite per implementation — the module, the client against a host — and supply

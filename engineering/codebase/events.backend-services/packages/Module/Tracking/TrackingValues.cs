@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Holds a validated tracking write in the row's shape.</summary>
 /// <param name="Stage">The stage, a key of the organization's workflow.</param>

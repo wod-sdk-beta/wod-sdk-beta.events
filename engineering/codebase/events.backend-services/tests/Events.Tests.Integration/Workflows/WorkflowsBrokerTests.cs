@@ -3,10 +3,10 @@ using AwesomeAssertions;
 using Events.Tests.Integration.Infrastructure;
 using Events.Tests.Integration.Tracking;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
 namespace Events.Tests.Integration.Workflows;
 

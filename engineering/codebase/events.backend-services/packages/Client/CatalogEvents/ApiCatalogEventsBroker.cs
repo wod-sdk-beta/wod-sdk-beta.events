@@ -1,8 +1,8 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.Client.CatalogEvents;
 
 /// <summary>Integrates the running Events service's catalog events.</summary>
 /// <param name="transport">The service's wire.</param>

@@ -1,8 +1,8 @@
-# wow-two-sdk-beta.events — Engineering Rules
+# wod-sdk-beta.events — Engineering Rules
 
 *Last updated: 2026-11-10*
 
-> Working rules for agents in this repo — repo-specific deltas only. Shared rules: wow-two-ws/conventions/.
+> Working rules for agents in this repo — repo-specific deltas only. Shared rules: wod-ws/conventions/.
 
 - Every broker call acts for the current principal; record rules (catalog visibility, owner organization, tracking
   isolation) live in the module, never only in a controller.

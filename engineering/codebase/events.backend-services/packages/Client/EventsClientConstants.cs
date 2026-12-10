@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Client;
+namespace WoD.Sdk.Beta.Be.Events.Client;
 
 /// <summary>Holds the names the Events HTTP client registers under.</summary>
 public static class EventsClientConstants

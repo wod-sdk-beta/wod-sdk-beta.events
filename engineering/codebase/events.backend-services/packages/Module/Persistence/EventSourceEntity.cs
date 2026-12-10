@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_event_sources</c>: one source identity behind an event.</summary>
 internal sealed class EventSourceEntity

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Pages a catalog's review queue: candidates first, then published events with pending changes, oldest first.</summary>
 public sealed record ReviewQuery

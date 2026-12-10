@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Catalogs;
+namespace WoD.Sdk.Beta.Be.Events.Catalogs;
 
 /// <summary>Represents a catalog: a curated namespace of events with its own kinds and reviewers.</summary>
 public sealed record CatalogModel

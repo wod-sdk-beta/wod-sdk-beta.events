@@ -1,10 +1,10 @@
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Module.Imports;
 
 /// <summary>Validates every row of an import bundle before anything is written.</summary>
 /// <remarks>Rules per row: a legacy id of 1 to 256 characters, unique in the bundle, whose source identity

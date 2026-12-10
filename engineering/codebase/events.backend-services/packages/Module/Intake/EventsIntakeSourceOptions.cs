@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Holds one intake source: an SCFD subscription pulled into a catalog, with its token client and pace.</summary>
 public sealed class EventsIntakeSourceOptions

@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Integrates a catalog's review — the queue, candidates, source changes and observations — in process or over
 /// the service.</summary>

@@ -1,12 +1,12 @@
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 using Xunit;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 /// <summary>The contract of <see cref="IEventTrackingBroker"/>: tracking belongs to the caller's active organization —
 /// shared by its members, invisible to every other organization — moves through the organization's workflow at the

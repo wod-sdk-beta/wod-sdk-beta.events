@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.Text;
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Encodes a list's position as the sort values of the last row it returned, bound to its list and its sort, so
 /// the next page starts after that row whatever changed meanwhile and a cursor from one list or sort fails on another. A

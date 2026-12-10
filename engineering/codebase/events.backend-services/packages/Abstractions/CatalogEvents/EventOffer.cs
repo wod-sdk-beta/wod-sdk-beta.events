@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Represents a price or terms attached to an event; an unknown price stays null, never 0.</summary>
 public sealed record EventOffer

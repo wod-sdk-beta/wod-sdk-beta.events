@@ -1,6 +1,6 @@
 using Events.Api.IntakeCheck;
 using Events.Api.Provisioning;
-using WoW.Two.Sdk.Beta.Be.Meta;
+using WoD.Sdk.Beta.Be.Meta;
 
 namespace Events.Api.Configurations;
 

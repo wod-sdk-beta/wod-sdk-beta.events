@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Says how much an organization cares about an event.</summary>
 public enum TrackingPriority

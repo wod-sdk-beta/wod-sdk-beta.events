@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Describes a merge: the event a candidate merges into, and the revisions read of both.</summary>
 public sealed record MergeDecision

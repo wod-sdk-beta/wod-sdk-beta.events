@@ -1,11 +1,11 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Identity.Members;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Identity.Members;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests.Identity;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests.Identity;
 
 /// <summary>Resolves a digest's role recipients through Identity's organization members (<see cref="IMemberBroker"/>), at each
 /// run: <see cref="DigestRecipientRoleConstants.Member"/> reads every member, another role only its holders.</summary>

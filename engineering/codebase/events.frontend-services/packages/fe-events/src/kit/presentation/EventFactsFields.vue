@@ -7,7 +7,7 @@ import {
   SelectPickerTrigger,
   SelectPickerValue,
   TextInput,
-} from '@wow-two-beta/fe/presentation/forms';
+} from '@wod-beta/fe/presentation/forms';
 import { computed } from 'vue';
 import { EventStatusValues, type CatalogKindModel } from '../../contracts';
 import type { EventFactsDraft } from '../facts/EventFactsDraft';

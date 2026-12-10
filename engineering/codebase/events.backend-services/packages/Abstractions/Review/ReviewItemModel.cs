@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Represents one entry of the review queue: a candidate, or a published event with source changes waiting.</summary>
 public sealed record ReviewItemModel

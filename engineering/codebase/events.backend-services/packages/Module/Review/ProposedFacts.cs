@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Review;
+namespace WoD.Sdk.Beta.Be.Events.Module.Review;
 
 /// <summary>Lays a source's proposed facts over a published event's: what the source states replaces the reviewed value,
 /// and what it does not know keeps it, so applying a change never blanks a reviewer's value.</summary>

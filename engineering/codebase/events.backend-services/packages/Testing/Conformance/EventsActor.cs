@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Identity.CurrentPrincipal;
+using WoD.Sdk.Beta.Be.Identity.CurrentPrincipal;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Conformance;
 
 /// <summary>Represents who calls in a conformance case: a person of an organization holding every Events scope and
 /// permission, or a service with every scope and no organization. Ids are GUIDs, as Identity's tokens carry them.</summary>

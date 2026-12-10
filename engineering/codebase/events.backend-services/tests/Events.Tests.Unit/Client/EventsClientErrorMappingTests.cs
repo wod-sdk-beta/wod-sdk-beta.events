@@ -1,8 +1,8 @@
 using System.Net;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
 namespace Events.Tests.Unit.Client;
 
@@ -23,7 +23,7 @@ public sealed class EventsClientErrorMappingTests : IDisposable
     [InlineData(HttpStatusCode.BadGateway, AppErrorType.ExternalUnavailable)]
     public async Task Failure_ShouldMapToTheContractsError_ByStatus(HttpStatusCode status, AppErrorType expected)
     {
-        service.Answer(status, $$"""{"type":"urn:wow-two:error:x","status":{{(int)status}},"detail":"From the service.","code":"Unexpected"}""");
+        service.Answer(status, $$"""{"type":"urn:wod:error:x","status":{{(int)status}},"detail":"From the service.","code":"Unexpected"}""");
 
         var error = Error(await service.Broker<IEventCatalogsBroker>().GetAsync("fashion"));
 

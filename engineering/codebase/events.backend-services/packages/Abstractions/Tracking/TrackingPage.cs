@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents one page of tracked events.</summary>
 /// <param name="Items">The events on this page, with the organization's tracking.</param>

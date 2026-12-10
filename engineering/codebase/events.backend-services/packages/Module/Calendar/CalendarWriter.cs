@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Calendar;
+namespace WoD.Sdk.Beta.Be.Events.Module.Calendar;
 
 /// <summary>Writes events as an iCalendar (RFC 5545) file: CRLF lines folded at 75 octets, text escaped.</summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace WoW.Two.Sdk.Beta.Be.Events.Module.Calendar;
 internal static class CalendarWriter
 {
     /// <summary>Holds the PRODID the file names.</summary>
-    public const string ProductId = "-//WoW2//Events//EN";
+    public const string ProductId = "-//WoD//Events//EN";
 
     private const int MaxLineOctets = 75;
     private const string LineBreak = "\r\n";

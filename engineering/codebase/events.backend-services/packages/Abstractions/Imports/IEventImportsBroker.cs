@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Integrates imports into a catalog and the caller organization's tracking, in process or over the service.</summary>
 /// <remarks>Needs the catalog's owner organization. A rerun of the same bundle finds every row through the id map, keyed

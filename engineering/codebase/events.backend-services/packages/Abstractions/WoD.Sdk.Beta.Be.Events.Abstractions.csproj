@@ -2,16 +2,16 @@
 
   <!--
     The Events contract: the brokers of catalogs, events, review, tracking, workflows, imports, calendar, intake and digests, their models, constants, scopes and error catalogue. It references the kernel
-    WoW2.Sdk.Beta.Be.Abstractions only (Result, AppError, IEvent) — no core, no framework reference, no third-party
+    WoD.Sdk.Beta.Be.Abstractions only (Result, AppError, IEvent) — no core, no framework reference, no third-party
     package — and holds no options binding, DI registration or I/O.
   -->
   <PropertyGroup>
-    <RootNamespace>WoW.Two.Sdk.Beta.Be.Events</RootNamespace>
+    <RootNamespace>WoD.Sdk.Beta.Be.Events</RootNamespace>
     <Description>Events contract: the catalog, review, tracking, import, calendar and intake brokers, models, scopes and errors every form implements.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Abstractions" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Abstractions" />
   </ItemGroup>
 
 </Project>

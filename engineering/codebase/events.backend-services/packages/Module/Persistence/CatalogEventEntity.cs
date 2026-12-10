@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_catalog_events</c>: the facts as jsonb, and the columns lists filter and sort on.</summary>
 internal sealed class CatalogEventEntity

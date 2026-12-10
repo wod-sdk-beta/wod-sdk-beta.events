@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 using Events.Api.Shared;
 
 namespace Events.Api.Review.Models;

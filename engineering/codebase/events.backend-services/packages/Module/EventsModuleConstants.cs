@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module;
+namespace WoD.Sdk.Beta.Be.Events.Module;
 
 /// <summary>Holds the names the module registers under, so a Form 1 host's own registrations never collide.</summary>
 public static class EventsModuleConstants

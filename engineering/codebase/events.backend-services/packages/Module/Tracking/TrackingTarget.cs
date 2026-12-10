@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Holds the caller, the catalog and the event one tracking call acts on.</summary>
 /// <param name="Caller">Who calls.</param>

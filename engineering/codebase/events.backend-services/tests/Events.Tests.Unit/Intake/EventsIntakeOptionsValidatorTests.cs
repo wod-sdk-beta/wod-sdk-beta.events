@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Unit.Intake;
 

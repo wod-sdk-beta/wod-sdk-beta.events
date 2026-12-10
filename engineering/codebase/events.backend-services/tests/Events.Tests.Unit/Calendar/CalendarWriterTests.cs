@@ -1,7 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Calendar;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Calendar;
 
 namespace Events.Tests.Unit.Calendar;
 
@@ -37,7 +37,7 @@ public sealed class CalendarWriterTests
         var content = CalendarWriter.Write("Ocharo; fashion", []);
 
         content.Should().Be(
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//WoW2//Events//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n" +
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//WoD//Events//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n" +
             "X-WR-CALNAME:Ocharo\\; fashion\r\nEND:VCALENDAR\r\n");
     }
 

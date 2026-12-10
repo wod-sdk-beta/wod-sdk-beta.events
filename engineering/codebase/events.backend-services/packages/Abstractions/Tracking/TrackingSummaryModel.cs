@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents the caller organization's tracking at a glance in one catalog.</summary>
 public sealed record TrackingSummaryModel

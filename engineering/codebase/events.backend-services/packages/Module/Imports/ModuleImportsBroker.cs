@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Workflows;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Events.Module.Workflows;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Module.Imports;
 
-/// <summary>Integrates <c>wow2.events-import.v1</c> imports in process: the catalog's owner organization moves its own
+/// <summary>Integrates <c>wod.events-import.v1</c> imports in process: the catalog's owner organization moves its own
 /// events into the catalog and its tracking.</summary>
 /// <remarks>
 ///   - the whole bundle validates first (<see cref="ImportValidation"/>); any failing row fails it with

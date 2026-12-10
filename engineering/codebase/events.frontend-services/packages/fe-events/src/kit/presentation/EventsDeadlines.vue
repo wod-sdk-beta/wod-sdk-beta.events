@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { computed, onMounted, watch } from 'vue';
 import type { DeadlineKind, UpcomingDeadlineModel, WorkflowStageModel } from '../../contracts';
 import type { EventsClient } from '../client/CreateEventsClient';
@@ -110,7 +110,7 @@ defineExpose({ reload: () => summary.run() });
           >
             {{ daysLeftLabel(daysLeft(item) ?? 0, locale) }}
           </span>
-          <Badge :variant="BadgeVariant.Brand">{{ EventsLabels.stage(item.stage, stages, locale) }}</Badge>
+          <InertPill :variant="InertPillVariant.Brand">{{ EventsLabels.stage(item.stage, stages, locale) }}</InertPill>
         </li>
       </ol>
     </div>

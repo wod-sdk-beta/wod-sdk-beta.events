@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Identity.Testing;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Identity.Testing;
 using static Events.Tests.E2E.EventsApiRequests;
 
 namespace Events.Tests.E2E;

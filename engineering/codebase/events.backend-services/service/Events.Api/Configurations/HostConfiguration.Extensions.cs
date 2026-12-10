@@ -1,9 +1,9 @@
 using Events.Api.Auth;
-using WoW.Two.Sdk.Beta.Be.Caching.Postgres;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
-using WoW.Two.Sdk.Beta.Be.Foundation.Configuration;
-using WoW.Two.Sdk.Beta.Be.Web.DataProtection;
-using WoW.Two.Sdk.Beta.Be.Web.Json;
+using WoD.Sdk.Beta.Be.Caching.Postgres;
+using WoD.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Foundation.Configuration;
+using WoD.Sdk.Beta.Be.Web.DataProtection;
+using WoD.Sdk.Beta.Be.Web.Json;
 
 namespace Events.Api.Configurations;
 

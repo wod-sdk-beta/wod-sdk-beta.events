@@ -26,7 +26,7 @@ public static class IntakeCheckLine
     /// <param name="status">The answer's status; none when no answer came.</param>
     /// <param name="expected">The status the check expects.</param>
     /// <param name="records">The pull's record count; the pull only.</param>
-    /// <param name="eventRecords">The pull's <c>wow2.event.v1</c> record count; the pull only.</param>
+    /// <param name="eventRecords">The pull's <c>wod.event.v1</c> record count; the pull only.</param>
     /// <param name="reason">Why no answer came, such as <c>unreachable</c>; none otherwise.</param>
     /// <returns>The line.</returns>
     public static string Check(string source, string check, HttpStatusCode? status, HttpStatusCode expected, int? records = null, int? eventRecords = null, string? reason = null)
@@ -76,7 +76,7 @@ public static class IntakeCheckLine
     /// <c>timeout</c> or <c>not-configured</c>.</param>
     /// <param name="pull">The pull's status.</param>
     /// <param name="records">The pull's records.</param>
-    /// <param name="eventRecords">The pull's <c>wow2.event.v1</c> records.</param>
+    /// <param name="eventRecords">The pull's <c>wod.event.v1</c> records.</param>
     /// <param name="subscription">The subscription check: <c>ok</c>, its difference, or its status when it answered no 200.</param>
     /// <param name="tenants">The tenants check's status.</param>
     /// <param name="foreign">The foreign check's status.</param>

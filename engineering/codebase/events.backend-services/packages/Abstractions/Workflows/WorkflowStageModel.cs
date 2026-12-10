@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Workflows;
 
 /// <summary>Represents one stage of an organization's workflow.</summary>
 public sealed record WorkflowStageModel

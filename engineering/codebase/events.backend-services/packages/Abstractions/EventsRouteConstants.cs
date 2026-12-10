@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events;
+namespace WoD.Sdk.Beta.Be.Events;
 
 /// <summary>Holds the HTTP routes of the Events contract, shared by the service and the client.</summary>
 /// <remarks>Every answer is <c>{ "data": … }</c>; a failure is a problem body. Routes are relative to the service root.</remarks>

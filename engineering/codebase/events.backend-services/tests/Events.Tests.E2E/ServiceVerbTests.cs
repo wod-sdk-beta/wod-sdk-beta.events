@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Events.Api.Configurations;
-using WoW.Two.Sdk.Beta.Be.Foundation.Configuration.ConfigCheck;
-using WoW.Two.Sdk.Beta.Be.Meta;
+using WoD.Sdk.Beta.Be.Foundation.Configuration.ConfigCheck;
+using WoD.Sdk.Beta.Be.Meta;
 
 namespace Events.Tests.E2E;
 

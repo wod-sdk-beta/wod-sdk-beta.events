@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Calendar;
+namespace WoD.Sdk.Beta.Be.Events.Calendar;
 
 /// <summary>Integrates calendar export of a catalog's published events, in process or over the service.</summary>
 /// <remarks>Each event exports with a stable UID (<c>{id}@events</c>) and a SEQUENCE from its revision; a date-precision

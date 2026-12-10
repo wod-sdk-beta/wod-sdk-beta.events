@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Represents one page of observations.</summary>
 /// <param name="Items">The observations on this page, newest first.</param>

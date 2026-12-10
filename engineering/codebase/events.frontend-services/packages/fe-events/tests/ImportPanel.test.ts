@@ -8,7 +8,7 @@ afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
 
-const bundle = { format: 'wow2.events-import.v1', source: 'afisha-v1', rows: [{ legacyId: 'a' }, { legacyId: 'b' }] };
+const bundle = { format: 'wod.events-import.v1', source: 'afisha-v1', rows: [{ legacyId: 'a' }, { legacyId: 'b' }] };
 const report = {
   dryRun: true,
   source: 'afisha-v1',
@@ -44,7 +44,7 @@ describe('import panel', () => {
     const { wrapper } = await render();
     await pick(wrapper, { ...bundle, format: 'other.v1' });
 
-    expect(wrapper.get('[data-test="import-file-error"]').text()).toContain('wow2.events-import.v1');
+    expect(wrapper.get('[data-test="import-file-error"]').text()).toContain('wod.events-import.v1');
     expect(wrapper.find('[data-test="import-bundle"]').exists()).toBe(false);
     await pick(wrapper, '{not json');
     expect(wrapper.get('[data-test="import-file-error"]').text()).toContain('not valid JSON');

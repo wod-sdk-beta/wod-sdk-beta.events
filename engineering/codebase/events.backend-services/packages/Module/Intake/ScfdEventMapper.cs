@@ -2,12 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Review;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
-/// <summary>Reads SCFD's <c>wow2.event.v1</c> projection: its facts, honestly (what the source does not state stays
+/// <summary>Reads SCFD's <c>wod.event.v1</c> projection: its facts, honestly (what the source does not state stays
 /// unknown), and its evidence (links, capture, mapping stamp).</summary>
 /// <remarks>Sourced media become <c>facts.images</c>: each image keeps its source URL, the external link that credits the
 /// source, and SCFD's copy in Files (<c>fileRef</c>) when it holds one. The description and tags stay evidence only,
@@ -132,7 +132,7 @@ internal static partial class ScfdEventMapper
     }
 
     /// <summary>Maps the payload to facts, before the shared validator runs.</summary>
-    /// <param name="data">The payload, an object of schema <c>wow2.event.v1</c>.</param>
+    /// <param name="data">The payload, an object of schema <c>wod.event.v1</c>.</param>
     /// <param name="kinds">The catalog's kind keys.</param>
     /// <param name="facts">The facts, when readable.</param>
     /// <param name="reason">Why the payload is malformed, when it is.</param>

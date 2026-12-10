@@ -5,10 +5,10 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events.Client;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2;
-using WoW.Two.Sdk.Beta.Be.Identity.Testing;
+using WoD.Sdk.Beta.Be.Events.Client;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2;
+using WoD.Sdk.Beta.Be.Identity.Testing;
 
 namespace Events.Tests.Unit.Client;
 
@@ -121,7 +121,7 @@ public sealed class EventsClientIdentityTests : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/catalogs");
         var sent = await provider.GetRequiredService<EventsApiTransport>().SendRawAsync(request, CancellationToken.None);
         sent.IsSuccess.Should().BeTrue();
-        ((WoW.Two.Sdk.Beta.Be.Foundation.Results.Result<HttpResponseMessage>.Success)sent).Value.Dispose();
+        ((WoD.Sdk.Beta.Be.Foundation.Results.Result<HttpResponseMessage>.Success)sent).Value.Dispose();
     }
 
     private static JsonElement Claims(string? bearer)

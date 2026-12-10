@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Workflows;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Module.Workflows;
 
 /// <summary>Reads an organization's workflow, or the default one for an organization that never wrote its own.</summary>
 internal static class WorkflowStore

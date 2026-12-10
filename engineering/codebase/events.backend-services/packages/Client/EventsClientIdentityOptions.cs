@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client;
+namespace WoD.Sdk.Beta.Be.Events.Client;
 
 /// <summary>Holds the Identity client the Events client gets its tokens from, with the be sdk's own OAuth2 settings: the
 /// token endpoint, the client id, <see cref="OAuth2TokenClientOptions.ClientSecret"/> or

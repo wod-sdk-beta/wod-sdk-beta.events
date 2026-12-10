@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Holds the event filters a published-events list applies, read from an <c>EventQuery</c> or a
 /// <c>TrackingQuery</c>; text is matched by the caller, since tracking matches its notes too.</summary>

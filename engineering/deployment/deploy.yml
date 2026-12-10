@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=../../../../../conventions/deployment/descriptor/deploy.schema.json
 # What the Events domain deploys: one service hosting the Form 1 module, its HTTP API, the SCFD pull consumer and the
-# review console. Format and rules: wow-two-ws/conventions/deployment/descriptor/deploy-descriptor.md. Hostnames,
+# review console. Format and rules: wod-ws/conventions/deployment/descriptor/deploy-descriptor.md. Hostnames,
 # secrets and environments live in Wheelhouse targets, never here. Paths are relative to engineering/.
 descriptor: 2
 product: events
 name: Events
 description: Internal event catalog fed by SCFD and curated in review, with private tracking per organization.
-homepage: https://github.com/wow-two-sdk-beta/wow-two-sdk-beta.events
+homepage: https://github.com/wod-sdk-beta/wod-sdk-beta.events
 platform: linux/amd64
 # Dev runs as .NET Development, prod as Production; appsettings.Development.json holds defaults only, and an IDE
 # run's own values live in appsettings.Local.json.

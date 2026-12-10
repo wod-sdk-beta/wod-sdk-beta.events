@@ -1,12 +1,12 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 using Events.Tests.Integration.Catalogs;
 
 namespace Events.Tests.Integration.Intake;
@@ -19,10 +19,10 @@ public sealed class IntakeSubscriptionTests(IntakeFixture fixture) : IClassFixtu
     private const string Filter = "ocharo-fashion-v1";
 
     [Theory]
-    [InlineData(null, "wow2.event.v1", "active", "filter-mismatch")]
-    [InlineData("another-filter", "wow2.event.v1", "active", "filter-mismatch")]
-    [InlineData(Filter, "wow2.post.v1", "active", "schema-mismatch")]
-    [InlineData(Filter, "wow2.event.v1", "suspended", "state-suspended")]
+    [InlineData(null, "wod.event.v1", "active", "filter-mismatch")]
+    [InlineData("another-filter", "wod.event.v1", "active", "filter-mismatch")]
+    [InlineData(Filter, "wod.post.v1", "active", "schema-mismatch")]
+    [InlineData(Filter, "wod.event.v1", "suspended", "state-suspended")]
     public async Task Intake_ShouldPullNothing_WhenTheSubscriptionDoesNotMatchTheSource(string? filterKey, string schema, string state, string mismatch)
     {
         var (slug, source) = await SourceAsync();

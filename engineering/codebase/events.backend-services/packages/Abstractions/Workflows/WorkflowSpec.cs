@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Workflows;
 
 /// <summary>Describes an organization's workflow to write.</summary>
 public sealed record WorkflowSpec

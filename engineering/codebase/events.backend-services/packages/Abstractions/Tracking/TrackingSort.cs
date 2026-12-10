@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Says how a tracking list is ordered; every order ends on the event's id, so pages never repeat or skip an
 /// event that shares its position with another.</summary>

@@ -1,17 +1,17 @@
-# @wow-two-beta/fe-events
+# @wod-beta/fe-events
 
 The Events domain's UI: a shared catalog of dated happenings (fairs, fashion weeks, competitions) curated in review,
 with each organization's private tracking. Sourced records serve internal use only, and every item credits its source by the external link; a sourced
 event's images arrive in `facts.images` with the source URL, and `fileRef` when SCFD holds a copy.
 
 ```bash
-pnpm add @wow-two-beta/fe-events @wow-two-beta/fe vue
+pnpm add @wod-beta/fe-events @wod-beta/fe vue
 ```
 
 ```ts
-import { EventsRoutes, type EventModel } from '@wow-two-beta/fe-events/contracts';
-import { createEventsClient, EventsFeed, EventDetail, formatEventWhen } from '@wow-two-beta/fe-events/kit';
-import { ReviewQueue, ObservationsList, IntakeStatusPanel } from '@wow-two-beta/fe-events/admin';
+import { EventsRoutes, type EventModel } from '@wod-beta/fe-events/contracts';
+import { createEventsClient, EventsFeed, EventDetail, formatEventWhen } from '@wod-beta/fe-events/kit';
+import { ReviewQueue, ObservationsList, IntakeStatusPanel } from '@wod-beta/fe-events/admin';
 
 // A product proxies the Events routes through its backend; the console calls them same-origin.
 const client = createEventsClient({ baseUrl: '/api/desk/events' });
@@ -22,7 +22,7 @@ Every component takes the `client` (or callbacks) as a prop and keeps no global 
 to the consumer's Tailwind sources:
 
 ```css
-@source '../../node_modules/@wow-two-beta/fe-events/dist';
+@source '../../node_modules/@wod-beta/fe-events/dist';
 ```
 
 | Export | Holds |
@@ -58,7 +58,7 @@ to the consumer's Tailwind sources:
   stages in order with zeros, `priorities` all three with zeros, an untracked event counts under the default stage, and
   `openDeadline` is `{ before, count }`: the events with an open deadline on or before `before`, the query's
   `deadlineBefore` else 30 days ahead. The query's sort, cursor and limit are not sent.
-- `EventsFeed` (fe sdk `0.0.56`, `useAdaptiveList`) is a grid of `EventMediaCard`s
+- `EventsFeed` (fe sdk `0.0.88`, `useAdaptiveList`) is a grid of `EventMediaCard`s
   (`repeat(auto-fill, minmax(min(100%, 17rem), 1fr))`, fe sdk `MediaCard`) and ships **no filter bar**: the fe sdk offers
   input primitives only, so each product builds its own bar from the headless filter state (the next item) and passes
   that state as the required `filters` prop. Its props are `client`, `catalog`, `filters`, `locale`, `today`, `kinds`,

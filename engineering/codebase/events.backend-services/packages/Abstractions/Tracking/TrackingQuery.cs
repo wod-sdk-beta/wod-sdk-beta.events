@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Filters, orders and pages a catalog's published events joined with the caller organization's tracking.</summary>
 /// <remarks>The event filters work as in <c>EventQuery</c>; the order is <see cref="Sort"/>. A list filter matches an event

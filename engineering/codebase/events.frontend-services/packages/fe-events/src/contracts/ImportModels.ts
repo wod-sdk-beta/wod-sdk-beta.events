@@ -26,7 +26,7 @@ export interface EventImportRow {
   readonly legacy?: JsonValue;
 }
 
-/** Mirrors `EventImportBundle` (`wow2.events-import.v1`). */
+/** Mirrors `EventImportBundle` (`wod.events-import.v1`). */
 export interface EventImportBundle {
   readonly format?: string;
   readonly source: string;

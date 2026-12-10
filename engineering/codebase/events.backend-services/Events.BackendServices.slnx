@@ -1,9 +1,9 @@
 <Solution>
   <Folder Name="/Packages/">
-    <Project Path="packages/Abstractions/WoW.Two.Sdk.Beta.Be.Events.Abstractions.csproj" />
-    <Project Path="packages/Client/WoW.Two.Sdk.Beta.Be.Events.Client.csproj" />
-    <Project Path="packages/Module/WoW.Two.Sdk.Beta.Be.Events.Module.csproj" />
-    <Project Path="packages/Testing/WoW.Two.Sdk.Beta.Be.Events.Testing.csproj" />
+    <Project Path="packages/Abstractions/WoD.Sdk.Beta.Be.Events.Abstractions.csproj" />
+    <Project Path="packages/Client/WoD.Sdk.Beta.Be.Events.Client.csproj" />
+    <Project Path="packages/Module/WoD.Sdk.Beta.Be.Events.Module.csproj" />
+    <Project Path="packages/Testing/WoD.Sdk.Beta.Be.Events.Testing.csproj" />
   </Folder>
   <Folder Name="/Services/">
     <Project Path="service/Events.Api/Events.Api.csproj" />

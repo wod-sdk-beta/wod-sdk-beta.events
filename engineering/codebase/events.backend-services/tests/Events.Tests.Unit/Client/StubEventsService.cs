@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.Client;
+using WoD.Sdk.Beta.Be.Events.Client;
 
 namespace Events.Tests.Unit.Client;
 

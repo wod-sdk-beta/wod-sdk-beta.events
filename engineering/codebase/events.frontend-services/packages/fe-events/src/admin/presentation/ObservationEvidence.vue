@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
 import { computed } from 'vue';
 import type { JsonValue, ObservationModel } from '../../contracts';
 import { formatEventSpan, formatTimestamp } from '../../kit/dates/EventDates';
@@ -28,14 +28,14 @@ const props = withDefaults(
 const stateVariant = computed(() => {
   switch (props.observation.state) {
     case 'quarantined':
-      return BadgeVariant.Danger;
+      return InertPillVariant.Danger;
     case 'pending':
-      return BadgeVariant.Warning;
+      return InertPillVariant.Warning;
     case 'applied':
     case 'accepted':
-      return BadgeVariant.Success;
+      return InertPillVariant.Success;
     default:
-      return BadgeVariant.Neutral;
+      return InertPillVariant.Neutral;
   }
 });
 const proposed = computed(() => props.observation.proposed ?? null);
@@ -76,7 +76,7 @@ const facts = computed(() =>
     :data-state="observation.state"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <Badge :variant="stateVariant">{{ EventsLabels.observation(observation.state, locale) }}</Badge>
+      <InertPill :variant="stateVariant">{{ EventsLabels.observation(observation.state, locale) }}</InertPill>
       <code class="text-xs">{{ observation.type }}</code>
       <span class="text-xs text-muted-foreground">{{ observation.sourceKind }}</span>
       <span class="text-xs text-muted-foreground">

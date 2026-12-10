@@ -1,4 +1,4 @@
-# wow-two-sdk-beta.events — Architecture
+# wod-sdk-beta.events — Architecture
 
 *Last updated: 2026-11-17*
 

@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Module.Imports;
 
 /// <summary>Holds one import row after validation, in the shape the import writes.</summary>
 /// <param name="LegacyId">The row's id in the producing system.</param>

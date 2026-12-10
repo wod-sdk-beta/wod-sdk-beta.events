@@ -1,6 +1,6 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
-/// <summary>Represents a <c>wow2.events-import.v1</c> bundle: a product's own events moving into a catalog.</summary>
+/// <summary>Represents a <c>wod.events-import.v1</c> bundle: a product's own events moving into a catalog.</summary>
 /// <remarks>Imported events publish: the producing organization's people entered them. The whole bundle validates
 /// before any write.</remarks>
 public sealed record EventImportBundle

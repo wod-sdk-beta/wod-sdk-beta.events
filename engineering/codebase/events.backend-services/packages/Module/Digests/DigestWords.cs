@@ -1,8 +1,8 @@
 using System.Globalization;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Holds a digest's words in one language: month names, deadline and status labels, the new mark and the tail.</summary>
 /// <remarks>Fixed tables, not the host's culture data, so a message reads the same on every host.</remarks>

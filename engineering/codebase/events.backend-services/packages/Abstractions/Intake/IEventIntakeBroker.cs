@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Intake;
 
 /// <summary>Integrates the intake's operations — its status, an on-demand poll and a catalog's freshness — in process or
 /// over the service.</summary>

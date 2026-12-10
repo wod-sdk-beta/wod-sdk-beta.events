@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Says what an import did, or would do, with one row.</summary>
 public enum EventImportOutcome

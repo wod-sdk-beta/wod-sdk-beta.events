@@ -2,10 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Testcontainers.PostgreSql;
-using WoW.Two.Sdk.Beta.Be.Identity.Testing;
-using WoW.Two.Sdk.Beta.Be.Testing;
-using WoW.Two.Sdk.Beta.Be.Testing.Containers.Postgres;
-using WoW.Two.Sdk.Beta.Be.Testing.MultiHost;
+using WoD.Sdk.Beta.Be.Identity.Testing;
+using WoD.Sdk.Beta.Be.Testing;
+using WoD.Sdk.Beta.Be.Testing.Containers.Postgres;
+using WoD.Sdk.Beta.Be.Testing.MultiHost;
 
 namespace Events.Tests.E2E;
 

@@ -33,9 +33,9 @@ public sealed class IntakeCheckTests
     /// <summary>Under automatic review a subscription without the source's filter would publish everything it delivers
     /// (the services sweep's safety gap): the check names the difference, never the values.</summary>
     [Theory]
-    [InlineData("another-filter", "wow2.event.v1", "active", "filter-mismatch")]
-    [InlineData("ocharo-fashion-v1", "wow2.post.v1", "active", "schema-mismatch")]
-    [InlineData("ocharo-fashion-v1", "wow2.event.v1", "suspended", "state-suspended")]
+    [InlineData("another-filter", "wod.event.v1", "active", "filter-mismatch")]
+    [InlineData("ocharo-fashion-v1", "wod.post.v1", "active", "schema-mismatch")]
+    [InlineData("ocharo-fashion-v1", "wod.event.v1", "suspended", "state-suspended")]
     public async Task Check_ShouldFail_WhenTheSubscriptionDoesNotMatchTheSource(string filterKey, string schema, string state, string mismatch)
     {
         var (exit, lines) = await RunAsync(Stub(subscription: (filterKey, schema, state)));
@@ -121,7 +121,7 @@ public sealed class IntakeCheckTests
         var (_, lines) = await RunAsync(Stub(), "--foreign-subscription", ForeignSubscription);
 
         var output = string.Join('\n', lines);
-        output.Should().NotContain(Token).And.NotContain("secret-host").And.NotContain("Bearer").And.NotContain("wow2.event.v1");
+        output.Should().NotContain(Token).And.NotContain("secret-host").And.NotContain("Bearer").And.NotContain("wod.event.v1");
     }
 
     [Fact]
@@ -176,16 +176,16 @@ public sealed class IntakeCheckTests
             {
                 return Answer(HttpStatusCode.OK, """
                     {"data":{"data":[
-                      {"eventId":"0193f3a4-0000-7000-8000-00000000000a","data":{"schema":"wow2.event.v1"}},
-                      {"eventId":"0193f3a4-0000-7000-8000-00000000000b","data":{"schema":"wow2.event.v1"}},
-                      {"eventId":"0193f3a4-0000-7000-8000-00000000000c","data":{"schema":"wow2.post.v1"}}
+                      {"eventId":"0193f3a4-0000-7000-8000-00000000000a","data":{"schema":"wod.event.v1"}},
+                      {"eventId":"0193f3a4-0000-7000-8000-00000000000b","data":{"schema":"wod.event.v1"}},
+                      {"eventId":"0193f3a4-0000-7000-8000-00000000000c","data":{"schema":"wod.post.v1"}}
                     ],"next":null,"hasMore":false}}
                     """);
             }
 
             if (url == $"{BaseUrl}/api/subscriptions/{Subscription}")
             {
-                var (filterKey, schema, state) = subscription ?? ("ocharo-fashion-v1", "wow2.event.v1", "active");
+                var (filterKey, schema, state) = subscription ?? ("ocharo-fashion-v1", "wod.event.v1", "active");
                 return Answer(HttpStatusCode.OK, $$$"""{"data":{"id":"{{{Subscription}}}","filterKey":"{{{filterKey}}}","schema":"{{{schema}}}","status":"{{{state}}}"}}""");
             }
 

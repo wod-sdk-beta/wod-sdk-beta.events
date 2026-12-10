@@ -2,11 +2,11 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Events.Tests.Integration.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Testing.Principals;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Testing.Principals;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
 namespace Events.Tests.Integration.Tracking;
 
@@ -326,7 +326,7 @@ public sealed class TrackingBrokerTests(ModuleFixture fixture) : IClassFixture<M
             .Items.Select(item => item.Id).Should().Equal(almaty.Id);
     }
 
-    private static IReadOnlyList<Guid> Ids(WoW.Two.Sdk.Beta.Be.Foundation.Results.Result<TrackingPage> result) =>
+    private static IReadOnlyList<Guid> Ids(WoD.Sdk.Beta.Be.Foundation.Results.Result<TrackingPage> result) =>
         result.Value().Items.Select(item => item.Event.Id).ToList();
 
     private static IEventTrackingBroker Broker(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<IEventTrackingBroker>();

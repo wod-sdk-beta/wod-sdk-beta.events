@@ -28,7 +28,7 @@ snupkgs=("$artifacts"/*.snupkg)
 
 for project in "${projects[@]}"; do
   assembly=$(basename "$project" .csproj)
-  id=${assembly/WoW.Two.Sdk./WoW2.Sdk.}
+  id=$assembly
   nupkg="$artifacts/$id.$version.nupkg"
   [ -f "$nupkg" ] || fail "missing $id.$version.nupkg"
   [ -f "$artifacts/$id.$version.snupkg" ] || fail "missing $id.$version.snupkg"
@@ -42,10 +42,10 @@ for project in "${projects[@]}"; do
   grep -Fxq 'README.md' <<< "$files" || fail "$id: README.md not packed"
   grep -Fxq "lib/net11.0/$assembly.dll" <<< "$files" || fail "$id: lib/net11.0/$assembly.dll not packed"
 
-  sdk=$(grep -oE 'dependency id="WoW2\.Sdk\.Beta\.Be(\.Abstractions|\.Testing[A-Za-z.]*)?" version="[^"]+"' <<< "$nuspec" || true)
+  sdk=$(grep -oE 'dependency id="WoD\.Sdk\.Beta\.Be(\.Abstractions|\.Testing[A-Za-z.]*)?" version="[^"]+"' <<< "$nuspec" || true)
   [ -n "$sdk" ] || fail "$id: no be sdk dependency"
   if grep -v "version=\"$core\"" <<< "$sdk" | grep -q .; then fail "$id: be sdk floor is not the pin $core"; fi
-  # This repo's own family only (WoW2.Sdk.Beta.Be.Events.*); another domain's contract, such as Identity's, keeps its
+  # This repo's own family only (WoD.Sdk.Beta.Be.Events.*); another domain's contract, such as Identity's, keeps its
   # own version.
   prefix=${id%.*}
   family=$(grep -oE "dependency id=\"${prefix//./\\.}\\.[A-Za-z.]+\" version=\"[^\"]+\"" <<< "$nuspec" || true)
@@ -53,7 +53,7 @@ for project in "${projects[@]}"; do
     fail "$id: a family dependency is not at $version"
   fi
   if [[ "$id" == *.Abstractions ]]; then
-    others=$(grep -oE 'dependency id="[^"]+"' <<< "$nuspec" | grep -v 'id="WoW2.Sdk.Beta.Be.Abstractions"' || true)
+    others=$(grep -oE 'dependency id="[^"]+"' <<< "$nuspec" | grep -v 'id="WoD.Sdk.Beta.Be.Abstractions"' || true)
     [ -z "$others" ] || fail "$id: the contract depends on more than the kernel: $others"
     if grep -q 'frameworkReference' <<< "$nuspec"; then fail "$id: the contract carries a framework reference"; fi
   fi

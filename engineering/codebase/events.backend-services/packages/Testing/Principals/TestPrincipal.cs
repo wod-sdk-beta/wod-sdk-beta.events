@@ -1,7 +1,7 @@
-using WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance;
-using WoW.Two.Sdk.Beta.Be.Identity.CurrentPrincipal;
+using WoD.Sdk.Beta.Be.Events.Testing.Conformance;
+using WoD.Sdk.Beta.Be.Identity.CurrentPrincipal;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Testing.Principals;
+namespace WoD.Sdk.Beta.Be.Events.Testing.Principals;
 
 /// <summary>A settable <see cref="ICurrentPrincipal"/> for tests: register it as a singleton, then switch who calls.</summary>
 public sealed class TestPrincipal : ICurrentPrincipal

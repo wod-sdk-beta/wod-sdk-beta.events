@@ -1,8 +1,8 @@
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Client.Digests;
 
 /// <summary>Integrates the running Events service's digests of the caller's active organization.</summary>
 /// <param name="transport">The service's wire.</param>

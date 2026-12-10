@@ -1,7 +1,7 @@
 using System.Buffers.Text;
 using System.Text;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+using WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 namespace Events.Tests.Unit.Shared;
 

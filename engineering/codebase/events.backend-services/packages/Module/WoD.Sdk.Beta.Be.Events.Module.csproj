@@ -11,13 +11,13 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="WoW2.Sdk.Beta.Be" />
+    <PackageReference Include="WoD.Sdk.Beta.Be" />
     <!-- Identity's contract only: the Telegram digest channel calls its app notices; the host binds the implementation. -->
-    <PackageReference Include="WoW2.Sdk.Beta.Be.Identity.Abstractions" />
+    <PackageReference Include="WoD.Sdk.Beta.Be.Identity.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Abstractions\WoW.Two.Sdk.Beta.Be.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\Abstractions\WoD.Sdk.Beta.Be.Events.Abstractions.csproj" />
   </ItemGroup>
 
   <!-- SQL migrations ship embedded (logical name "Migrations/NNN-name/Apply.sql"), resolved by the SDK migrator. -->

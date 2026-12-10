@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
+namespace WoD.Sdk.Beta.Be.Events.CatalogEvents;
 
 /// <summary>Represents an honest date: its value carries exactly its precision, and an unknown day is never invented.</summary>
 public sealed record EventWhen

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Client;
+namespace WoD.Sdk.Beta.Be.Events.Client;
 
 /// <summary>Sets whom an Events call acts as, for work a person started that later runs as the service.</summary>
 /// <remarks>With <see cref="EventsClientOptions.Identity"/> set, a call acts for the person when one is on it and as the

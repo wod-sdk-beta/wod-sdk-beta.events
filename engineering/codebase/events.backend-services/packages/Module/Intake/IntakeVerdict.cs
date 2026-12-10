@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Represents the verdict on one delivered record: relevant, not, or undecided.</summary>
 /// <param name="Relevant">Whether the record is relevant; none when nothing decided.</param>

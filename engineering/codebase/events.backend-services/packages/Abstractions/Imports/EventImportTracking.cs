@@ -1,7 +1,7 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events.Tracking;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Represents the importing organization's tracking of one imported event.</summary>
 public sealed record EventImportTracking

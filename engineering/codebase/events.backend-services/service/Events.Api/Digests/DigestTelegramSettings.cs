@@ -1,5 +1,5 @@
-using WoW.Two.Sdk.Beta.Be.Identity.Members;
-using WoW.Two.Sdk.Beta.Be.Identity.Notices;
+using WoD.Sdk.Beta.Be.Identity.Members;
+using WoD.Sdk.Beta.Be.Identity.Notices;
 
 namespace Events.Api.Digests;
 

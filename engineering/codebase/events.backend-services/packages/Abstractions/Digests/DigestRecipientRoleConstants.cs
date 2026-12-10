@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Names the role words a digest's <see cref="DigestRecipient.Role"/> takes beyond the organization's own roles.</summary>
 public static class DigestRecipientRoleConstants

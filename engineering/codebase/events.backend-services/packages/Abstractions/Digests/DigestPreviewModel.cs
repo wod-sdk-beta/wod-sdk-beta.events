@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents a digest rendered now without sending: the events, the message per language and the recipients a
 /// send now would reach, with the same texts it would send.</summary>

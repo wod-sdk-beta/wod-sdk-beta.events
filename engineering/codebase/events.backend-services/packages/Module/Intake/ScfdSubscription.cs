@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Represents what intake checks of an SCFD subscription before it pulls: the filter that decides what SCFD
 /// delivers, the schema it renders and its state (<c>GET api/subscriptions/{id}</c>).</summary>

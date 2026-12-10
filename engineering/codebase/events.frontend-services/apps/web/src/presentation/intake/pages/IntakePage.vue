@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IntakeStatusPanel } from '@wow-two-beta/fe-events/admin';
+import { IntakeStatusPanel } from '@wod-beta/fe-events/admin';
 import { useConsole } from '../../../application/console/UseConsole';
 
 /** Renders the SCFD intake status for operators (`events:admin`). */

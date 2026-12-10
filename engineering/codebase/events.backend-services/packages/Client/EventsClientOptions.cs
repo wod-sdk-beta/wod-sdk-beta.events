@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Client;
+namespace WoD.Sdk.Beta.Be.Events.Client;
 
 /// <summary>Holds the settings of the Events HTTP client.</summary>
 public sealed class EventsClientOptions

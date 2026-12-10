@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents a digest rendered in one language: the message every recipient reading it receives.</summary>
 public sealed record DigestTextModel

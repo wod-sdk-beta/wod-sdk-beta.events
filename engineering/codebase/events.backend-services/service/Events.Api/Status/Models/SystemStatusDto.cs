@@ -1,4 +1,4 @@
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Api.Status.Models;
 

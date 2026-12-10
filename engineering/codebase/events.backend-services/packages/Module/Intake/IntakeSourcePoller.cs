@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Polls one source: page after page while more wait, up to its page limit, each page in its own scope and
 /// transaction. A failed page is recorded on the source's cursor row in its own write and never thrown.</summary>
@@ -140,7 +140,7 @@ internal sealed partial class IntakeSourcePoller(IServiceScopeFactory scopes, Ti
     /// type; never a token, a body or a host.</summary>
     internal static string FailureKind(Exception exception) => exception switch
     {
-        WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2.OAuth2TokenRequestException token => $"token-refused:{token.Error ?? "unknown"}",
+        WoD.Sdk.Beta.Be.Http.Auth.OAuth2.OAuth2TokenRequestException token => $"token-refused:{token.Error ?? "unknown"}",
         HttpRequestException { StatusCode: { } status } => $"scfd-status-{(int)status}",
         HttpRequestException => "scfd-unreachable",
         TaskCanceledException => "timeout",

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Reads an SCFD subscription's pull cursor: <c>GET {BaseUrl}/api/subscriptions/{id}/events?cursor=&amp;limit=</c>,
 /// over the source's named HTTP client (which carries its client-credentials token when one is configured).</summary>

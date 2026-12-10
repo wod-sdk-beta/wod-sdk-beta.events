@@ -1,14 +1,14 @@
 using System.Text.Json;
 using Events.Api.Configurations;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Module;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
-using WoW.Two.Sdk.Beta.Be.Identity.CurrentPrincipal;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Events.Module;
+using WoD.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Identity.CurrentPrincipal;
 
 namespace Events.Api.Provisioning;
 
-/// <summary>Imports a <c>wow2.events-import.v1</c> bundle as the deploy's operator for the owner organization:
+/// <summary>Imports a <c>wod.events-import.v1</c> bundle as the deploy's operator for the owner organization:
 /// <c>import &lt;catalog&gt; --owner-org &lt;id&gt; [--owner-issuer &lt;issuer&gt;] [--dry-run] [--file &lt;path&gt;]</c>, the bundle
 /// read from the file or, without one, from standard input.</summary>
 /// <remarks>

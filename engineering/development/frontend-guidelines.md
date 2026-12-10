@@ -1,17 +1,17 @@
-# wow-two-sdk-beta.events — Frontend Development Guidelines
+# wod-sdk-beta.events — Frontend Development Guidelines
 
-Defer to `wow-two-ws/conventions/development/frontend/`.
+Defer to `wod-ws/conventions/development/frontend/`.
 
 ## Workspace
 
 - Frontend root: `engineering/codebase/events.frontend-services/`; Node `24.11.0` from `.nvmrc`, `pnpm@10.33.2`.
-- `packages/fe-events` is `@wow-two-beta/fe-events`, published to npm: `./contracts` (the TypeScript mirror of the be
+- `packages/fe-events` is `@wod-beta/fe-events`, published to npm: `./contracts` (the TypeScript mirror of the be
   contract and route builders), `./kit` (`createEventsClient`, date helpers honest about precision, `EventsFeed`,
   `EventMediaCard`, `EventsDeadlines`, `EventDetail`, `EventProposalForm`, `TrackingForm`) and `./admin`
   (`ReviewQueue`, `ObservationsList`, `ObservationEvidence`, `IntakeStatusPanel`, `CatalogEventsTable`, `ImportPanel`, and the digests'
   `DigestsPanel`, `DigestEditor`, `DigestRunHistory`). A sourced event's images reach the
   kit through `facts.images` (the source URL as the credit link, `fileRef` when SCFD holds a copy); its text shows only in `./admin`,
-  labelled source evidence (events-integration #50). It peers `@wow-two-beta/fe` at `>=0.0.n <0.1.0`, `n` the pinned
+  labelled source evidence (events-integration #50). It peers `@wod-beta/fe` at `>=0.0.n <0.1.0`, `n` the pinned
   version; `check:package` enforces it and fails when one of the three exports is missing.
 - `apps/web` is `@events/web`, private: the review console (`/`, `/observations`, `/events`, `/intake`, `/imports`,
   `/digests`), signed in

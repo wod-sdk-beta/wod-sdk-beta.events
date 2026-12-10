@@ -1,6 +1,6 @@
 # deployment/
 
-How wow-two-sdk-beta.events's service ships. Descriptor format: wow-two-ws/conventions/deployment/descriptor/deploy-descriptor.md.
+How wod-sdk-beta.events's service ships. Descriptor format: wod-ws/conventions/deployment/descriptor/deploy-descriptor.md.
 The packages ship separately, from `publish-packages.yml` (`engineering/scripts/scripts.md`).
 
 | File | Role |
@@ -12,7 +12,7 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
 ## Contract with Wheelhouse
 
 - Image: `ghcr.io/<owner>/<repo>/events`, published by `.github/workflows/publish-docker-image.yml` through the shared
-  `delivery.yml` of `wow-two-platform.pipelines` (pinned `v0.16.0`); CI never deploys. `v0.10.0` and later carry the
+  `delivery.yml` of `wod-platform.pipelines` (pinned `v0.16.0`); CI never deploys. `v0.10.0` and later carry the
   typed setting keys (`settings.keys`) into the bundle, `v0.12.0` the `migrate:` step and the sets each item's
   image hosts; the runner needs Wheelhouse v0.5 or later. `v0.14.0` adds the linked keys (`from`) source 1 of the intake uses.
 - Version: `X.Y` from the newest `planning/version-track/v{X.Y}/`; the image tag and `GET /api/system/status` report the
@@ -59,7 +59,7 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
   offset that is the zone's own on that date; a start with no time keeps none. `OwnerOrg` (required) pins the organization that must own the source's catalog: a catalog anyone else owns, or a
   source pinning none, pulls nothing. Intake status and `intake/poll` cover only sources whose catalogs the caller's
   organization owns. Before each pull a source reads its subscription (`GET api/subscriptions/{id}`) and pulls nothing
-  unless it carries the source's `Filter` (when one is set), schema `wow2.event.v1` and state `active`; the mismatch is
+  unless it carries the source's `Filter` (when one is set), schema `wod.event.v1` and state `active`; the mismatch is
   recorded on the source's cursor row and logged (4107). Under `auto` review a post's lifecycle follows SCFD's records:
   a listing gone before its event, or a post SCFD merged into another, sends an event no person decided and no
   organization tracks back to review, held by `source:{instance}` with the reason; it returns to its classifier when
@@ -72,7 +72,7 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
   one per backlog pass (held events checked, re-mapped, published); a failed page logs a
   Warning naming its kind (`token-refused:<oauth error>`, `scfd-status-<code>`, `scfd-unreachable`, `timeout`). The image answers `dotnet Events.Api.dll intake check [--source <name>]
   [--foreign-subscription <id>]` from configuration only (no database): per enabled source, its own token pulls its
-  subscription (`check=pull`, 200, with `records` and `event-records` of `wow2.event.v1`), reads it and finds the
+  subscription (`check=pull`, 200, with `records` and `event-records` of `wod.event.v1`), reads it and finds the
   source's filter, schema and state (`check=subscription`, 200; `reason=filter-mismatch`, `schema-mismatch` or
   `state-<state>` otherwise), is refused the tenants list
   (`check=tenants`, 403) and, with `--foreign-subscription`, finds no other tenant's subscription (`check=foreign`, 404,
@@ -106,7 +106,7 @@ The packages ship separately, from `publish-packages.yml` (`engineering/scripts/
     --default candidate --stages candidate:open,shortlisted:open,applying:active,applied:active,confirmed:active,
     attended:won,skipped:lost,rejected:lost`. Intake pulls nothing until the catalog exists.
   - `dotnet Events.Api.dll import <catalog> --owner-org <org id> [--owner-issuer <issuer>] [--dry-run] [--file <path>]`
-    onboards a tenant's own `wow2.events-import.v1` bundle, read from the file or from standard input, with the import
+    onboards a tenant's own `wod.events-import.v1` bundle, read from the file or from standard input, with the import
     API's rules (whole bundle validated first, the id map stable on every rerun): one `import-report {json}` line (counts
     and the old → new id map), then `import-result ok=… dry-run=… rows=… created=… updated=… unchanged=… failed=…`.
   - `dotnet Events.Api.dll event show <catalog> --owner-org <org id> [--owner-issuer <issuer>] (--id <event id> | --key

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Names Uzbekistan's regional centres by one Latin spelling, the one Ocharo's curated events use, so a sourced
 /// event and a curated one group under one city: Afisha writes <c>Ташкент</c>, the catalog's own events say

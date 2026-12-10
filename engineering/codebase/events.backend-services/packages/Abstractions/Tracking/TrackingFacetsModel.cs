@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents the counts behind a tracking list's filter chips, for one query.</summary>
 /// <remarks>Each facet is counted without its own selection — <see cref="TrackingFacetsModel.Cities"/> ignores the query's

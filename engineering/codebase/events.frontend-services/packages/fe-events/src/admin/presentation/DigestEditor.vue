@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useConfirmation } from '@wow-two-beta/fe/foundation/hooks';
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import { useConfirmation } from '@wod-beta/fe/foundation/hooks';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wow-two-beta/fe/presentation/forms';
+} from '@wod-beta/fe/presentation/forms';
 import {
   AlertModal,
   AlertModalAction,
@@ -18,7 +18,7 @@ import {
   ModalFooter,
   ModalHeader,
   ModalTitle,
-} from '@wow-two-beta/fe/presentation/overlays';
+} from '@wod-beta/fe/presentation/overlays';
 import { computed, onMounted, shallowRef, watch } from 'vue';
 import {
   DigestChannelConstants,
@@ -638,7 +638,7 @@ watch([() => props.client, () => props.workflow], loadWorkflow);
       </p>
       <div v-for="text in shownPreview.texts" v-else :key="text.language" class="space-y-1">
         <p class="text-xs text-muted-foreground">
-          <Badge :variant="BadgeVariant.Neutral">{{ languageName[text.language] ?? text.language }}</Badge>
+          <InertPill :variant="InertPillVariant.Neutral">{{ languageName[text.language] ?? text.language }}</InertPill>
           · {{ text.recipients }}
         </p>
         <TelegramText :text="text.text" />

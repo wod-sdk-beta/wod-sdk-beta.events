@@ -1,28 +1,28 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2TokenExchange;
-using WoW.Two.Sdk.Beta.Be.Events.Calendar;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Calendar;
-using WoW.Two.Sdk.Beta.Be.Events.Client.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Review;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Workflows;
-using WoW.Two.Sdk.Beta.Be.Events.Imports;
-using WoW.Two.Sdk.Beta.Be.Events.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Events.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
-using WoW.Two.Sdk.Beta.Be.Events.Client.Digests;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2TokenExchange;
+using WoD.Sdk.Beta.Be.Events.Calendar;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Client.Calendar;
+using WoD.Sdk.Beta.Be.Events.Client.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Client.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Client.Imports;
+using WoD.Sdk.Beta.Be.Events.Client.Intake;
+using WoD.Sdk.Beta.Be.Events.Client.Review;
+using WoD.Sdk.Beta.Be.Events.Client.Tracking;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Events.Client.Workflows;
+using WoD.Sdk.Beta.Be.Events.Imports;
+using WoD.Sdk.Beta.Be.Events.Intake;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Events.Tracking;
+using WoD.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Events.Client.Digests;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client;
+namespace WoD.Sdk.Beta.Be.Events.Client;
 
 /// <summary>Registers the Events HTTP client (Forms 2 and 3).</summary>
 public static class EventsClientServiceCollectionExtensions

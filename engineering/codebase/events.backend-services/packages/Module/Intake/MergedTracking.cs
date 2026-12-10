@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Workflows;
-using WoW.Two.Sdk.Beta.Be.Events.Workflows;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Tracking;
+using WoD.Sdk.Beta.Be.Events.Module.Workflows;
+using WoD.Sdk.Beta.Be.Events.Workflows;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Carries every organization's tracking of a duplicate's event to the event of the post SCFD merged it into, so
 /// Ocharo stops listing one event twice (events-integration E18).</summary>

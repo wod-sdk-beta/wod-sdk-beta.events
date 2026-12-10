@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module;
+namespace WoD.Sdk.Beta.Be.Events.Module;
 
 /// <summary>Holds the settings of the in-process Events module.</summary>
 public sealed class EventsModuleOptions

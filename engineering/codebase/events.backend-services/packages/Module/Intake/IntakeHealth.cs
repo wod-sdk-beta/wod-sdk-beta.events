@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Represents the intake's health for the host's status: whether every active source's last poll worked.</summary>
 /// <param name="Status"><c>ok</c>, <c>failing</c> when any source's last poll failed, or <c>off</c> with no active source.</param>

@@ -1,9 +1,9 @@
 using System.Text.Json;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Integration.Intake;
 
-/// <summary>Builds SCFD deliveries as the wire carries them: post records with a <c>wow2.event.v1</c> projection, and
+/// <summary>Builds SCFD deliveries as the wire carries them: post records with a <c>wod.event.v1</c> projection, and
 /// lifecycle and run records.</summary>
 internal static class ScfdRecords
 {
@@ -17,7 +17,7 @@ internal static class ScfdRecords
     {
         var data = new Dictionary<string, object?>
         {
-            ["schema"] = "wow2.event.v1",
+            ["schema"] = "wod.event.v1",
             ["title"] = title,
             ["description"] = "Sourced description text.",
             ["starts"] = new { value = "2026-12-05", precisionLevel = "day" },
@@ -35,7 +35,7 @@ internal static class ScfdRecords
                 new { id = Guid.NewGuid(), postSourceId = Guid.NewGuid(), url = $"https://afisha.example/{postId:N}", captureId = Guid.NewGuid(), capturedAtUtc = "2026-11-09T10:00:00Z" },
             },
             ["contentLinks"] = new object[] { new { url = "https://mstar.uz/event", type = "site" } },
-            ["mapping"] = new { schema = "wow2.event.v1", norm = "norm@2", rules = "rules@4", parser = "schemaOrg" },
+            ["mapping"] = new { schema = "wod.event.v1", norm = "norm@2", rules = "rules@4", parser = "schemaOrg" },
             ["capture"] = new { captureId = Guid.NewGuid(), capturedAtUtc = "2026-11-09T11:00:00Z", url = $"https://afisha.example/{postId:N}" },
         };
         edit?.Invoke(data);

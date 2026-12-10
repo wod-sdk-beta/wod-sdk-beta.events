@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EventMediaCard, toEventsLocale } from '@wow-two-beta/fe-events/kit';
+import { EventMediaCard, toEventsLocale } from '@wod-beta/fe-events/kit';
 import { computed, onMounted, ref } from 'vue';
 import expoPoster from './posters/poster-expo.svg?no-inline';
 import runwayPoster from './posters/poster-runway.svg?no-inline';

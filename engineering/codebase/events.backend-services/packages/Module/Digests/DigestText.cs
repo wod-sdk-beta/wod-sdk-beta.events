@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Digests;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Digests;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Renders a digest's events in one language as Telegram's HTML subset: a bold head, then each event's title (its
 /// link when the digest has one), dates honest about their precision, city and nearest open deadline.</summary>

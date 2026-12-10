@@ -1,5 +1,5 @@
 using Events.Api.Configurations;
-using WoW.Two.Sdk.Beta.Be.Meta;
+using WoD.Sdk.Beta.Be.Meta;
 
 // Answer a verb, or build, configure and serve the host. The operator verbs run before any host boots, over the
 // configuration and the database only: `intake check`, `catalog ensure`, `workflow put`, `import` and `event show`;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { computed, onMounted, shallowRef, watch } from 'vue';
-import { ResultExtensions } from '@wow-two-beta/fe/foundation/results';
+import { ResultExtensions } from '@wod-beta/fe/foundation/results';
 import type { CatalogKindModel, EventImage, EventModel, EventSourceState, TrackingModel } from '../../contracts';
 import { createEventCalendar, downloadEventCalendar, type EventCalendarOptions } from '../calendar/EventCalendar';
 import type { EventsClient, EventsResult } from '../client/CreateEventsClient';
@@ -188,10 +188,10 @@ const calendarFile = computed(() =>
 );
 const stateVariant = (state: EventSourceState | null | undefined) =>
   state === 'gone'
-    ? BadgeVariant.Danger
+    ? InertPillVariant.Danger
     : state === 'suspect' || state === 'unmatched'
-      ? BadgeVariant.Warning
-      : BadgeVariant.Neutral;
+      ? InertPillVariant.Warning
+      : InertPillVariant.Neutral;
 
 function downloadCalendar() {
   calendarFailed.value = calendarFile.value ? !downloadEventCalendar(calendarFile.value) : true;
@@ -226,22 +226,22 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
     <article v-else-if="event && facts" class="space-y-5" aria-labelledby="event-detail-title">
       <header class="space-y-2">
         <div class="flex flex-wrap gap-2">
-          <Badge v-if="event.review !== 'published'" :variant="BadgeVariant.Warning">
+          <InertPill v-if="event.review !== 'published'" :variant="InertPillVariant.Warning">
             {{ EventsLabels.review(event.review, locale) }}
-          </Badge>
-          <Badge v-if="facts.kind" :variant="BadgeVariant.Outline">
+          </InertPill>
+          <InertPill v-if="facts.kind" :variant="InertPillVariant.Outline">
             {{ EventsLabels.kind(facts.kind, kinds, locale) }}
-          </Badge>
-          <Badge
+          </InertPill>
+          <InertPill
             v-if="facts.status && facts.status !== 'scheduled'"
-            :variant="facts.status === 'cancelled' ? BadgeVariant.Danger : BadgeVariant.Info"
+            :variant="facts.status === 'cancelled' ? InertPillVariant.Danger : InertPillVariant.Info"
           >
             {{ EventsLabels.status(facts.status, locale) }}
-          </Badge>
-          <Badge v-if="scope" :variant="BadgeVariant.Neutral" data-test="event-scope">{{ scope }}</Badge>
-          <Badge v-if="removed" :variant="BadgeVariant.Warning" data-test="event-removed">
+          </InertPill>
+          <InertPill v-if="scope" :variant="InertPillVariant.Neutral" data-test="event-scope">{{ scope }}</InertPill>
+          <InertPill v-if="removed" :variant="InertPillVariant.Warning" data-test="event-removed">
             {{ eventsText('listingRemoved', locale) }}
-          </Badge>
+          </InertPill>
         </div>
         <component :is="titleTag" id="event-detail-title" class="break-words text-2xl font-semibold">
           <span :class="{ 'line-through': facts.status === 'cancelled' }">{{ heading }}</span>
@@ -337,7 +337,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
         <div v-if="facts.tags?.length">
           <dt class="text-xs font-medium uppercase text-muted-foreground">{{ eventsText('tags', locale) }}</dt>
           <dd class="flex flex-wrap gap-1">
-            <Badge v-for="tag in facts.tags" :key="tag" :variant="BadgeVariant.Neutral">{{ tag }}</Badge>
+            <InertPill v-for="tag in facts.tags" :key="tag" :variant="InertPillVariant.Neutral">{{ tag }}</InertPill>
           </dd>
         </div>
       </dl>
@@ -423,9 +423,9 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
               {{ item.label }}
             </a>
             <span v-else class="font-medium">{{ item.label }}</span>
-            <Badge v-if="item.source.state" :variant="stateVariant(item.source.state)">
+            <InertPill v-if="item.source.state" :variant="stateVariant(item.source.state)">
               {{ EventsLabels.sourceState(item.source.state, locale) }}
-            </Badge>
+            </InertPill>
             <span class="text-xs text-muted-foreground">
               {{ eventsText('firstSeen', locale) }} {{ formatTimestamp(item.source.firstSeenAtUtc, locale) }} ·
               {{ eventsText('lastSeen', locale) }} {{ formatTimestamp(item.source.lastSeenAtUtc, locale) }}

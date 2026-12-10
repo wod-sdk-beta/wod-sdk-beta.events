@@ -10,12 +10,12 @@ public static class EventsAuthConstants
     public const string WorkflowWritePolicy = "events.workflow.write";
 
     /// <summary>Holds the path Identity's revocation signals arrive at, under each audience.</summary>
-    public const string SignalPath = "/" + WoW.Two.Sdk.Beta.Be.Events.EventsRouteConstants.Signals;
+    public const string SignalPath = "/" + WoD.Sdk.Beta.Be.Events.EventsRouteConstants.Signals;
 
     /// <summary>Holds the BFF's signal route under the console's session routes, the client's <c>SignalUrl</c> at Identity.</summary>
     public const string ConsoleSignalPath = "api/identity/signal";
 
     /// <summary>Holds the audience the token scheme is registered with; never accepted, since every trusted issuer the
     /// resolver returns names its own audiences.</summary>
-    internal const string UnsetAudience = "urn:wow2:events:audience-per-issuer";
+    internal const string UnsetAudience = "urn:wod:events:audience-per-issuer";
 }

@@ -3,12 +3,12 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Events.Tests.Integration.Catalogs;
 using Microsoft.Extensions.DependencyInjection;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Catalogs;
-using WoW.Two.Sdk.Beta.Be.Events.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Events.Review;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Catalogs;
+using WoD.Sdk.Beta.Be.Events.Intake;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.Review;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
 namespace Events.Tests.Integration.Intake;
 
@@ -127,7 +127,7 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
         var valid = ScfdRecords.Post(Guid.NewGuid(), 1, "Valid show");
         fixture.Feed.Append(source,
             ScfdRecords.Raw("post.new", null, Guid.NewGuid(), 1),
-            ScfdRecords.Post(Guid.NewGuid(), 1, "Other schema", edit: data => data["schema"] = "wow2.post.v1"),
+            ScfdRecords.Post(Guid.NewGuid(), 1, "Other schema", edit: data => data["schema"] = "wod.post.v1"),
             ScfdRecords.Post(Guid.NewGuid(), 1, "No title", edit: data => data.Remove("title")),
             ScfdRecords.Post(Guid.NewGuid(), 1, "Yearless", edit: data => data["starts"] = new { value = "--03-14", precisionLevel = "day" }),
             ScfdRecords.Post(Guid.NewGuid(), 1, "No source link", edit: data =>
@@ -148,7 +148,7 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
         var observations = await ObservationsAsync(slug);
         observations.Should().HaveCount(8);
         observations.Where(observation => observation.State == ObservationState.Quarantined).Select(observation => observation.QuarantineReason)
-            .Should().BeEquivalentTo(["no payload", "schema 'wow2.post.v1' is not wow2.event.v1", "no title",
+            .Should().BeEquivalentTo(["no payload", "schema 'wod.post.v1' is not wod.event.v1", "no title",
                 "unreadable dates: starts '--03-14' at precision 'day'", "no valid external source link",
                 "no valid external source link", "the payload is not an object"]);
         (await CandidatesAsync(slug)).Should().ContainSingle();
@@ -191,7 +191,7 @@ public sealed class IntakeTests(IntakeFixture fixture) : IClassFixture<IntakeFix
         observation.SourceInstance.Should().Be("scfd");
         observation.SubscriptionId.Should().Be(source.SubscriptionId);
         observation.PipelineId.Should().Be(source.PipelineId);
-        observation.MappingVersion.Should().Be("wow2.event.v1/norm@2/rules@4/schemaOrg");
+        observation.MappingVersion.Should().Be("wod.event.v1/norm@2/rules@4/schemaOrg");
         observation.Links.Should().HaveCount(2);
         observation.Links[0].Url.Should().Be($"https://afisha.example/{post:N}");
         observation.Payload!.Value.GetProperty("title").GetString().Should().Be("  Humo Fashion Night ");

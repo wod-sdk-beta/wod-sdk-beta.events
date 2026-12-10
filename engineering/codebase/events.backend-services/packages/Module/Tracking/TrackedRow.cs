@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Holds a published event with the caller organization's tracking of it, as the tracking list and its facets
 /// read them.</summary>

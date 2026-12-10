@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Foundation.Errors;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Foundation.Errors;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Validates and normalizes <see cref="EventFacts"/>: one rule set for curators, reviewers, imports and intake.</summary>
 internal static partial class EventFactsValidator

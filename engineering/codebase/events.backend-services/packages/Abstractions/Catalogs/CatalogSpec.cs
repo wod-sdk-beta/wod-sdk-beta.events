@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Catalogs;
+namespace WoD.Sdk.Beta.Be.Events.Catalogs;
 
 /// <summary>Describes a catalog to create or replace; the caller's organization becomes the owner of a new one.</summary>
 public sealed record CatalogSpec

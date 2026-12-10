@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Review;
+namespace WoD.Sdk.Beta.Be.Events.Review;
 
 /// <summary>Filters and pages a catalog's observations, newest first.</summary>
 public sealed record ObservationQuery

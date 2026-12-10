@@ -9,8 +9,8 @@ import type {
   TrackingSummaryModel,
   UpcomingDeadlineModel,
   WorkflowModel,
-} from '@wow-two-beta/fe-events/contracts';
-import { createEventsClient, type EventRegion, type EventsClient } from '@wow-two-beta/fe-events/kit';
+} from '@wod-beta/fe-events/contracts';
+import { createEventsClient, type EventRegion, type EventsClient } from '@wod-beta/fe-events/kit';
 import { sampleKinds, sampleToday } from './CardSamples';
 
 /** Holds the feed page's workflow: the four stages of Ocharo's triage, `candidate` the default. */

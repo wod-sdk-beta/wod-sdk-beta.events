@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Represents one page of a digest's runs, newest first.</summary>
 /// <param name="Items">The runs on this page.</param>

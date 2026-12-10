@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using WoW.Two.Sdk.Beta.Be.Events;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2;
-using WoW.Two.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
+using WoD.Sdk.Beta.Be.Events;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2;
+using WoD.Sdk.Beta.Be.Http.Auth.OAuth2ClientCredentials;
 
 namespace Events.Api.IntakeCheck;
 
@@ -198,7 +198,7 @@ internal sealed class IntakeCheckRunner(TextWriter output, Func<HttpMessageHandl
     }
 
     /// <summary>Counts the records of an SCFD page, <c>{ data: { data: [record], next, hasMore } }</c>, and those whose
-    /// <c>data.schema</c> is <c>wow2.event.v1</c>.</summary>
+    /// <c>data.schema</c> is <c>wod.event.v1</c>.</summary>
     private static CheckAnswer Count(HttpStatusCode status, JsonDocument document)
     {
         using (document)

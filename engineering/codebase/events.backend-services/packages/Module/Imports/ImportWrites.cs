@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Module.Imports;
 
 /// <summary>Collects the rows an import adds, so they are saved in an order the foreign keys accept: the context declares
 /// no relationships, so it cannot order them itself.</summary>

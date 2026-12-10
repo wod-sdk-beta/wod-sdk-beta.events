@@ -447,9 +447,9 @@ export const EventsMessages = {
     'Fayl yaroqli JSON emas.',
   ),
   importWrongFormat: entry(
-    'The file is not a wow2.events-import.v1 bundle.',
-    'Файл не является пакетом wow2.events-import.v1.',
-    'Fayl wow2.events-import.v1 to‘plami emas.',
+    'The file is not a wod.events-import.v1 bundle.',
+    'Файл не является пакетом wod.events-import.v1.',
+    'Fayl wod.events-import.v1 to‘plami emas.',
   ),
   importSource: entry('Source', 'Источник', 'Manba'),
   importRows: entry('Rows', 'Строк', 'Qatorlar'),

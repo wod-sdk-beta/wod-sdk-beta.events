@@ -2,11 +2,11 @@
 
 SCFD's golden pages of the pull wire Events reads, copied unchanged from SCFD, and the tests that replay them.
 
-- `wow2.event.v1/` is SCFD's `tests/Contract/wow2.event.v1/` byte for byte: one `GET api/subscriptions/{id}/events`
+- `wod.event.v1/` is SCFD's `tests/Contract/wod.event.v1/` byte for byte: one `GET api/subscriptions/{id}/events`
   answer per file, `subscription.json` (the subscription's own `GET`) and `manifest.json` (`sha256` and case names per
   file). SCFD's `EventContractPagesTests` fails on the first byte its host serves differently, so the files are the
   wire. Never edit one here.
-- `wow2.event.v1/selector/` is SCFD's `selector/` folder byte for byte: a selector subscription's `subscription.json`,
+- `wod.event.v1/selector/` is SCFD's `selector/` folder byte for byte: a selector subscription's `subscription.json`,
   `01-match.json` (`post.new`, kind from `data.context.defaultKind`), `02-change.json` (`post.unmatched` after a selector
   change) and its own `manifest.json`. `SelectorPages_ShouldMapKindFromThePayloadContext` (unit) and
   `SelectorReplay_ShouldPublishTheMatch_AndHoldTheUnmatchedAfterTheSelectorChange` (integration) read it.
@@ -30,8 +30,8 @@ After an SCFD release that changes the folder (SCFD's `tests/Contract/contract.m
 from `events.backend-services/`, with the tag in `TAG` and SCFD's checkout in `SCFD`:
 
 ```bash
-rm -rf tests/Events.Tests.Unit/Intake/Contract/wow2.event.v1
-git -C "$SCFD" archive "$TAG" engineering/codebase/scfd.backend-services/tests/Contract/wow2.event.v1 | tar -x --strip-components=5 -C tests/Events.Tests.Unit/Intake/Contract
+rm -rf tests/Events.Tests.Unit/Intake/Contract/wod.event.v1
+git -C "$SCFD" archive "$TAG" engineering/codebase/scfd.backend-services/tests/Contract/wod.event.v1 | tar -x --strip-components=5 -C tests/Events.Tests.Unit/Intake/Contract
 ```
 
 Then set `tag`, `commit` (`git -C "$SCFD" rev-parse "$TAG^{commit}"`) and `copiedOn` in `source.json`, point the page and

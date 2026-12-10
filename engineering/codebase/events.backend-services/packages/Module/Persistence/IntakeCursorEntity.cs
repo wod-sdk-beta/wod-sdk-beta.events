@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_intake_cursors</c>: one source's committed cursor and freshness.</summary>
 internal sealed class IntakeCursorEntity

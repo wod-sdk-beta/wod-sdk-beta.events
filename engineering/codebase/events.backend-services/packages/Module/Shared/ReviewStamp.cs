@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+using WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Shared;
+namespace WoD.Sdk.Beta.Be.Events.Module.Shared;
 
 /// <summary>Records who reviewed an event and why (events-integration #53).</summary>
 /// <remarks>A person's stamp takes the event away from its source's automatic review: a later revision then waits as a

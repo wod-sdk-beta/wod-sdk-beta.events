@@ -1,8 +1,8 @@
-# WoW2.Sdk.Beta.Be.Events.Testing
+# WoD.Sdk.Beta.Be.Events.Testing
 
 The Events test kit:
 
-- a conformance suite per broker, in `WoW.Two.Sdk.Beta.Be.Events.Testing.Conformance`:
+- a conformance suite per broker, in `WoD.Sdk.Beta.Be.Events.Testing.Conformance`:
   `EventCatalogsBrokerConformance`, `CatalogEventsBrokerConformance`, `EventReviewBrokerConformance`,
   `EventTrackingBrokerConformance`, `EventWorkflowsBrokerConformance`, `EventImportsBrokerConformance`,
   `EventCalendarBrokerConformance`, `EventIntakeBrokerConformance` (the status's shape, and who reads a catalog's freshness) and
@@ -14,7 +14,7 @@ The Events test kit:
 - `TestPrincipal`: a settable `ICurrentPrincipal` — `ActAsMember`, `ActAsService`, `ActAs(EventsActor)`, `ActAsAnonymous`
 
 ```bash
-dotnet add package WoW2.Sdk.Beta.Be.Events.Testing --prerelease
+dotnet add package WoD.Sdk.Beta.Be.Events.Testing --prerelease
 ```
 
 ```csharp

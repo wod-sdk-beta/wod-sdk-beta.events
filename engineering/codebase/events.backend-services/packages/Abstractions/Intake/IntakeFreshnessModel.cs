@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Intake;
 
 /// <summary>Represents how fresh a catalog's intake is, for the catalog's members: times and a count only, never a cursor,
 /// an error text, an address or a token.</summary>

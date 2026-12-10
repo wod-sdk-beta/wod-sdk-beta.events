@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Module.Digests;
 
 /// <summary>Holds the settings of the digests' scheduler and runs, bound from <see cref="SectionName"/>.</summary>
 public sealed class EventDigestsOptions

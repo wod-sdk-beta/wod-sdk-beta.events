@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
+import { Button } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
 import { computed, shallowRef } from 'vue';
 import type { EventModel, EventSourceModel, EventSourceState } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
@@ -55,10 +55,10 @@ const canSplit = computed(
 );
 const stateVariant = (state: EventSourceState) =>
   state === 'gone'
-    ? BadgeVariant.Danger
+    ? InertPillVariant.Danger
     : state === 'suspect' || state === 'unmatched'
-      ? BadgeVariant.Warning
-      : BadgeVariant.Neutral;
+      ? InertPillVariant.Warning
+      : InertPillVariant.Neutral;
 
 async function split(source: EventSourceModel) {
   if (confirming.value !== key(source)) {
@@ -100,12 +100,12 @@ async function split(source: EventSourceModel) {
             {{ row.label }}
           </a>
           <span v-else class="font-medium">{{ row.label }}</span>
-          <Badge v-if="row.source.state" :variant="stateVariant(row.source.state)">
+          <InertPill v-if="row.source.state" :variant="stateVariant(row.source.state)">
             {{ EventsLabels.sourceState(row.source.state, locale) }}
-          </Badge>
-          <Badge v-if="row.source.matchedBy" :variant="BadgeVariant.Info" data-test="source-matched">
+          </InertPill>
+          <InertPill v-if="row.source.matchedBy" :variant="InertPillVariant.Info" data-test="source-matched">
             {{ eventsText('matchedByRule', locale) }}
-          </Badge>
+          </InertPill>
           <span class="text-xs text-muted-foreground">
             {{ eventsText('firstSeen', locale) }} {{ formatTimestamp(row.source.firstSeenAtUtc, locale) }}
           </span>

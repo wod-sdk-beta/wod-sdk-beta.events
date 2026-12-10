@@ -1,5 +1,5 @@
-import type { CatalogModel } from '@wow-two-beta/fe-events/contracts';
-import { toEventsLocale, type EventsClient, type EventsFailure, type EventsLocale } from '@wow-two-beta/fe-events/kit';
+import type { CatalogModel } from '@wod-beta/fe-events/contracts';
+import { toEventsLocale, type EventsClient, type EventsFailure, type EventsLocale } from '@wod-beta/fe-events/kit';
 import {
   computed,
   inject,

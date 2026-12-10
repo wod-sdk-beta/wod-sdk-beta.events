@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Module.Tracking;
 
 /// <summary>Compares JSON texts by meaning, since jsonb hands back objects with their keys reordered.</summary>
 internal static class JsonComparison

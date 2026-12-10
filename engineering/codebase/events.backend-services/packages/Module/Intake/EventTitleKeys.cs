@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 /// <summary>Reduces an event's title to the words that identify it, so one fair written two ways by two sources compares
 /// equal (events-integration E17).</summary>

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents how many events one facet value matches.</summary>
 /// <param name="Value">The value as the list's filter takes it: an ISO-2 country, a lowercase city, a kind or stage key, a

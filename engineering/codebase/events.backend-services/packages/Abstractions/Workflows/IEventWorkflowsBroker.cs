@@ -1,6 +1,6 @@
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Workflows;
+namespace WoD.Sdk.Beta.Be.Events.Workflows;
 
 /// <summary>Integrates the caller organization's workflow, in process or over the service.</summary>
 /// <remarks>An organization that never wrote one reads the default: <c>interested</c>, <c>planning</c>, <c>going</c>,

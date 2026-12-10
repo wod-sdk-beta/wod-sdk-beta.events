@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_digest_deliveries</c>: one recipient of a run and what became of their message.</summary>
 internal sealed class DigestDeliveryEntity

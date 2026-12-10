@@ -1,7 +1,7 @@
 {
-  "repository": "wow-two-sdk-beta/wow-two-sdk-beta.scfd",
+  "repository": "wod-sdk-beta/wod-sdk-beta.scfd",
   "tag": null,
-  "commit": "7fc26e0ac2842aa71b67e366d3f582edc55664ae",
-  "path": "engineering/codebase/scfd.backend-services/tests/Contract/wow2.event.v1",
-  "copiedOn": "2026-12-09"
+  "commit": "d5bf6e596ecc26b54c178f413f5bd5df59ea565a",
+  "path": "engineering/codebase/scfd.backend-services/tests/Contract/wod.event.v1",
+  "copiedOn": "2026-12-10"
 }

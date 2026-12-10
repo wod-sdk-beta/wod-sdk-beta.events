@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Catalogs;
+namespace WoD.Sdk.Beta.Be.Events.Catalogs;
 
 /// <summary>Represents one kind of a catalog's taxonomy, such as <c>runway</c> or <c>trade-fair</c>.</summary>
 public sealed record CatalogKindModel

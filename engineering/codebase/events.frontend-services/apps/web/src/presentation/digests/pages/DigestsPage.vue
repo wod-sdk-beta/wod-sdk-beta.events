@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { DigestsPanel } from '@wow-two-beta/fe-events/admin';
-import { DigestChannelConstants } from '@wow-two-beta/fe-events/contracts';
+import { DigestsPanel } from '@wod-beta/fe-events/admin';
+import { DigestChannelConstants } from '@wod-beta/fe-events/contracts';
 import { useConsole } from '../../../application/console/UseConsole';
 
 /** Renders the chosen catalog's digests for the signed-in organization: the list, the editor and the run history. */

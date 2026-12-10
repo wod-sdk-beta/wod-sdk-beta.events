@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Tracking;
+namespace WoD.Sdk.Beta.Be.Events.Tracking;
 
 /// <summary>Represents how many events have an open deadline inside a window ending on one day.</summary>
 /// <param name="Before">The last day an open deadline may fall on: the query's <see cref="TrackingQuery.DeadlineBefore"/>,

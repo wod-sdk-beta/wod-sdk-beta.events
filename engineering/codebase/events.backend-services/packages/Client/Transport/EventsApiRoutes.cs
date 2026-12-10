@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
+namespace WoD.Sdk.Beta.Be.Events.Client.Transport;
 
 /// <summary>Maps broker calls to the service's routes (contract § HTTP mirror), relative to the service root.</summary>
 internal static class EventsApiRoutes

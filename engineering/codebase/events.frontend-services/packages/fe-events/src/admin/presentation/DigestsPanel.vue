@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wow-two-beta/fe/presentation/actions';
-import { Badge, BadgeVariant } from '@wow-two-beta/fe/presentation/display';
-import { SkeletonState } from '@wow-two-beta/fe/presentation/feedback';
+import { Button, RefreshButton } from '@wod-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
 import { DigestChannelConstants, type DigestModel, type DigestSpec, type WorkflowModel } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
@@ -134,9 +134,9 @@ watch([() => props.catalog, () => props.client], () => {
             @click="choose(digest)"
           >
             <span>{{ digest.name }}</span>
-            <Badge v-if="!digest.enabled" :variant="BadgeVariant.Neutral">
+            <InertPill v-if="!digest.enabled" :variant="InertPillVariant.Neutral">
               {{ eventsText('digestOff', locale) }}
-            </Badge>
+            </InertPill>
             <!-- The open digest's next run is in the editor right below; the other rows keep theirs. -->
             <span
               v-if="digest.enabled && digest.nextRunAtUtc && digest.id !== selected"

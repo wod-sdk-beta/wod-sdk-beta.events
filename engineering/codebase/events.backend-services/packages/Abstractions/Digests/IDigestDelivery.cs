@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Digests;
+namespace WoD.Sdk.Beta.Be.Events.Digests;
 
 /// <summary>Defines a channel a digest goes out through: Telegram through Identity's app notices, the host's log, and
 /// email or webhooks behind the same seam. The host registers one per channel; a digest names its channel.</summary>

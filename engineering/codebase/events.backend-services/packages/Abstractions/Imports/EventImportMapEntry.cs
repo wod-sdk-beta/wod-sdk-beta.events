@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Imports;
+namespace WoD.Sdk.Beta.Be.Events.Imports;
 
 /// <summary>Represents one row's old id and the ids Events holds it under.</summary>
 public sealed record EventImportMapEntry

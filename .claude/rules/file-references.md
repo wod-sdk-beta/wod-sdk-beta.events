@@ -47,5 +47,5 @@
 ### `codebase/events.frontend-services/`
 | Project | What it is |
 |---|---|
-| `packages/fe-events` | `@wow-two-beta/fe-events`: `./contracts` mirror, `./kit` (client, dates, feed and tracking components), `./admin` (review queue, observations, intake status) |
+| `packages/fe-events` | `@wod-beta/fe-events`: `./contracts` mirror, `./kit` (client, dates, feed and tracking components), `./admin` (review queue, observations, intake status) |
 | `apps/web` | the review console (`/`, composing `./admin`), served by `Events.Api` |

@@ -1,4 +1,4 @@
-namespace WoW.Two.Sdk.Beta.Be.Events.Module.Persistence;
+namespace WoD.Sdk.Beta.Be.Events.Module.Persistence;
 
 /// <summary>Maps a row of <c>events_event_keep_apart</c>: a source identity a reviewer split off an event, which intake
 /// never attaches to that event again.</summary>

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using WoW.Two.Sdk.Beta.Be.Events.CatalogEvents;
-using WoW.Two.Sdk.Beta.Be.Events.Module.Intake;
+using WoD.Sdk.Beta.Be.Events.CatalogEvents;
+using WoD.Sdk.Beta.Be.Events.Module.Intake;
 
 namespace Events.Tests.Unit.Intake;
 
@@ -53,7 +53,7 @@ public sealed class IntakeFactsTests
     [Fact]
     public void TryFacts_ShouldGiveTheDefaultCountry_WhenTheRecordNamesNoCity()
     {
-        var facts = Facts(Source(cities: ["Tashkent"]), """{"schema":"wow2.event.v1","title":"Show","place":{"mentions":[{"type":"venue","text":"Humo Arena"}]}}""");
+        var facts = Facts(Source(cities: ["Tashkent"]), """{"schema":"wod.event.v1","title":"Show","place":{"mentions":[{"type":"venue","text":"Humo Arena"}]}}""");
 
         facts.Place!.Country.Should().Be("UZ");
     }
@@ -68,7 +68,7 @@ public sealed class IntakeFactsTests
     public void TryFacts_ShouldKeepTheCountryTheRecordNames()
     {
         var facts = Facts(Source(cities: ["Tashkent"]), """
-            {"schema":"wow2.event.v1","title":"Show",
+            {"schema":"wod.event.v1","title":"Show",
              "schemaOrg":{"location":{"address":{"addressLocality":"Ташкент","addressCountry":"KZ"}}}}
             """);
 
@@ -129,7 +129,7 @@ public sealed class IntakeFactsTests
         Facts(source, Locality("Ташкент", context)).Place!.Country.Should().Be("KZ");
         Facts(source, Locality("Париж", context)).Place!.Country.Should().BeNull("a city the source does not cover takes no default, whoever names it");
         Facts(source, """
-            {"schema":"wow2.event.v1","title":"Show","context":{"defaultCountry":"KZ"},
+            {"schema":"wod.event.v1","title":"Show","context":{"defaultCountry":"KZ"},
              "schemaOrg":{"location":{"address":{"addressLocality":"Ташкент","addressCountry":"UZ"}}}}
             """).Place!.Country.Should().Be("UZ", "a country the record names stands");
     }
@@ -164,19 +164,19 @@ public sealed class IntakeFactsTests
     }
 
     private static string Titled(string? context, string? kind = null) =>
-        "{\"schema\":\"wow2.event.v1\",\"title\":\"Show\"" + (kind is null ? string.Empty : $",\"kind\":\"{kind}\"") + Context(context) + "}";
+        "{\"schema\":\"wod.event.v1\",\"title\":\"Show\"" + (kind is null ? string.Empty : $",\"kind\":\"{kind}\"") + Context(context) + "}";
 
     private static string Starting(string? context, string starts) =>
-        "{\"schema\":\"wow2.event.v1\",\"title\":\"Show\",\"starts\":{\"value\":\"" + starts + "\",\"precisionLevel\":\"minute\"}" + Context(context) + "}";
+        "{\"schema\":\"wod.event.v1\",\"title\":\"Show\",\"starts\":{\"value\":\"" + starts + "\",\"precisionLevel\":\"minute\"}" + Context(context) + "}";
 
     private static string Context(string? context) => context is null ? string.Empty : ",\"context\":" + context;
 
     private static string Locality(string city, string context) =>
-        """{"schema":"wow2.event.v1","title":"Show","context":CONTEXT,"schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}"""
+        """{"schema":"wod.event.v1","title":"Show","context":CONTEXT,"schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}"""
             .Replace("CITY", city).Replace("CONTEXT", context);
 
     private static string Locality(string city) =>
-        """{"schema":"wow2.event.v1","title":"Show","schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}""".Replace("CITY", city);
+        """{"schema":"wod.event.v1","title":"Show","schemaOrg":{"location":{"address":{"addressLocality":"CITY"}}}}""".Replace("CITY", city);
 
     private static EventsIntakeSourceOptions Source(params string[] cities)
     {

@@ -1,8 +1,8 @@
-using WoW.Two.Sdk.Beta.Be.Events.Client.Transport;
-using WoW.Two.Sdk.Beta.Be.Events.Intake;
-using WoW.Two.Sdk.Beta.Be.Foundation.Results;
+using WoD.Sdk.Beta.Be.Events.Client.Transport;
+using WoD.Sdk.Beta.Be.Events.Intake;
+using WoD.Sdk.Beta.Be.Foundation.Results;
 
-namespace WoW.Two.Sdk.Beta.Be.Events.Client.Intake;
+namespace WoD.Sdk.Beta.Be.Events.Client.Intake;
 
 /// <summary>Integrates the running Events service's intake: the status and the poll are an operator's view
 /// (<c>events.admin</c>), a catalog's freshness a member's (<c>events.read</c>).</summary>

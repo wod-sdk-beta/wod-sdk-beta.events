@@ -1,4 +1,4 @@
-import type { EventsLocale } from '@wow-two-beta/fe-events/kit';
+import type { EventsLocale } from '@wod-beta/fe-events/kit';
 
 type Entry = Readonly<Record<EventsLocale, string>>;
 const entry = (en: string, ru: string, uz: string): Entry => ({ en, ru, uz });

@@ -1,4 +1,4 @@
-# WoW2.Sdk.Beta.Be.Events.Client
+# WoD.Sdk.Beta.Be.Events.Client
 
 Forms 2 and 3 of the Events capability: every Events broker (`IEventCatalogsBroker`, `ICatalogEventsBroker`,
 `IEventReviewBroker`, `IEventTrackingBroker`, `IEventWorkflowsBroker`, `IEventImportsBroker`, `IEventCalendarBroker`,
@@ -7,7 +7,7 @@ Forms 2 and 3 of the Events capability: every Events broker (`IEventCatalogsBrok
 pass on both.
 
 ```bash
-dotnet add package WoW2.Sdk.Beta.Be.Events.Client --prerelease
+dotnet add package WoD.Sdk.Beta.Be.Events.Client --prerelease
 ```
 
 ```csharp
