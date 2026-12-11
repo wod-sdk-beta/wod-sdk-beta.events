@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { CountryPicker } from '@wod-beta/fe/presentation/forms';
+import { CountryPicker } from '@wod-sdk-beta/fe/presentation/forms';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EventImage, EventModel, TrackingModel, WorkflowModel } from '../src/contracts';
 import {

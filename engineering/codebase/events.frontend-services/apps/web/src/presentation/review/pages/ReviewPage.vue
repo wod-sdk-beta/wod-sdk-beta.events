@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ReviewQueue } from '@wod-beta/fe-events/admin';
+import { ReviewQueue } from '@wod-sdk-beta/fe-events/admin';
 import { useConsole } from '../../../application/console/UseConsole';
 
 /** Renders the review queue of the chosen catalog: candidates and pending changes with their evidence. */

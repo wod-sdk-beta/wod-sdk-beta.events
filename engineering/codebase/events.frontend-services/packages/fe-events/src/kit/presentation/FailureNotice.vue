@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
 import { computed } from 'vue';
 import type { EventsFailure } from '../client/EventsFailure';
 import { eventsFailureMessage, type EventsFailureContext } from '../text/EventsLabels';

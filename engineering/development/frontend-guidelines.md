@@ -5,13 +5,13 @@ Defer to `wod-ws/conventions/development/frontend/`.
 ## Workspace
 
 - Frontend root: `engineering/codebase/events.frontend-services/`; Node `24.11.0` from `.nvmrc`, `pnpm@10.33.2`.
-- `packages/fe-events` is `@wod-beta/fe-events`, published to npm: `./contracts` (the TypeScript mirror of the be
+- `packages/fe-events` is `@wod-sdk-beta/fe-events`, published to GitHub Packages: `./contracts` (the TypeScript mirror of the be
   contract and route builders), `./kit` (`createEventsClient`, date helpers honest about precision, `EventsFeed`,
   `EventMediaCard`, `EventsDeadlines`, `EventDetail`, `EventProposalForm`, `TrackingForm`) and `./admin`
   (`ReviewQueue`, `ObservationsList`, `ObservationEvidence`, `IntakeStatusPanel`, `CatalogEventsTable`, `ImportPanel`, and the digests'
   `DigestsPanel`, `DigestEditor`, `DigestRunHistory`). A sourced event's images reach the
   kit through `facts.images` (the source URL as the credit link, `fileRef` when SCFD holds a copy); its text shows only in `./admin`,
-  labelled source evidence (events-integration #50). It peers `@wod-beta/fe` at `>=0.0.n <0.1.0`, `n` the pinned
+  labelled source evidence (events-integration #50). It peers `@wod-sdk-beta/fe` at `>=0.0.n <0.1.0`, `n` the pinned
   version; `check:package` enforces it and fails when one of the three exports is missing.
 - `apps/web` is `@events/web`, private: the review console (`/`, `/observations`, `/events`, `/intake`, `/imports`,
   `/digests`), signed in
@@ -46,4 +46,5 @@ pnpm lint && pnpm test && pnpm build && pnpm check:package
 
 `pnpm build` builds `fe-events`, then `apps/web/dist/`; `pnpm deploy` copies it into the service's `wwwroot/`, and a
 backend build runs it too (`BuildSpa`). `publish-packages.yml` publishes `fe-events` alone, at the version its
-`fe-v*` tags and npm give.
+`fe-v*` tags and GitHub Packages give. `.npmrc` routes the `@wod-sdk-beta` scope to GitHub Packages and reads the token from
+`WOD_PACKAGES_TOKEN` (CLAUDE.md): export it before `pnpm install`.

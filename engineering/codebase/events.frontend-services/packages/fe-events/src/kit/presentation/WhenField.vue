@@ -5,7 +5,7 @@ import {
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wod-beta/fe/presentation/forms';
+} from '@wod-sdk-beta/fe/presentation/forms';
 import { computed } from 'vue';
 import { DateCertaintyValues, DatePrecisionValues, type DatePrecision, type EventWhen } from '../../contracts';
 import { EventsLabels } from '../text/EventsLabels';

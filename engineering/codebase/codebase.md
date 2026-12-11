@@ -23,7 +23,7 @@ The code lives in `events.backend-services/` (.NET) and `events.frontend-service
 
 ## Frontend
 
-A pnpm workspace: `packages/fe-events` (`@wod-beta/fe-events`, published: `./contracts`, `./kit`, `./admin`) and
+A pnpm workspace: `packages/fe-events` (`@wod-sdk-beta/fe-events`, published to GitHub Packages: `./contracts`, `./kit`, `./admin`) and
 `apps/web` (hosted pages and the console that composes `./admin`, private). `scripts/deploy.mjs` copies
 `apps/web/dist/` to `events.backend-services/service/Events.Api/wwwroot/`.
 

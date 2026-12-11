@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { computed } from 'vue';
 import type { JsonValue, ObservationModel } from '../../contracts';
 import { formatEventSpan, formatTimestamp } from '../../kit/dates/EventDates';

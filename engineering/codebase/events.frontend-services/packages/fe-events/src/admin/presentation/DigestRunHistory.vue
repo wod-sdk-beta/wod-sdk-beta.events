@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wod-beta/fe/presentation/actions';
+import { Button, RefreshButton } from '@wod-sdk-beta/fe/presentation/actions';
 import {
   InertPill,
   InertPillVariant,
   CollapsibleGroup,
   CollapsibleGroupContent,
   CollapsibleGroupTrigger,
-} from '@wod-beta/fe/presentation/display';
-import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
+} from '@wod-sdk-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import { onMounted, shallowRef, watch } from 'vue';
 import type { DigestRunModel, DigestRunStatus } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';

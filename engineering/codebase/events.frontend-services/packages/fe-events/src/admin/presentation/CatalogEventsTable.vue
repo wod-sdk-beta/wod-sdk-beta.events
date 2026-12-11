@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
-import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wod-beta/fe/presentation/forms';
+} from '@wod-sdk-beta/fe/presentation/forms';
 import { onMounted, onScopeDispose, shallowRef, watch } from 'vue';
 import {
   EventReviewStateValues,

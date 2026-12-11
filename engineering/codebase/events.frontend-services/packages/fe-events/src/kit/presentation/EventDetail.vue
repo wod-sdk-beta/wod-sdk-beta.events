@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
-import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
+import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import { computed, onMounted, shallowRef, watch } from 'vue';
-import { ResultExtensions } from '@wod-beta/fe/foundation/results';
+import { ResultExtensions } from '@wod-sdk-beta/fe/foundation/results';
 import type { CatalogKindModel, EventImage, EventModel, EventSourceState, TrackingModel } from '../../contracts';
 import { createEventCalendar, downloadEventCalendar, type EventCalendarOptions } from '../calendar/EventCalendar';
 import type { EventsClient, EventsResult } from '../client/CreateEventsClient';

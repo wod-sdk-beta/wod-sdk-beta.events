@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import type { DigestRecipientStatus, DigestRunRecipientModel } from '../../contracts';
 import type { EventsLocale } from '../../kit/text/EventsLocale';
 import { eventsText } from '../../kit/text/EventsMessages';

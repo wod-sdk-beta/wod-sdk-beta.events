@@ -1,5 +1,5 @@
-import { downloadText } from '@wod-beta/fe/foundation/files';
-import { ResultExtensions, type Result } from '@wod-beta/fe/foundation/results';
+import { downloadText } from '@wod-sdk-beta/fe/foundation/files';
+import { ResultExtensions, type Result } from '@wod-sdk-beta/fe/foundation/results';
 import type { EventQuery } from '../../contracts';
 import type { EventsClient } from '../client/CreateEventsClient';
 import type { EventsFailure } from '../client/EventsFailure';

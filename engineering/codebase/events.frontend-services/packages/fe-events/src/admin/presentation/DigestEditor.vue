@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useConfirmation } from '@wod-beta/fe/foundation/hooks';
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { useConfirmation } from '@wod-sdk-beta/fe/foundation/hooks';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wod-beta/fe/presentation/forms';
+} from '@wod-sdk-beta/fe/presentation/forms';
 import {
   AlertModal,
   AlertModalAction,
@@ -18,7 +18,7 @@ import {
   ModalFooter,
   ModalHeader,
   ModalTitle,
-} from '@wod-beta/fe/presentation/overlays';
+} from '@wod-sdk-beta/fe/presentation/overlays';
 import { computed, onMounted, shallowRef, watch } from 'vue';
 import {
   DigestChannelConstants,

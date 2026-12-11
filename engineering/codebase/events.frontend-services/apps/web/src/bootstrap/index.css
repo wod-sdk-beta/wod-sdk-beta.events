@@ -1,4 +1,4 @@
 @import 'tailwindcss';
-@import '@wod-beta/fe/styles.css';
-@source '../../node_modules/@wod-beta/fe/dist';
-@source '../../node_modules/@wod-beta/fe-events/dist';
+@import '@wod-sdk-beta/fe/styles.css';
+@source '../../node_modules/@wod-sdk-beta/fe/dist';
+@source '../../node_modules/@wod-sdk-beta/fe-events/dist';

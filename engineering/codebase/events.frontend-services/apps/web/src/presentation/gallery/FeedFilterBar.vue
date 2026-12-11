@@ -4,7 +4,7 @@ import {
   type EventsChoiceFacet,
   type EventsFacet,
   type EventsFilters,
-} from '@wod-beta/fe-events/kit';
+} from '@wod-sdk-beta/fe-events/kit';
 import { computed } from 'vue';
 
 /**

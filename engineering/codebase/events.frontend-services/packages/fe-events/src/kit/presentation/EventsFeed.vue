@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ResultExtensions } from '@wod-beta/fe/foundation/results';
-import { useAdaptiveList } from '@wod-beta/fe/foundation/virtualization';
-import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
+import { ResultExtensions } from '@wod-sdk-beta/fe/foundation/results';
+import { useAdaptiveList } from '@wod-sdk-beta/fe/foundation/virtualization';
+import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import { computed, nextTick, onMounted, onScopeDispose, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue';
 import {
   type CatalogKindModel,

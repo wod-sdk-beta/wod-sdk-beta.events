@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
 import { computed, shallowRef } from 'vue';
 import type { EventImportBundle, EventImportMapEntry, EventImportReport } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';

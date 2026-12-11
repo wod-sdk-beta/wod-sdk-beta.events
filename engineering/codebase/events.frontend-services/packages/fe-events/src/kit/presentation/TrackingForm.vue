@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { SkeletonState } from '@wod-beta/fe/presentation/feedback';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import {
   SelectPicker,
   SelectPickerContent,
@@ -8,7 +8,7 @@ import {
   SelectPickerTrigger,
   SelectPickerValue,
   TextAreaInput,
-} from '@wod-beta/fe/presentation/forms';
+} from '@wod-sdk-beta/fe/presentation/forms';
 import { computed, onMounted, shallowRef, watch } from 'vue';
 import {
   EventsConstants,

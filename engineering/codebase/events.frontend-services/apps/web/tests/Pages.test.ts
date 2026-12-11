@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { RouterHistoryMode } from '@wod-beta/fe/router';
+import { RouterHistoryMode } from '@wod-sdk-beta/fe/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AppRoot from '../src/bootstrap/AppRoot.vue';
 import { createWebRouter } from '../src/bootstrap/router/Routes';

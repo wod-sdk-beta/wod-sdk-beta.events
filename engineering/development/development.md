@@ -24,10 +24,9 @@ Repository-specific development guidance:
     `--confirmed nuget-policy,wheelhouse,secrets`.
   - The procedure: wod-ws/.claude/skills/create-library/SKILL.md.
 - Hand steps left per library, each the developer's:
-  - NuGet trusted-publishing policy for `publish-packages.yml`, packages `WoD.Sdk.Beta.Be.Events.*` → unblocks
-    arming `PUBLISH_PACKAGES` and the be publish;
-  - npm first version of `@wod-beta/fe-events`, then `npm trust` for `publish-packages.yml` (2FA) → unblocks the
-    fe job;
+  - nuget.org trusted-publishing policy for `publish-packages.yml`, packages `WoD.Sdk.Beta.Be.Events.*` → unblocks the
+    mirror job only; both publishes use the workflow's `GITHUB_TOKEN` on GitHub Packages (the first fe-events version
+    there creates the package), and restores read the org secret `WOD_PACKAGES_TOKEN`;
   - Wheelhouse product registration: import, server, sites → dev rollouts of the image;
   - third-party secret values, entered in Wheelhouse → the dev verify check;
   - public DNS for each public site → the public site; prod promotion stays the owner's.

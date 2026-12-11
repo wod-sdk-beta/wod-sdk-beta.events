@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EventDetail, EventsFeed, eventTitle, formatEventWhen, useEventsFilters } from '@wod-beta/fe-events/kit';
+import { EventDetail, EventsFeed, eventTitle, formatEventWhen, useEventsFilters } from '@wod-sdk-beta/fe-events/kit';
 import { ref } from 'vue';
 import expoPoster from './posters/poster-expo.svg?no-inline';
 import runwayPoster from './posters/poster-runway.svg?no-inline';

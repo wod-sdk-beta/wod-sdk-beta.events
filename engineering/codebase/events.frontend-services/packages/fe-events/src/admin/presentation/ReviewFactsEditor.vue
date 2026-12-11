@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
 import { shallowRef } from 'vue';
 import type { CatalogKindModel, EventFacts } from '../../contracts';
 import { eventFactsDraft, validateEventFactsDraft, type EventFactsDraft } from '../../kit/facts/EventFactsDraft';

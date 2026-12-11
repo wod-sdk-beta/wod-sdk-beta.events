@@ -1,4 +1,4 @@
-import { createEventsClient, type EventsClient } from '@wod-beta/fe-events/kit';
+import { createEventsClient, type EventsClient } from '@wod-sdk-beta/fe-events/kit';
 
 /**
  * Creates the console's Events client: same-origin `/api/events/v1/...` with the BFF session cookie, echoing the

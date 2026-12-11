@@ -1,4 +1,4 @@
-import { downloadText } from '@wod-beta/fe/foundation/files';
+import { downloadText } from '@wod-sdk-beta/fe/foundation/files';
 import type { EventModel, EventWhen } from '../../contracts';
 import {
   eventWhenRange,

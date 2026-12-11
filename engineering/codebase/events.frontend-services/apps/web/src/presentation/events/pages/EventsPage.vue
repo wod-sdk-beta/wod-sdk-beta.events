@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { CatalogEventsTable, EventSourcesPanel } from '@wod-beta/fe-events/admin';
-import type { EventModel } from '@wod-beta/fe-events/contracts';
-import { EventDetail, eventsText } from '@wod-beta/fe-events/kit';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { CatalogEventsTable, EventSourcesPanel } from '@wod-sdk-beta/fe-events/admin';
+import type { EventModel } from '@wod-sdk-beta/fe-events/contracts';
+import { EventDetail, eventsText } from '@wod-sdk-beta/fe-events/kit';
 import { shallowRef, watch } from 'vue';
 import { useConsole } from '../../../application/console/UseConsole';
 

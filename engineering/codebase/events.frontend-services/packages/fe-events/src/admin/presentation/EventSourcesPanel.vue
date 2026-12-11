@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-beta/fe/presentation/display';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { computed, shallowRef } from 'vue';
 import type { EventModel, EventSourceModel, EventSourceState } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';

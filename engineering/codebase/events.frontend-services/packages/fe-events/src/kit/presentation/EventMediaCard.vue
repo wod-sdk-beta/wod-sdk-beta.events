@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant, CardLink, MediaCard } from '@wod-beta/fe/presentation/display';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-beta/fe/presentation/nav';
-import { Tooltip } from '@wod-beta/fe/presentation/overlays';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant, CardLink, MediaCard } from '@wod-sdk-beta/fe/presentation/display';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-sdk-beta/fe/presentation/nav';
+import { Tooltip } from '@wod-sdk-beta/fe/presentation/overlays';
 import { computed, shallowRef } from 'vue';
 import type { CatalogKindModel, EventImage, EventModel, TrackingModel, WorkflowStageModel } from '../../contracts';
 import {

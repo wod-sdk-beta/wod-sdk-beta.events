@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
-import { InertPill } from '@wod-beta/fe/presentation/display';
-import { AppFrame, type AppFrameAccount } from '@wod-beta/fe/presentation/layout';
-import { SidebarMenu, SidebarMenuItem } from '@wod-beta/fe/presentation/nav';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill } from '@wod-sdk-beta/fe/presentation/display';
+import { AppFrame, type AppFrameAccount } from '@wod-sdk-beta/fe/presentation/layout';
+import { SidebarMenu, SidebarMenuItem } from '@wod-sdk-beta/fe/presentation/nav';
 import {
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wod-beta/fe/presentation/forms';
-import { EventsLocaleValues, FailureNotice, type EventsLocale } from '@wod-beta/fe-events/kit';
+} from '@wod-sdk-beta/fe/presentation/forms';
+import { EventsLocaleValues, FailureNotice, type EventsLocale } from '@wod-sdk-beta/fe-events/kit';
 import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useConsole } from '../../../application/console/UseConsole';

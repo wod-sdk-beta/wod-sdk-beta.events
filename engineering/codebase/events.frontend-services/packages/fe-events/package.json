@@ -1,5 +1,5 @@
 {
-  "name": "@wod-beta/fe-events",
+  "name": "@wod-sdk-beta/fe-events",
   "version": "0.0.0",
   "description": "Events domain UI: the TypeScript mirror of the Events contract, the client, honest date helpers and product components, and the reviewer's screens.",
   "type": "module",
@@ -8,6 +8,9 @@
     "type": "git",
     "url": "git+https://github.com/wod-sdk-beta/wod-sdk-beta.events.git",
     "directory": "engineering/codebase/events.frontend-services/packages/fe-events"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   },
   "files": [
     "dist",
@@ -42,14 +45,14 @@
     "check:package": "node scripts/check-package.mjs"
   },
   "peerDependencies": {
-    "@wod-beta/fe": ">=0.0.88 <0.1.0",
+    "@wod-sdk-beta/fe": ">=0.0.89 <0.1.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vue/test-utils": "^2.4.6",
-    "@wod-beta/fe": "0.0.88",
+    "@wod-sdk-beta/fe": "0.0.89",
     "eslint": "^9.14.0",
     "eslint-plugin-vue": "^9.32.0",
     "globals": "^16.0.0",

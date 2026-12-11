@@ -4,7 +4,7 @@ import type {
   EventSourceModel,
   TrackingModel,
   WorkflowStageModel,
-} from '@wod-beta/fe-events/contracts';
+} from '@wod-sdk-beta/fe-events/contracts';
 
 /** Holds the day the sample cards read as "today", so each state looks the same every time the gallery opens. */
 export const sampleToday = '2026-11-10';

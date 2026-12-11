@@ -33,8 +33,11 @@ engineering/             ← the HOW
 - Management screens ship in `fe-events`'s `./admin` export; `apps/web`'s console composes them and builds none itself.
 - Package versions come from tags (`be-v*` NuGet, `fe-v*` npm) in `publish-packages.yml`; never commit a version,
   never create a GitHub Release for a package tag. The image version comes from the version track (`v*`).
-- Core is pinned (`BackendSdkVersion`, the exact `@wod-beta/fe`); a needed core change goes to core first, then the
+- Core is pinned (`BackendSdkVersion`, the exact `@wod-sdk-beta/fe`); a needed core change goes to core first, then the
   pin moves here. `core-latest.yml` tests the newest core nightly; a red run is a fix here, not a gate.
+- Restores read GitHub Packages (`NuGet.config`, `.npmrc`) with the fleet token `WOD_PACKAGES_TOKEN`: locally export it in
+  the shell first (`export WOD_PACKAGES_TOKEN="$(security find-generic-password -a "$USER" -s WOD_PACKAGES_TOKEN -w)"`);
+  CI passes the org secret and Docker a build secret; the token never enters a file or an image layer.
 - The store is PostgreSQL. Schema changes are `packages/Module/Migrations/NNN-name/{Apply,Rollback}.sql` pairs of the
   module's named set `events` (schema `events`); never edit an applied one. A deploy applies them with the image's
   `migrate` verb before the release serves; only a local run applies them at boot.

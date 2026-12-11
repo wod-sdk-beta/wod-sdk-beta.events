@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@wod-beta/fe/presentation/actions';
+import { Button } from '@wod-sdk-beta/fe/presentation/actions';
 import {
   DateRangePicker,
   SelectPicker,
@@ -7,8 +7,8 @@ import {
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
-} from '@wod-beta/fe/presentation/forms';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-beta/fe/presentation/nav';
+} from '@wod-sdk-beta/fe/presentation/forms';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-sdk-beta/fe/presentation/nav';
 import type { TrackingSort } from '../../contracts';
 import type { EventsLocale } from '../text/EventsLocale';
 import { eventsText, type EventsMessageKey } from '../text/EventsMessages';

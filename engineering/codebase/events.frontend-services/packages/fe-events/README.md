@@ -1,17 +1,24 @@
-# @wod-beta/fe-events
+# @wod-sdk-beta/fe-events
 
 The Events domain's UI: a shared catalog of dated happenings (fairs, fashion weeks, competitions) curated in review,
 with each organization's private tracking. Sourced records serve internal use only, and every item credits its source by the external link; a sourced
 event's images arrive in `facts.images` with the source URL, and `fileRef` when SCFD holds a copy.
 
 ```bash
-pnpm add @wod-beta/fe-events @wod-beta/fe vue
+pnpm add @wod-sdk-beta/fe-events @wod-sdk-beta/fe vue
+```
+
+The package lives on GitHub Packages, which reads need a `read:packages` token for. In the consumer's `.npmrc`:
+
+```ini
+@wod-sdk-beta:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${WOD_PACKAGES_TOKEN}
 ```
 
 ```ts
-import { EventsRoutes, type EventModel } from '@wod-beta/fe-events/contracts';
-import { createEventsClient, EventsFeed, EventDetail, formatEventWhen } from '@wod-beta/fe-events/kit';
-import { ReviewQueue, ObservationsList, IntakeStatusPanel } from '@wod-beta/fe-events/admin';
+import { EventsRoutes, type EventModel } from '@wod-sdk-beta/fe-events/contracts';
+import { createEventsClient, EventsFeed, EventDetail, formatEventWhen } from '@wod-sdk-beta/fe-events/kit';
+import { ReviewQueue, ObservationsList, IntakeStatusPanel } from '@wod-sdk-beta/fe-events/admin';
 
 // A product proxies the Events routes through its backend; the console calls them same-origin.
 const client = createEventsClient({ baseUrl: '/api/desk/events' });
@@ -22,7 +29,7 @@ Every component takes the `client` (or callbacks) as a prop and keeps no global 
 to the consumer's Tailwind sources:
 
 ```css
-@source '../../node_modules/@wod-beta/fe-events/dist';
+@source '../../node_modules/@wod-sdk-beta/fe-events/dist';
 ```
 
 | Export | Holds |

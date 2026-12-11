@@ -1,4 +1,4 @@
-import type { ApiFailure } from '@wod-beta/fe/foundation/http';
+import type { ApiFailure } from '@wod-sdk-beta/fe/foundation/http';
 
 /** Says why an Events call failed, read from the HTTP mirror's status table. */
 export const EventsFailureReason = {

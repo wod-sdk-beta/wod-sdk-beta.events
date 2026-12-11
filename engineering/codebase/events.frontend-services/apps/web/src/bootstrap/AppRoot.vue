@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouteAnnouncer } from '@wod-beta/fe/router';
+import { RouteAnnouncer } from '@wod-sdk-beta/fe/router';
 import { RouterView } from 'vue-router';
 import { provideConsole } from '../application/console/UseConsole';
 import ConsoleShell from '../presentation/console/components/ConsoleShell.vue';

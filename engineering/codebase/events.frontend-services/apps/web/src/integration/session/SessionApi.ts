@@ -1,6 +1,6 @@
-import { decodeBffSession, decodeBffSignOut } from '@wod-beta/fe/auth';
-import { createApiClient, type ApiFailure } from '@wod-beta/fe/foundation/http';
-import { ResultExtensions, type Result } from '@wod-beta/fe/foundation/results';
+import { decodeBffSession, decodeBffSignOut } from '@wod-sdk-beta/fe/auth';
+import { createApiClient, type ApiFailure } from '@wod-sdk-beta/fe/foundation/http';
+import { ResultExtensions, type Result } from '@wod-sdk-beta/fe/foundation/results';
 import { SessionRouteConstants, type ConsoleSession } from '../../domain/session/ConsoleSession';
 
 const client = createApiClient();
