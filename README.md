@@ -2,16 +2,16 @@
 
 Internal event catalog fed by SCFD and curated in review, with private tracking per organization — as a .NET package family, an npm package and a service image, under one contract. Sourced records serve internal use only, and every item credits its source by the external link.
 
-> **Pre-release.** Published to GitHub Packages (`WoD.Sdk.Beta.Be.Events.*`, mirrored to nuget.org; `@wod-sdk-beta/fe-events`) and as the image of each GitHub Release (`v*`); running on Wheelhouse `events-dev`. Plan: `engineering/planning/version-track/v0.1/`.
+> **Pre-release.** Published to GitHub Packages (`WoD.Sdk.Beta.Be.Events.*`, `@wod-sdk-beta/fe-events`) and as the image of each GitHub Release (`v*`); running on Wheelhouse `events-dev`. Plan: `engineering/planning/version-track/v0.1/`.
 
 ## Artifacts
 
 | Artifact | Registry | Line · tag | Install |
 |---|---|---|---|
-| `WoD.Sdk.Beta.Be.Events.Abstractions` — the contract | GitHub Packages (mirror: nuget.org) | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Abstractions --prerelease` |
-| `WoD.Sdk.Beta.Be.Events.Module` — Form 1, in process | GitHub Packages (mirror: nuget.org) | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Module --prerelease` |
-| `WoD.Sdk.Beta.Be.Events.Client` — Forms 2 and 3, over HTTP | GitHub Packages (mirror: nuget.org) | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Client --prerelease` |
-| `WoD.Sdk.Beta.Be.Events.Testing` — fake and conformance suite | GitHub Packages (mirror: nuget.org) | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Testing --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Abstractions` — the contract | GitHub Packages | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Abstractions --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Module` — Form 1, in process | GitHub Packages | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Module --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Client` — Forms 2 and 3, over HTTP | GitHub Packages | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Client --prerelease` |
+| `WoD.Sdk.Beta.Be.Events.Testing` — fake and conformance suite | GitHub Packages | `10.y.z-beta` · `be-v*` | `dotnet add package WoD.Sdk.Beta.Be.Events.Testing --prerelease` |
 | `@wod-sdk-beta/fe-events` — contract mirror, widget, forward, admin panels | GitHub Packages (npm) | `0.0.z` · `fe-v*` | `pnpm add @wod-sdk-beta/fe-events` |
 | `events` service image | GHCR | `X.Y.Z` · `v*` | `ghcr.io/wod-sdk-beta/wod-sdk-beta.events/events`, deployed by Wheelhouse |
 
