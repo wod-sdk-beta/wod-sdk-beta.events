@@ -8,7 +8,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- The core pin; it is also each package's nuspec floor on WoD.Sdk.Beta.Be and the kernel. -->
-    <BackendSdkVersion>11.0.15-beta</BackendSdkVersion>
+    <BackendSdkVersion>11.0.23-beta</BackendSdkVersion>
   </PropertyGroup>
 
   <!-- be sdk: one family, bumped together. The kernel (Result, AppError, IEvent) is the only package the contract takes. -->
@@ -22,10 +22,10 @@
   <!-- Identity, one way: the service and the tests take its consumer packages; the module takes its contract only (app
        notices for the Telegram digest channel, organization members for role recipients); the other packages read the kernel principal only. Bumped together. -->
   <ItemGroup>
-    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Abstractions" Version="11.0.10-beta" />
-    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Auth" Version="11.0.10-beta" />
-    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Client" Version="11.0.10-beta" />
-    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Testing" Version="11.0.10-beta" />
+    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Abstractions" Version="11.0.12-beta" />
+    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Auth" Version="11.0.12-beta" />
+    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Client" Version="11.0.12-beta" />
+    <PackageVersion Include="WoD.Sdk.Beta.Be.Identity.Testing" Version="11.0.12-beta" />
   </ItemGroup>
 
   <!-- Tests. -->
