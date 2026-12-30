@@ -1,56 +1,21 @@
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubIntersectionObserver } from '@wod-sdk-beta/fe/testing';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import FeedGallery from '../src/presentation/gallery/FeedGallery.vue';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
-  vi.unstubAllGlobals();
 });
 
-/** Replaces `IntersectionObserver` with one that reports the sentinel in view only when `fire()` says so. */
-function stubIntersectionObserver() {
-  const live = new Set<{ callback: IntersectionObserverCallback; targets: Element[] }>();
-  class FakeObserver {
-    private readonly record: { callback: IntersectionObserverCallback; targets: Element[] };
-    constructor(callback: IntersectionObserverCallback) {
-      this.record = { callback, targets: [] };
-      live.add(this.record);
-    }
-    observe(target: Element) {
-      this.record.targets.push(target);
-    }
-    unobserve() {}
-    disconnect() {
-      live.delete(this.record);
-    }
-    takeRecords() {
-      return [];
-    }
-  }
-  vi.stubGlobal('IntersectionObserver', FakeObserver);
-  return {
-    /** How many observers watch an element now: the list arms one after each page lands. */
-    watching: () => [...live].filter((record) => record.targets.length > 0).length,
-    fire() {
-      for (const record of [...live]) {
-        const entries = record.targets.map((target) => ({ isIntersecting: true, target }) as IntersectionObserverEntry);
-        if (entries.length) record.callback(entries, record as unknown as IntersectionObserver);
-      }
-    },
-  };
-}
-
-/**
- * Waits until the assertions hold. The fake service answers on a timer and each write or read is several hops long, so
- * a fixed pause races on a slow machine; the assertions stay exactly as strict, they are only retried until they pass.
- */
+/** Retries the assertions until they hold: the fake service answers on a timer and each write is several hops. */
 const until = (assertions: () => void) => vi.waitFor(assertions, { timeout: 5000, interval: 10 });
 
 describe('events feed page', () => {
   it('renders the feed in tracking mode over the fake service, scrolls to the next page and expands both pills', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const wrapper = mount(FeedGallery, { props: { latencyMs: 0 } });
     wrappers.push(wrapper);
 

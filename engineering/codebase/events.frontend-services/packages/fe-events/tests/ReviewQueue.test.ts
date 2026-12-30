@@ -1,10 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { problemResponse } from '@wod-sdk-beta/fe/testing';
 import { ReviewQueue } from '../src/admin';
 import type { ReviewItemModel } from '../src/contracts';
 import { envelope, eventModel, fakeService, observationModel, sourceModel } from './Fixtures';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
@@ -41,7 +42,7 @@ const published: ReviewItemModel = {
   ],
 };
 const queue =
-  (...items: ReviewItemModel[]) =>
+  (...items: Array<ReviewItemModel>) =>
   () =>
     envelope({ items, nextCursor: null });
 
@@ -60,7 +61,7 @@ describe('review queue', () => {
   it('shows candidates and pending changes with their evidence, sourced media only as text', async () => {
     const { wrapper, requests } = await render(queue(candidate, published));
 
-    expect(new URL(requests[0]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review');
+    expect(requests[0]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review');
     const items = wrapper.findAll('[data-test="review-item"]');
     expect(items).toHaveLength(2);
     expect(items[0]!.text()).toContain('Tashkent Fashion Week');
@@ -86,8 +87,8 @@ describe('review queue', () => {
     await flushPromises();
 
     expect(requests[1]!.method).toBe('POST');
-    expect(new URL(requests[1]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review/candidate-1/accept');
-    expect(await requests[1]!.json()).toEqual({ expectedRevision: 1 });
+    expect(requests[1]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review/candidate-1/accept');
+    expect(requests[1]!.body).toEqual({ expectedRevision: 1 });
     expect(wrapper.get('[role="status"]').text()).toBe('Accepted and published.');
     expect(wrapper.text()).toContain('Nothing to review.');
   });
@@ -105,7 +106,7 @@ describe('review queue', () => {
 
     button(wrapper, 'Confirm reject')?.click();
     await flushPromises();
-    expect(requests[1]!.url).toContain('/review/candidate-1/reject?expectedRevision=1');
+    expect(requests[1]!.url.href).toContain('/review/candidate-1/reject?expectedRevision=1');
   });
 
   it('applies and dismisses a pending change', async () => {
@@ -119,12 +120,12 @@ describe('review queue', () => {
 
     button(wrapper, 'Apply')?.click();
     await flushPromises();
-    expect(new URL(requests[1]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/observations/o2/apply');
-    expect(await requests[1]!.json()).toEqual({ expectedRevision: 5 });
+    expect(requests[1]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/observations/o2/apply');
+    expect(requests[1]!.body).toEqual({ expectedRevision: 5 });
 
     button(wrapper, 'Dismiss')?.click();
     await flushPromises();
-    expect(new URL(requests[3]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/observations/o2/dismiss');
+    expect(requests[3]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/observations/o2/dismiss');
   });
 
   it('splits a source off a candidate that holds two, then reloads the queue', async () => {
@@ -152,14 +153,14 @@ describe('review queue', () => {
     button(wrapper, 'Confirm split')?.click();
     await flushPromises();
 
-    expect(new URL(requests[1]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review/candidate-2/split');
-    expect(await requests[1]!.json()).toEqual({ kind: 'scfd', sourceId: 'scfd/afisha', expectedRevision: 3 });
+    expect(requests[1]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review/candidate-2/split');
+    expect(requests[1]!.body).toEqual({ kind: 'scfd', sourceId: 'scfd/afisha', expectedRevision: 3 });
     expect(wrapper.get('[role="status"]').text()).toBe('Source split into a new candidate.');
     expect(wrapper.text()).toContain('Nothing to review.');
   });
 
   it('says which permission is missing on a 403', async () => {
-    const { wrapper } = await render(() => Response.json({ title: 'Forbidden' }, { status: 403 }));
+    const { wrapper } = await render(() => problemResponse(403, 'Forbidden'));
 
     expect(wrapper.get('[role="alert"]').text()).toContain('events:review');
   });

@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createFakeFetch, problemResponse } from '@wod-sdk-beta/fe/testing';
 import { EventsRoutes, eventsQueryString } from '../src/contracts';
 import { createEventsClient } from '../src/kit';
 import { envelope, eventModel, fakeService, serviceUrl } from './Fixtures';
-
-const problem =
-  (status: number, body: Record<string, unknown> = { title: 'Problem' }) =>
-  () =>
-    Response.json(body, { status, headers: { 'Content-Type': 'application/problem+json' } });
 
 describe('routes', () => {
   it('builds every route relative to the service root, slugs and ids encoded', () => {
@@ -38,7 +34,7 @@ describe('routes', () => {
       limit: 20,
     });
 
-    const url = new URL(requests[0]!.url);
+    const url = requests[0]!.url;
     expect(url.origin + url.pathname).toBe(`${serviceUrl}/api/proxy/api/events/v1/catalogs/ocharo%20hq/events`);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       from: '2026-01-01',
@@ -84,8 +80,8 @@ describe('answers', () => {
     const result = await client.exportCalendar('ocharo', { country: 'UZ' });
 
     expect(result).toEqual({ ok: true, value: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n' });
-    expect(new URL(requests[0]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/events.ics');
-    expect(new URL(requests[0]!.url).searchParams.get('country')).toBe('UZ');
+    expect(requests[0]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/events.ics');
+    expect(requests[0]!.url.searchParams.get('country')).toBe('UZ');
     expect(requests[0]!.headers.get('Accept')).toBe('text/calendar');
   });
 });
@@ -99,9 +95,9 @@ describe('writes', () => {
 
     expect(result.ok && result.value.review).toBe('candidate');
     expect(requests[0]!.method).toBe('POST');
-    expect(new URL(requests[0]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/candidates');
+    expect(requests[0]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/candidates');
     expect(requests[0]!.headers.get('X-Csrf-Token')).toBe('csrf-1');
-    expect(await requests[0]!.json()).toEqual({ facts: { title: { und: 'Fashion week' } } });
+    expect(requests[0]!.body).toEqual({ facts: { title: { und: 'Fashion week' } } });
   });
 
   it('names the expected revision in the query of a reject and an archive', async () => {
@@ -111,9 +107,11 @@ describe('writes', () => {
     await client.archiveEvent('ocharo', 'e1', 4);
 
     expect(requests[0]!.method).toBe('POST');
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/reject?expectedRevision=3`);
+    expect(requests[0]!.url.href).toBe(
+      `${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/reject?expectedRevision=3`,
+    );
     expect(requests[1]!.method).toBe('DELETE');
-    expect(requests[1]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/events/e1?expectedRevision=4`);
+    expect(requests[1]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/events/e1?expectedRevision=4`);
   });
 
   it('names the expected revision in the query of a reopen', async () => {
@@ -123,7 +121,9 @@ describe('writes', () => {
 
     expect(result.ok && result.value.review).toBe('candidate');
     expect(requests[0]!.method).toBe('POST');
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/reopen?expectedRevision=6`);
+    expect(requests[0]!.url.href).toBe(
+      `${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/reopen?expectedRevision=6`,
+    );
   });
 
   it('splits a source off an event with the source and the revision read, and answers the new candidate', async () => {
@@ -137,8 +137,8 @@ describe('writes', () => {
 
     expect(result.ok && result.value.id).toBe('e2');
     expect(requests[0]!.method).toBe('POST');
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/split`);
-    expect(await requests[0]!.json()).toEqual({ kind: 'scfd', sourceId: 'scfd/post-2', expectedRevision: 7 });
+    expect(requests[0]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/review/e1/split`);
+    expect(requests[0]!.body).toEqual({ kind: 'scfd', sourceId: 'scfd/post-2', expectedRevision: 7 });
   });
 
   it('sends an import bundle with its legacy rows and the dry-run flag', async () => {
@@ -152,8 +152,8 @@ describe('writes', () => {
     const result = await client.importEvents('ocharo', bundle, true);
 
     expect(result).toEqual({ ok: true, value: report });
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/imports?dryRun=true`);
-    expect(await requests[0]!.json()).toEqual(bundle);
+    expect(requests[0]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/imports?dryRun=true`);
+    expect(requests[0]!.body).toEqual(bundle);
   });
 
   it('asks the tracking summary for the given day', async () => {
@@ -161,7 +161,7 @@ describe('writes', () => {
 
     await client.getTrackingSummary('ocharo', '2026-11-10');
 
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/tracking/summary?today=2026-11-10`);
+    expect(requests[0]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/tracking/summary?today=2026-11-10`);
   });
 });
 
@@ -200,7 +200,7 @@ describe('tracking list and facets (UI04)', () => {
     await client.listTracking('ocharo', { sort: 'starts', cities: [], sources: [] });
     await client.listTracking('ocharo', { sort: 'deadline' });
 
-    expect(requests.map((request) => request.url)).toEqual([
+    expect(requests.map((request) => request.url.href)).toEqual([
       `${serviceUrl}/api/events/v1/catalogs/ocharo/tracking?kinds=exhibition&kinds=fair&city=bukhara&cities=tashkent&cities=samarkand&status=movedOnline&sources=afisha&sources=curated&publishedSince=2026-11-10T09%3A00%3A00Z&sort=added&cursor=next&limit=20`,
       `${serviceUrl}/api/events/v1/catalogs/ocharo/tracking`,
       `${serviceUrl}/api/events/v1/catalogs/ocharo/tracking?sort=deadline`,
@@ -221,13 +221,13 @@ describe('tracking list and facets (UI04)', () => {
     });
     await client.getTrackingFacets('ocharo');
 
-    const url = new URL(requests[0]!.url);
+    const url = requests[0]!.url;
     expect(requests[0]!.method).toBe('GET');
     expect(url.origin + url.pathname).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo%20hq/tracking/facets`);
     expect(url.search).toBe(
       '?excludeStages=skipped&cities=tashkent&sources=afisha&sources=curated&deadlineBefore=2026-12-31',
     );
-    expect(requests[1]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/tracking/facets`);
+    expect(requests[1]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/tracking/facets`);
   });
 
   it('unwraps the facets as the service writes them, a label only on a source', async () => {
@@ -253,7 +253,10 @@ describe('tracking list and facets (UI04)', () => {
   });
 
   it('maps a refused query, such as a cursor of another sort, to a validation failure, and a hidden catalog to notFound', async () => {
-    const { client } = fakeService(problem(400, { title: 'The list cursor is not valid.' }), problem(404));
+    const { client } = fakeService(
+      problemResponse(400, 'The list cursor is not valid.'),
+      problemResponse(404, 'Problem'),
+    );
 
     const refused = await client.listTracking('ocharo', { sort: 'added', cursor: 'from-another-sort' });
     const hidden = await client.getTrackingFacets('ocharo');
@@ -275,7 +278,7 @@ describe('intake freshness', () => {
     const result = await client.getIntakeFreshness('ocharo');
 
     expect(requests[0]!.method).toBe('GET');
-    expect(requests[0]!.url).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/freshness`);
+    expect(requests[0]!.url.href).toBe(`${serviceUrl}/api/events/v1/catalogs/ocharo/freshness`);
     expect(result).toEqual({ ok: true, value: freshness });
   });
 
@@ -288,7 +291,7 @@ describe('intake freshness', () => {
   });
 
   it("refuses an answer without the count as a protocol failure, and maps another organization's 404 to notFound", async () => {
-    const { client } = fakeService(() => envelope({ lastReceivedAtUtc: null }), problem(404));
+    const { client } = fakeService(() => envelope({ lastReceivedAtUtc: null }), problemResponse(404, 'Problem'));
 
     const malformed = await client.getIntakeFreshness('ocharo');
     const hidden = await client.getIntakeFreshness('ocharo');
@@ -308,7 +311,7 @@ describe('failures', () => {
     [503, 'unavailable'],
     [500, 'unexpected'],
   ] as const)('maps status %i to %s', async (status, reason) => {
-    const { client } = fakeService(problem(status));
+    const { client } = fakeService(problemResponse(status, 'Problem'));
 
     const result = await client.listReview('ocharo');
 
@@ -321,7 +324,9 @@ describe('failures', () => {
 
   it('keeps the problem detail and the field errors of a validation failure', async () => {
     const { client } = fakeService(
-      problem(400, { title: 'Validation', detail: 'The title is required.', errors: { 'facts.title': ['Required.'] } }),
+      problemResponse(400, 'The title is required.', {
+        members: { title: 'Validation', errors: { 'facts.title': ['Required.'] } },
+      }),
     );
 
     const result = await client.createEvent('ocharo', { facts: { title: {} } });
@@ -332,7 +337,7 @@ describe('failures', () => {
 
   it('tells the host about a 401 so it can check its session', async () => {
     const onSignInRequired = vi.fn();
-    const { fetch } = fakeService(problem(401));
+    const { fetch } = fakeService(problemResponse(401, 'Problem'));
 
     await createEventsClient({ fetch, onSignInRequired }).listCatalogs();
 
@@ -340,9 +345,7 @@ describe('failures', () => {
   });
 
   it('reports an unreachable service as unavailable', async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>(async () => {
-      throw new TypeError('Failed to fetch');
-    });
+    const { fetch } = createFakeFetch([() => Promise.reject(new TypeError('Failed to fetch'))]);
 
     const result = await createEventsClient({ fetch }).getIntakeStatus();
 

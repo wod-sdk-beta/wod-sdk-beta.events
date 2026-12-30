@@ -1,8 +1,16 @@
-import { EventsConstants, type EventFacts, type EventStatus, type EventWhen } from '../../contracts';
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
+import {
+  DateCertainty,
+  DatePrecision,
+  DeadlineKind,
+  EventsConstants,
+  EventStatus,
+  type EventFacts,
+  type EventWhen,
+} from '../../contracts';
 import { isEventWhenValue } from '../dates/EventDates';
-import type { EventsLocale } from '../text/EventsLocale';
+import { EventsLocale } from '../text/EventsLocale';
 import type { EventsMessageKey } from '../text/EventsMessages';
-import { safeHttpUrl } from './EventFactsText';
 
 /** Holds the facts a form edits as plain strings; every other fact passes through from the base unchanged. */
 export interface EventFactsDraft {
@@ -24,16 +32,21 @@ export interface EventFactsDraft {
   foundAt: string;
 }
 
-const unknownWhen: EventWhen = { value: null, precision: 'unknown', certainty: 'announced' };
+const unknownWhen: EventWhen = {
+  value: null,
+  precision: DatePrecision.Unknown,
+  certainty: DateCertainty.Announced,
+};
 
 function titleLocaleOf(facts: EventFacts | undefined, locale: EventsLocale): string {
   const keys = Object.keys(facts?.title ?? {});
-  return [locale, EventsConstants.unknownLocale, 'en'].find((key) => keys.includes(key)) ?? keys[0] ?? 'und';
+  const preferred = [locale, EventsConstants.unknownLocale, EventsLocale.En];
+  return preferred.find((key) => keys.includes(key)) ?? keys[0] ?? EventsConstants.unknownLocale;
 }
 
 /** Finds the first application deadline's index in `facts`. */
 const applicationIndex = (facts: EventFacts | undefined) =>
-  (facts?.deadlines ?? []).findIndex((deadline) => deadline.kind === 'application');
+  (facts?.deadlines ?? []).findIndex((deadline) => deadline.kind === DeadlineKind.Application);
 
 /** Starts a draft from `facts`, or an empty one with the title in the unknown language. */
 export function eventFactsDraft(facts: EventFacts | undefined, locale: EventsLocale): EventFactsDraft {
@@ -43,7 +56,7 @@ export function eventFactsDraft(facts: EventFacts | undefined, locale: EventsLoc
     title: facts?.title[titleLocale] ?? '',
     titleLocale,
     kind: facts?.kind ?? '',
-    status: facts?.status ?? 'scheduled',
+    status: facts?.status ?? EventStatus.Scheduled,
     starts: facts?.starts ?? unknownWhen,
     ends: facts?.ends ?? unknownWhen,
     venue: facts?.place?.venue ?? '',
@@ -51,22 +64,22 @@ export function eventFactsDraft(facts: EventFacts | undefined, locale: EventsLoc
     country: facts?.place?.country ?? '',
     organizer: facts?.organizer?.name ?? '',
     website: facts?.website ?? '',
-    applicationDeadline: application?.at.precision === 'day' ? (application.at.value ?? '') : '',
+    applicationDeadline: application?.at.precision === DatePrecision.Day ? (application.at.value ?? '') : '',
     foundAt: '',
   };
 }
 
 const text = (value: string) => value.trim() || null;
 const when = (value: EventWhen): EventWhen =>
-  value.precision === 'unknown'
-    ? { value: null, precision: 'unknown', certainty: value.certainty }
+  value.precision === DatePrecision.Unknown
+    ? { value: null, precision: DatePrecision.Unknown, certainty: value.certainty }
     : { ...value, value: value.value?.trim() ?? null };
 
 /** Checks a draft against the contract's rules; returns the facts to send over `base`, or the problems found. */
 export function validateEventFactsDraft(
   draft: EventFactsDraft,
   base?: EventFacts,
-): { readonly facts: EventFacts | null; readonly problems: readonly EventsMessageKey[] } {
+): { readonly facts: EventFacts | null; readonly problems: ReadonlyArray<EventsMessageKey> } {
   const problems = new Set<EventsMessageKey>();
   const title = draft.title.trim();
   const country = draft.country.trim().toUpperCase();
@@ -74,13 +87,15 @@ export function validateEventFactsDraft(
   const foundAt = (draft.foundAt ?? '').trim();
   const deadlineDay = (draft.applicationDeadline ?? '').trim();
   if (!title || title.length > EventsConstants.maxTitleLength) problems.add('titleRequired');
-  if (deadlineDay && !isEventWhenValue(deadlineDay, 'day')) problems.add('dateShape');
-  if (foundAt && (!safeHttpUrl(foundAt) || foundAt.length > EventsConstants.maxUrlLength)) problems.add('urlShape');
+  if (deadlineDay && !isEventWhenValue(deadlineDay, DatePrecision.Day)) problems.add('dateShape');
+  if (foundAt && (!UrlExtensions.safeWeb(foundAt) || foundAt.length > EventsConstants.maxUrlLength))
+    problems.add('urlShape');
   for (const value of [draft.starts, draft.ends]) {
-    if (value.precision !== 'unknown' && !isEventWhenValue(value.value ?? '', value.precision))
+    if (value.precision !== DatePrecision.Unknown && !isEventWhenValue(value.value ?? '', value.precision))
       problems.add('dateShape');
   }
-  if (website && (!safeHttpUrl(website) || website.length > EventsConstants.maxUrlLength)) problems.add('urlShape');
+  if (website && (!UrlExtensions.safeWeb(website) || website.length > EventsConstants.maxUrlLength))
+    problems.add('urlShape');
   if (problems.size) return { facts: null, problems: [...problems] };
 
   const place = { ...(base?.place ?? {}), venue: text(draft.venue), city: text(draft.city), country: country || null };
@@ -91,10 +106,10 @@ export function validateEventFactsDraft(
   const index = applicationIndex(base);
   const current = index >= 0 ? deadlines[index] : undefined;
   if (deadlineDay) {
-    const at: EventWhen = { value: deadlineDay, precision: 'day', certainty: 'announced' };
+    const at: EventWhen = { value: deadlineDay, precision: DatePrecision.Day, certainty: DateCertainty.Announced };
     if (current) deadlines[index] = { ...current, at };
-    else deadlines.push({ kind: 'application', at });
-  } else if (current?.at.precision === 'day') deadlines.splice(index, 1);
+    else deadlines.push({ kind: DeadlineKind.Application, at });
+  } else if (current?.at.precision === DatePrecision.Day) deadlines.splice(index, 1);
   return {
     problems: [],
     facts: {
@@ -103,7 +118,7 @@ export function validateEventFactsDraft(
       kind: text(draft.kind) ?? base?.kind ?? 'other',
       status: draft.status,
       starts: when(draft.starts),
-      ends: draft.ends.precision === 'unknown' ? null : when(draft.ends),
+      ends: draft.ends.precision === DatePrecision.Unknown ? null : when(draft.ends),
       place: hasPlace ? place : null,
       organizer: organizer ? { ...(base?.organizer ?? {}), name: organizer } : null,
       website: website || foundAt || null,

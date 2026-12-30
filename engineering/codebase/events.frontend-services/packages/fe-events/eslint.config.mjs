@@ -12,6 +12,7 @@ export default [
     files: ['**/*.{ts,vue}'],
     languageOptions: { globals: globals.browser, parserOptions: { parser: tseslint.parser } },
     rules: {
+      '@typescript-eslint/array-type': ['error', { default: 'generic', readonly: 'generic' }],
       'vue/max-attributes-per-line': 'off',
       // Layout rules Prettier owns: it breaks a long inline element's closing bracket and indents its text itself.
       'vue/html-closing-bracket-newline': 'off',

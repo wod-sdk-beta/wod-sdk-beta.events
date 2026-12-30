@@ -1,23 +1,34 @@
+<script lang="ts">
+import type { DigestRunRecipientModel } from '../../contracts';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for a run's recipients. */
+export interface DigestRecipientsProps {
+  /** Lists the recipients and what became of each message. */
+  readonly recipients: ReadonlyArray<DigestRunRecipientModel>;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+}
+</script>
+
 <script setup lang="ts">
 import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
-import type { DigestRecipientStatus, DigestRunRecipientModel } from '../../contracts';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { DigestRecipientStatus } from '../../contracts';
 import { eventsText } from '../../kit/text/EventsMessages';
 import { recipientStatusKeys } from '../digests/RecipientStatus';
 
-/** Lists a run's recipients with what became of each message, in plain words ("Delivered", "No Telegram link", …). */
+/** Renders a run's recipients with what became of each message, in plain words. */
 defineOptions({ name: 'DigestRecipients' });
 
-withDefaults(defineProps<{ recipients: readonly DigestRunRecipientModel[]; locale?: EventsLocale }>(), {
-  locale: 'en',
-});
+withDefaults(defineProps<DigestRecipientsProps>(), { locale: EventsLocale.En });
 
 const variants: Readonly<Record<DigestRecipientStatus, InertPillVariant>> = {
-  pending: InertPillVariant.Info,
-  sent: InertPillVariant.Success,
-  not_linked: InertPillVariant.Warning,
-  muted: InertPillVariant.Neutral,
-  failed: InertPillVariant.Danger,
+  [DigestRecipientStatus.Pending]: InertPillVariant.Info,
+  [DigestRecipientStatus.Sent]: InertPillVariant.Success,
+  [DigestRecipientStatus.NotLinked]: InertPillVariant.Warning,
+  [DigestRecipientStatus.Muted]: InertPillVariant.Neutral,
+  [DigestRecipientStatus.Failed]: InertPillVariant.Danger,
 };
 </script>
 

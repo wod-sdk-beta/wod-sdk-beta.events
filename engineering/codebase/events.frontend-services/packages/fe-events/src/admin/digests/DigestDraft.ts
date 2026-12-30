@@ -1,32 +1,31 @@
 import {
   DigestChannelConstants,
-  DigestLanguageValues,
-  type DigestDay,
-  type DigestLanguage,
+  DigestDay,
+  DigestLanguage,
   type DigestModel,
   type DigestRecipient,
   type DigestSpec,
   type EventStatus,
 } from '../../contracts';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { EventsLocale } from '../../kit/text/EventsLocale';
 
 /** Holds a digest editor's fields as the form edits them: lists as text, numbers as text. */
 export interface DigestDraft {
   name: string;
   enabled: boolean;
   channel: string;
-  days: DigestDay[];
+  days: Array<DigestDay>;
   times: string;
   timeZone: string;
   newSinceLastRun: boolean;
   startingWithinDays: string;
   deadlineWithinDays: string;
-  statuses: EventStatus[];
+  statuses: Array<EventStatus>;
   kinds: string;
   cities: string;
   trackedOnly: boolean;
-  stages: string[];
-  excludeStages: string[];
+  stages: Array<string>;
+  excludeStages: Array<string>;
   recipients: string;
   language: DigestLanguage;
   itemCap: string;
@@ -39,18 +38,15 @@ export type DigestDraftProblem =
   | { readonly key: 'digestTimesInvalid' }
   | { readonly key: 'digestRecipientsInvalid'; readonly line: number };
 
-/**
- * Holds the default a product starts a new digest from: Ocharo's weekly Monday 09:00 in Tashkent with new events, those
- * starting within 30 days and deadlines within 14 days, in Uzbek. A product passes its own as the editor's `defaults`.
- */
+/** Holds the default a new digest starts from: Mondays 09:00 in Tashkent, new and upcoming events, in Uzbek. */
 export const defaultDigestSpec: DigestSpec = {
   name: 'Weekly events',
   enabled: true,
   channel: DigestChannelConstants.telegram,
-  schedule: { days: ['monday'], times: ['09:00'], timeZone: 'Asia/Tashkent' },
+  schedule: { days: [DigestDay.Monday], times: ['09:00'], timeZone: 'Asia/Tashkent' },
   selection: { newSinceLastRun: true, startingWithinDays: 30, deadlineWithinDays: 14 },
   recipients: [],
-  language: 'uz-Latn',
+  language: DigestLanguage.UzLatn,
   itemCap: 20,
 };
 
@@ -74,7 +70,7 @@ export function digestDraft(source: DigestModel | DigestSpec): DigestDraft {
     stages: [...(selection.stages ?? [])],
     excludeStages: [...(selection.excludeStages ?? [])],
     recipients: formatRecipients(source.recipients),
-    language: source.language ?? 'uz-Latn',
+    language: source.language ?? DigestLanguage.UzLatn,
     itemCap: (source.itemCap ?? 20).toString(),
     linkTemplate: source.linkTemplate ?? '',
   };
@@ -119,13 +115,13 @@ export function digestSpec(
 }
 
 /** Reads recipient lines: `sub` or `role:name`, each with an optional language after a space. */
-export function parseRecipients(text: string): { list: DigestRecipient[] } | { line: number } {
-  const recipients: DigestRecipient[] = [];
+export function parseRecipients(text: string): { list: Array<DigestRecipient> } | { line: number } {
+  const recipients: Array<DigestRecipient> = [];
   const lines = text.split(/\r?\n/);
   for (let index = 0; index < lines.length; index++) {
     const parts = lines[index]!.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) continue;
-    const [who, language, ...rest] = parts as [string, string | undefined, ...string[]];
+    const [who, language, ...rest] = parts as [string, string | undefined, ...Array<string>];
     if (rest.length > 0 || (language !== undefined && !isLanguage(language))) return { line: index + 1 };
     const role = who.startsWith('role:') ? who.slice('role:'.length) : null;
     if (role === '') return { line: index + 1 };
@@ -138,7 +134,7 @@ export function parseRecipients(text: string): { list: DigestRecipient[] } | { l
 }
 
 /** Writes recipients as the editor's lines. */
-export function formatRecipients(recipients: readonly DigestRecipient[]): string {
+export function formatRecipients(recipients: ReadonlyArray<DigestRecipient>): string {
   return recipients
     .map((recipient) =>
       [recipient.role ? `role:${recipient.role}` : (recipient.subject ?? ''), recipient.language ?? '']
@@ -149,20 +145,20 @@ export function formatRecipients(recipients: readonly DigestRecipient[]): string
 }
 
 interface ZoneWords {
-  readonly months: readonly string[];
-  readonly weekdays: readonly string[];
+  readonly months: ReadonlyArray<string>;
+  readonly weekdays: ReadonlyArray<string>;
   /** Writes the date and time from its words; `weekday` is the name of the day, Sunday first in `weekdays`. */
   readonly write: (day: number, month: string, year: number, weekday: string, time: string) => string;
 }
 
 /** Fixed names keep a digest's dates identical in every browser, whatever its ICU data (`uz` falls back to `M11`). */
 const zoneWords: Record<EventsLocale, ZoneWords> = {
-  en: {
+  [EventsLocale.En]: {
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     write: (day, month, year, weekday, time) => `${weekday}, ${month} ${day}, ${year}, ${time}`,
   },
-  ru: {
+  [EventsLocale.Ru]: {
     months: [
       'января',
       'февраля',
@@ -180,7 +176,7 @@ const zoneWords: Record<EventsLocale, ZoneWords> = {
     weekdays: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'],
     write: (day, month, year, weekday, time) => `${day} ${month} ${year}, ${weekday} ${time}`,
   },
-  uz: {
+  [EventsLocale.Uz]: {
     months: [
       'yanvar',
       'fevral',
@@ -200,10 +196,7 @@ const zoneWords: Record<EventsLocale, ZoneWords> = {
   },
 };
 
-/**
- * Writes an instant in a zone, such as a digest's next run in Tashkent time, with the kit's own month and weekday names
- * (`23-noyabr 2026, dushanba 09:00` in Uzbek); the zone's name follows. The unreadable instant or zone comes back as it was.
- */
+/** Writes an instant in a zone with the kit's month and weekday names; what it cannot read comes back as is. */
 export function formatInZone(utc: string, timeZone: string, locale: EventsLocale): string {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
@@ -229,11 +222,11 @@ export function formatInZone(utc: string, timeZone: string, locale: EventsLocale
 
 /** Maps the kit's locale to the digest language a new digest starts in. */
 export function digestLanguageOf(locale: EventsLocale): DigestLanguage {
-  return locale === 'uz' ? 'uz-Latn' : locale;
+  return locale === EventsLocale.Uz ? DigestLanguage.UzLatn : locale;
 }
 
 const isLanguage = (value: string): value is DigestLanguage =>
-  (DigestLanguageValues as readonly string[]).includes(value);
+  (Object.values(DigestLanguage) as ReadonlyArray<string>).includes(value);
 const list = (text: string) =>
   text
     .split(',')

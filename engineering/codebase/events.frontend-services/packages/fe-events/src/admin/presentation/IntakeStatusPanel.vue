@@ -1,38 +1,62 @@
+<script lang="ts">
+import type { EventsClient } from '../../kit/client/CreateEventsClient';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for the panel of the SCFD pull. */
+export interface IntakeStatusPanelProps {
+  /** Reads the status and polls on demand. */
+  readonly client: EventsClient;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+}
+</script>
+
 <script setup lang="ts">
-import { Button, RefreshButton } from '@wod-sdk-beta/fe/presentation/actions';
+import { Button, ButtonVariant, RefreshButton } from '@wod-sdk-beta/fe/presentation/actions';
 import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
-import { computed, onMounted, watch } from 'vue';
+import { Size } from '@wod-sdk-beta/fe/foundation/styles';
+import { onMounted, shallowRef, watch } from 'vue';
 import type { IntakeStatusModel } from '../../contracts';
-import type { EventsClient } from '../../kit/client/CreateEventsClient';
 import { formatTimestamp } from '../../kit/dates/EventDates';
-import { useEventsRequest } from '../../kit/hooks/UseEventsRequest';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
 import FailureNotice from '../../kit/presentation/FailureNotice.vue';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { EventsFailureContext } from '../../kit/text/EventsLabels';
 import { eventsText } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
 
-/**
- * Shows the SCFD pull: each source's cursor, last poll, newest record, counts and last error, plus what waits for a
- * reviewer; operators poll on demand. Needs `events:admin`.
- */
+/** Renders the SCFD pull: each source's cursor, polls, counts and last error, and what waits for a reviewer. */
 defineOptions({ name: 'IntakeStatusPanel' });
 
-const props = withDefaults(defineProps<{ client: EventsClient; locale?: EventsLocale }>(), { locale: 'en' });
+const props = withDefaults(defineProps<IntakeStatusPanelProps>(), { locale: EventsLocale.En });
 
-const status = useEventsRequest((signal) => props.client.getIntakeStatus(signal));
-const poll = useEventsRequest((signal) => props.client.pollIntake(signal));
-const current = computed<IntakeStatusModel | null>(() => poll.value.value ?? status.value.value);
+provideSdkLocale(() => props.locale);
+
+const status = useSourceRequest((signal) => props.client.getIntakeStatus(signal), [() => props.client]);
+const poll = useSourceRequest((signal) => props.client.pollIntake(signal), [() => props.client]);
+/** Holds the status answered last, by a load or a poll: neither request's value can stand for both. */
+const current = shallowRef<IntakeStatusModel | null>(null);
+const failure = status.failure;
+const pollFailure = poll.failure;
+
+async function load() {
+  const result = await status.run();
+  if (result) current.value = result;
+}
 
 async function pollNow() {
   const result = await poll.run();
-  if (result) status.value.value = result;
-  poll.value.value = null;
+  if (result) current.value = result;
 }
 
-onMounted(() => status.run());
+onMounted(load);
 watch(
   () => props.client,
-  () => status.run(),
+  () => {
+    current.value = null;
+    void load();
+  },
 );
 </script>
 
@@ -42,28 +66,34 @@ watch(
       <h2 id="intake-title" class="text-lg font-semibold">{{ eventsText('intake', locale) }}</h2>
       <div class="flex gap-2">
         <RefreshButton
-          variant="ghost"
-          :is-refreshing="status.pending.value"
+          :variant="ButtonVariant.Ghost"
+          :is-refreshing="status.isPending.value"
           :label="eventsText('refresh', locale)"
-          @click="status.run()"
+          @click="load"
         />
-        <Button size="sm" variant="outline" :is-loading="poll.pending.value" :is-disabled="!current" @click="pollNow">
+        <Button
+          :size="Size.Sm"
+          :variant="ButtonVariant.Outline"
+          :is-loading="poll.isPending.value"
+          :is-disabled="!current"
+          @click="pollNow"
+        >
           {{ eventsText('pollNow', locale) }}
         </Button>
       </div>
     </div>
-    <FailureNotice v-if="poll.failure.value" :failure="poll.failure.value" :locale="locale" context="admin" />
-    <div v-if="status.pending.value && !current" class="space-y-2" aria-hidden="true">
+    <FailureNotice v-if="pollFailure" :failure="pollFailure" :locale="locale" :context="EventsFailureContext.Admin" />
+    <div v-if="status.isPending.value && !current && !failure" class="space-y-2" aria-hidden="true">
       <SkeletonState class="h-16 w-full" />
       <SkeletonState class="h-32 w-full" />
     </div>
     <FailureNotice
-      v-else-if="status.failure.value && !current"
-      :failure="status.failure.value"
+      v-else-if="failure && !current"
+      :failure="failure"
       :locale="locale"
-      context="admin"
-      retry
-      @retry="status.run()"
+      :context="EventsFailureContext.Admin"
+      can-retry
+      @retry="load"
     />
     <template v-else-if="current">
       <dl class="grid gap-3 sm:grid-cols-3">

@@ -1,5 +1,27 @@
+<script lang="ts">
+import type { EventsLocale } from '../text/EventsLocale';
+
+/** Defines props for the feed's own controls. */
+export interface EventsFeedActionsProps {
+  /** Sets the language of the labels. */
+  readonly locale: EventsLocale;
+
+  /** Whether the date preset is `custom`, which asks for a range. */
+  readonly isCustomRange: boolean;
+
+  /** Whether the feed lists the organization's tracking, which can be sorted. */
+  readonly isTracking: boolean;
+
+  /** Whether the person may propose an event, and no proposal form is open. */
+  readonly canPropose: boolean;
+
+  /** Whether the calendar download is running. */
+  readonly isCalendarPending: boolean;
+}
+</script>
+
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
 import {
   DateRangePicker,
   SelectPicker,
@@ -9,31 +31,19 @@ import {
   SelectPickerValue,
 } from '@wod-sdk-beta/fe/presentation/forms';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-sdk-beta/fe/presentation/nav';
-import type { TrackingSort } from '../../contracts';
-import type { EventsLocale } from '../text/EventsLocale';
+import { Icon } from '@wod-sdk-beta/fe/foundation/icons';
+import { Placement } from '@wod-sdk-beta/fe/foundation/primitives';
+import { Shape, Size } from '@wod-sdk-beta/fe/foundation/styles';
+import { Ellipsis } from 'lucide-vue-next';
+import { TrackingSort } from '../../contracts';
 import { eventsText, type EventsMessageKey } from '../text/EventsMessages';
-import EventGlyph from './EventGlyph.vue';
 import { feedSortClass } from './EventsFeedStyles';
 
-/**
- * The feed's own controls: the custom range picker (the `custom` preset only), the sort (tracking only), the proposal
- * button and the calendar action. `EventsFeed` renders them in its `events-actions` row, beside
- * the page's own filter bar.
- */
+/** Renders the feed's own controls: the custom range, the sort, the proposal button and the calendar action. */
 defineOptions({ name: 'EventsFeedActions' });
 defineSlots<{ calendar?(): unknown }>();
 
-defineProps<{
-  locale: EventsLocale;
-  /** Whether the date preset is `custom`, which asks for a range. */
-  custom: boolean;
-  /** Whether the feed lists the organization's tracking, which can be sorted. */
-  tracking: boolean;
-  /** Whether the person may propose an event, and no proposal form is open. */
-  proposable: boolean;
-  /** Whether the calendar download is running. */
-  calendarPending: boolean;
-}>();
+defineProps<EventsFeedActionsProps>();
 
 const sort = defineModel<TrackingSort>('sort', { required: true });
 
@@ -43,11 +53,11 @@ const emit = defineEmits<{
   download: [];
 }>();
 
-const sortOptions: readonly { value: TrackingSort; key: EventsMessageKey }[] = [
-  { value: 'starts', key: 'sortStarts' },
-  { value: 'added', key: 'sortAdded' },
-  { value: 'harvested', key: 'sortHarvested' },
-  { value: 'deadline', key: 'sortDeadline' },
+const sortOptions: ReadonlyArray<{ value: TrackingSort; key: EventsMessageKey }> = [
+  { value: TrackingSort.Starts, key: 'sortStarts' },
+  { value: TrackingSort.Added, key: 'sortAdded' },
+  { value: TrackingSort.Harvested, key: 'sortHarvested' },
+  { value: TrackingSort.Deadline, key: 'sortDeadline' },
 ];
 
 /** Takes the picked sort; the picker offers no clear, so a null key is no pick. */
@@ -58,48 +68,50 @@ function pickSort(key: TrackingSort | null) {
 
 <template>
   <DateRangePicker
-    v-if="custom"
+    v-if="isCustomRange"
     :placeholder="eventsText('customRange', locale)"
     data-test="custom-range"
     @update:model-value="(range) => emit('range', range)"
   />
-  <div v-if="tracking" class="max-sm:min-w-40 max-sm:grow sm:w-52">
+  <div v-if="isTracking" class="max-sm:min-w-40 max-sm:grow sm:w-52">
     <SelectPicker :model-value="sort" name="sort" @update:model-value="pickSort">
-      <SelectPickerTrigger
-        :class="feedSortClass"
-        v-bind="{ 'aria-label': eventsText('sort', locale) }"
-        data-test="feed-sort"
-      >
+      <SelectPickerTrigger :class="feedSortClass" :aria-label="eventsText('sort', locale)" data-test="feed-sort">
         <SelectPickerValue />
       </SelectPickerTrigger>
       <SelectPickerContent>
         <SelectPickerItem
           v-for="option in sortOptions"
           :key="option.value"
-          :item-key="option.value"
+          :value="option.value"
           :label="eventsText(option.key, locale)"
         />
       </SelectPickerContent>
     </SelectPicker>
   </div>
-  <Button v-if="proposable" size="md" variant="outline" class="max-sm:grow" @click="emit('propose')">
+  <Button
+    v-if="canPropose"
+    :size="Size.Md"
+    :variant="ButtonVariant.Outline"
+    class="max-sm:grow"
+    @click="emit('propose')"
+  >
     {{ eventsText('proposeEvent', locale) }}
   </Button>
   <slot name="calendar">
-    <DropdownMenu placement="bottom-end">
+    <DropdownMenu :placement="Placement.BottomEnd">
       <DropdownMenuTrigger as-child>
         <Button
-          variant="ghost"
-          size="md"
-          shape="circle"
+          :variant="ButtonVariant.Ghost"
+          :size="Size.Md"
+          :shape="Shape.Circle"
           :aria-label="eventsText('moreActions', locale)"
-          :is-disabled="calendarPending"
+          :is-disabled="isCalendarPending"
           data-test="feed-overflow"
         >
-          <EventGlyph name="more" :size="18" />
+          <Icon :icon="Ellipsis" :size="18" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent v-bind="{ 'aria-label': eventsText('moreActions', locale) }">
+      <DropdownMenuContent :aria-label="eventsText('moreActions', locale)">
         <MenuItem class="max-sm:min-h-10" data-test="download-calendar" @select="emit('download')">
           {{ eventsText('downloadCalendar', locale) }}
         </MenuItem>

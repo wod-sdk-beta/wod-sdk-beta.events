@@ -1,5 +1,6 @@
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
 import { downloadText } from '@wod-sdk-beta/fe/foundation/files';
-import type { EventModel, EventWhen } from '../../contracts';
+import { DatePrecision, DeadlineKind, type EventModel, type EventWhen } from '../../contracts';
 import {
   eventWhenRange,
   readEventWhen,
@@ -7,7 +8,7 @@ import {
   zoneOffsetMinutes,
   type EventWhenParts,
 } from '../dates/EventDates';
-import { countryName, eventTitle, safeHttpUrl } from '../facts/EventFactsText';
+import { countryName, eventTitle } from '../facts/EventFactsText';
 import { EventsLabels } from '../text/EventsLabels';
 import type { EventsLocale } from '../text/EventsLocale';
 import { eventsText } from '../text/EventsMessages';
@@ -85,16 +86,17 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
   const start = exact(facts.starts);
   const end = facts.ends ? exact(facts.ends) : null;
   const hasOccurrence =
-    start !== null && (!facts.ends || facts.ends.precision === 'unknown' || (end !== null && end.iso >= start.iso));
+    start !== null &&
+    (!facts.ends || facts.ends.precision === DatePrecision.Unknown || (end !== null && end.iso >= start.iso));
   const deadline = (facts.deadlines ?? [])
-    .filter((item) => item.kind === 'application')
+    .filter((item) => item.kind === DeadlineKind.Application)
     .map((item) => exact(item.at))
     .find((item) => item !== null);
   if (!hasOccurrence && !deadline) return null;
 
   const domain = options.uidDomain ?? 'wod-events';
   const title = eventTitle(facts, locale);
-  const website = safeHttpUrl(facts.website);
+  const website = UrlExtensions.safeWeb(facts.website);
   const place = facts.place;
   const location = [place?.venue, place?.address, place?.city, countryName(place?.country, locale)]
     .filter((part): part is string => Boolean(part?.trim()))
@@ -112,13 +114,13 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
     ...(Number.isNaN(updated.getTime()) ? [] : [`LAST-MODIFIED:${stamp(updated)}`]),
     'TRANSP:TRANSPARENT',
   ];
-  const lines: string[] = [];
+  const lines: Array<string> = [];
 
   if (hasOccurrence && start) {
     const endIso = end?.iso ?? start.iso;
-    const times: string[] = [];
-    const zoneLines: string[] = [];
-    if (start.parts.precision === 'minute') {
+    const times: Array<string> = [];
+    const zoneLines: Array<string> = [];
+    if (start.parts.precision === DatePrecision.Minute) {
       const zone = facts.timeZone?.trim() || null;
       const instant = zone ? zonedInstant(start.parts, zone) : null;
       const zoneOffset = zone && instant !== null ? zoneOffsetMinutes(zone, instant) : null;
@@ -132,7 +134,7 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
               year: Number(next.slice(0, 4)),
               month: Number(next.slice(4, 6)) - 1,
               day: Number(next.slice(6, 8)),
-              precision: 'minute',
+              precision: DatePrecision.Minute,
             },
             zone,
           );
@@ -178,7 +180,7 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
       ...metadata,
       `DTSTART;VALUE=DATE:${day(deadline.iso)}`,
       `DTEND;VALUE=DATE:${exclusiveEnd(deadline.iso)}`,
-      `SUMMARY:${text(`${EventsLabels.deadline('application', locale)}: ${title}`)}`,
+      `SUMMARY:${text(`${EventsLabels.deadline(DeadlineKind.Application, locale)}: ${title}`)}`,
       `DESCRIPTION:${text([eventsText('calendarDeadlineNote', locale), description].filter(Boolean).join('\n\n'))}`,
       ...(website ? [`URL:${website}`] : []),
       'END:VEVENT',
@@ -187,7 +189,7 @@ function calendarEntries(event: EventModel, locale: EventsLocale, options: Event
   return { lines, hasOccurrence, hasDeadline: Boolean(deadline) };
 }
 
-function calendarContent(lines: readonly string[], options: EventCalendarOptions): string {
+function calendarContent(lines: ReadonlyArray<string>, options: EventCalendarOptions): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -219,7 +221,7 @@ export function createEventCalendar(
 
 /** Creates one calendar file for a filtered list. Zoned times are written in UTC. */
 export function createEventsCalendar(
-  events: readonly EventModel[],
+  events: ReadonlyArray<EventModel>,
   locale: EventsLocale,
   options: EventCalendarOptions = {},
 ): EventCalendarFile | null {

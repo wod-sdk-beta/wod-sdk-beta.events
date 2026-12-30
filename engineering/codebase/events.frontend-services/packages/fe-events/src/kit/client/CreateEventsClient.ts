@@ -1,4 +1,10 @@
-import { createApiClient, type ApiDecoder, type ApiFailure } from '@wod-sdk-beta/fe/foundation/http';
+import {
+  ApiResponseKind,
+  createApiClient,
+  HttpMethod,
+  type ApiDecoder,
+  type ApiFailure,
+} from '@wod-sdk-beta/fe/foundation/http';
 import { ResultExtensions, type Result } from '@wod-sdk-beta/fe/foundation/results';
 import {
   EventsRoutes,
@@ -47,17 +53,14 @@ import {
   type WorkflowSpec,
 } from '../../contracts';
 import { EventsDecoders } from './EventsDecoders';
-import { toEventsFailure, type EventsFailure } from './EventsFailure';
+import { EventsFailureReason, toEventsFailure, type EventsFailure } from './EventsFailure';
 
 /** The header an unsafe request of a BFF session echoes its antiforgery token in. */
 export const EventsCsrfHeader = 'X-Csrf-Token';
 
 /** Configures where the Events HTTP mirror is reached. */
 export interface EventsClientOptions {
-  /**
-   * The prefix the contract's routes are appended to: empty for the same origin's service root, the host app's proxy
-   * prefix (`/api/desk/events`), or the service's URL. A trailing slash is ignored.
-   */
+  /** The prefix of the contract's routes, such as `/api/desk/events`; empty for the same origin's service root. */
   readonly baseUrl?: string;
   /** Replaces the global fetch, for tests or a custom transport. */
   readonly fetch?: typeof globalThis.fetch;
@@ -76,7 +79,7 @@ export type EventsResult<T> = Promise<Result<T, EventsFailure>>;
 
 /** Calls every route of the Events HTTP mirror; each method unwraps the `{ data }` envelope. */
 export interface EventsClient {
-  listCatalogs(signal?: AbortSignal): EventsResult<readonly CatalogModel[]>;
+  listCatalogs(signal?: AbortSignal): EventsResult<ReadonlyArray<CatalogModel>>;
   getCatalog(catalog: string, signal?: AbortSignal): EventsResult<CatalogModel>;
   putCatalog(catalog: string, spec: CatalogSpec, signal?: AbortSignal): EventsResult<CatalogModel>;
 
@@ -97,10 +100,7 @@ export interface EventsClient {
   /** Returns a published event to the review queue as a candidate. */
   reopenEvent(catalog: string, id: string, expectedRevision: number, signal?: AbortSignal): EventsResult<EventModel>;
   mergeEvent(catalog: string, id: string, decision: MergeDecision, signal?: AbortSignal): EventsResult<EventModel>;
-  /**
-   * Splits one source off an event into a new candidate that holds it, and keeps the pair apart so intake never attaches
-   * that source to the event again. Answers the new candidate.
-   */
+  /** Splits a source off an event into a new candidate, kept apart from it for good; answers the candidate. */
   splitSource(
     catalog: string,
     id: string,
@@ -117,20 +117,11 @@ export interface EventsClient {
   listObservations(catalog: string, query?: ObservationQuery, signal?: AbortSignal): EventsResult<ObservationPage>;
   getObservation(catalog: string, id: string, signal?: AbortSignal): EventsResult<ObservationModel>;
 
-  /**
-   * Lists the catalog's published events with the caller's organization's tracking. The query's lists repeat their key
-   * (`cities=a&cities=b`), the default sort (`starts`) is not sent, and a cursor holds for the sort it came from.
-   */
+  /** Lists the catalog's published events with the caller's organization's tracking. */
   listTracking(catalog: string, query?: TrackingQuery, signal?: AbortSignal): EventsResult<TrackingPage>;
-  /**
-   * Counts what each filter chip of a tracking list would list, for the list's own query (`GET …/tracking/facets`): each
-   * facet counted without its own selection, plus the total. The query's sort, cursor and limit are not sent.
-   */
+  /** Counts what each filter chip of a tracking list would list, for the list's own query, plus the total. */
   getTrackingFacets(catalog: string, query?: TrackingQuery, signal?: AbortSignal): EventsResult<TrackingFacetsModel>;
-  /**
-   * Reads the caller's organization's tracking summary: `today` as `YYYY-MM-DD`, or a query that also names the deadline
-   * kinds to list.
-   */
+  /** Reads the tracking summary for `today` (`YYYY-MM-DD`), or for a query that also names deadline kinds. */
   getTrackingSummary(
     catalog: string,
     today: string | TrackingSummaryQuery,
@@ -148,7 +139,7 @@ export interface EventsClient {
     catalog: string,
     eventId: string,
     signal?: AbortSignal,
-  ): EventsResult<readonly TrackingHistoryEntryModel[]>;
+  ): EventsResult<ReadonlyArray<TrackingHistoryEntryModel>>;
 
   importEvents(
     catalog: string,
@@ -162,15 +153,11 @@ export interface EventsClient {
 
   getIntakeStatus(signal?: AbortSignal): EventsResult<IntakeStatusModel>;
   pollIntake(signal?: AbortSignal): EventsResult<IntakeStatusModel>;
-  /**
-   * Reads how fresh a catalog's intake is (`events.read`, `events:read`): when its sources last received records, the
-   * newest observed time and how many sources fail. Only the owner organization's members read it; another
-   * organization's call fails as not found.
-   */
+  /** Reads how fresh a catalog's intake is; another organization than the owner gets a not-found failure. */
   getIntakeFreshness(catalog: string, signal?: AbortSignal): EventsResult<IntakeFreshnessModel>;
 
   /** Lists the caller's organization's digests of a catalog (`events:admin`). */
-  listDigests(catalog: string, signal?: AbortSignal): EventsResult<readonly DigestModel[]>;
+  listDigests(catalog: string, signal?: AbortSignal): EventsResult<ReadonlyArray<DigestModel>>;
   getDigest(catalog: string, id: string, signal?: AbortSignal): EventsResult<DigestModel>;
   createDigest(catalog: string, spec: DigestSpec, signal?: AbortSignal): EventsResult<DigestModel>;
   updateDigest(catalog: string, id: string, spec: DigestSpec, signal?: AbortSignal): EventsResult<DigestModel>;
@@ -187,10 +174,8 @@ export interface EventsClient {
   ): EventsResult<DigestRunPage>;
 }
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
-
 interface Call<T> {
-  readonly method: Method;
+  readonly method: HttpMethod;
   readonly route: string;
   readonly decode: ApiDecoder<T>;
   readonly query?: EventsQueryParams;
@@ -200,9 +185,8 @@ interface Call<T> {
 
 /** Creates a client for the Events HTTP mirror under `baseUrl` (the same origin's service root by default). */
 export function createEventsClient(options: EventsClientOptions = {}): EventsClient {
-  const base = (options.baseUrl ?? '').replace(/\/+$/, '');
   const api = createApiClient({
-    baseUrl: base,
+    baseUrl: options.baseUrl ?? '',
     ...(options.credentials !== undefined ? { credentials: options.credentials } : {}),
     ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
     ...(options.getAuthToken !== undefined ? { getAuthToken: options.getAuthToken } : {}),
@@ -225,23 +209,23 @@ export function createEventsClient(options: EventsClientOptions = {}): EventsCli
 
   function failed(failure: ApiFailure): EventsFailure {
     const mapped = toEventsFailure(failure);
-    if (mapped.reason === 'signInRequired') options.onSignInRequired?.(mapped);
+    if (mapped.reason === EventsFailureReason.SignInRequired) options.onSignInRequired?.(mapped);
     return mapped;
   }
 
   const get = <T>(route: string, decode: ApiDecoder<T>, signal?: AbortSignal, query?: EventsQueryParams) =>
-    send({ method: 'GET', route, decode, signal, ...(query ? { query } : {}) });
+    send({ method: HttpMethod.Get, route, decode, signal, ...(query ? { query } : {}) });
   const post = <T>(
     route: string,
     decode: ApiDecoder<T>,
     body: unknown,
     signal?: AbortSignal,
     query?: EventsQueryParams,
-  ) => send({ method: 'POST', route, decode, body, signal, ...(query ? { query } : {}) });
+  ) => send({ method: HttpMethod.Post, route, decode, body, signal, ...(query ? { query } : {}) });
   const put = <T>(route: string, decode: ApiDecoder<T>, body: unknown, signal?: AbortSignal) =>
-    send({ method: 'PUT', route, decode, body, signal });
+    send({ method: HttpMethod.Put, route, decode, body, signal });
   const remove = <T>(route: string, decode: ApiDecoder<T>, query: EventsQueryParams, signal?: AbortSignal) =>
-    send({ method: 'DELETE', route, decode, query, signal });
+    send({ method: HttpMethod.Delete, route, decode, query, signal });
   const revision = (expectedRevision: number) => ({ expectedRevision });
 
   return {
@@ -260,7 +244,7 @@ export function createEventsClient(options: EventsClientOptions = {}): EventsCli
       remove(EventsRoutes.event(catalog, id), EventsDecoders.event, revision(expectedRevision), signal),
     async exportCalendar(catalog, query, signal) {
       const result = await api.get(`/${EventsRoutes.calendar(catalog)}`, {
-        response: 'text',
+        response: ApiResponseKind.Text,
         headers: { Accept: 'text/calendar' },
         query: eventQueryParams(query),
         ...(signal !== undefined ? { signal } : {}),

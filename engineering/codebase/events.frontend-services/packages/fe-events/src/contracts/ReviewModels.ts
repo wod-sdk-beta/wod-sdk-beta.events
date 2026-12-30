@@ -2,18 +2,27 @@ import type { JsonValue } from './Common';
 import type { EventFacts } from './EventFacts';
 import type { EventModel, EventSourceKind } from './EventModel';
 
-/** Mirrors `ObservationState`: what intake did with an observation. */
-export const ObservationStateValues = [
-  'applied',
-  'pending',
-  'superseded',
-  'quarantined',
-  'recorded',
-  'accepted',
-  'dismissed',
-  'ignored',
-] as const;
-export type ObservationState = (typeof ObservationStateValues)[number];
+/** Defines what intake did with an observation; mirrors `ObservationState`. */
+export const ObservationState = {
+  /** Refers to an observation written into its event. */
+  Applied: 'applied',
+  /** Refers to a change waiting for a reviewer. */
+  Pending: 'pending',
+  /** Refers to a change a newer one replaced. */
+  Superseded: 'superseded',
+  /** Refers to a malformed record kept and never applied. */
+  Quarantined: 'quarantined',
+  /** Refers to an observation kept as evidence. */
+  Recorded: 'recorded',
+  /** Refers to a change a reviewer accepted. */
+  Accepted: 'accepted',
+  /** Refers to a change a reviewer dismissed. */
+  Dismissed: 'dismissed',
+  /** Refers to an observation intake left aside. */
+  Ignored: 'ignored',
+} as const;
+
+export type ObservationState = (typeof ObservationState)[keyof typeof ObservationState];
 
 /** Mirrors `ObservationLinkModel`: one source link behind an observation — where it was read and what was captured. */
 export interface ObservationLinkModel {
@@ -41,7 +50,7 @@ export interface ObservationModel {
   readonly observedAtUtc: string;
   readonly receivedAtUtc: string;
   readonly mappingVersion?: string | null;
-  readonly links?: readonly ObservationLinkModel[];
+  readonly links?: ReadonlyArray<ObservationLinkModel>;
   readonly state: ObservationState;
   readonly quarantineReason?: string | null;
   readonly eventId?: string | null;
@@ -51,7 +60,7 @@ export interface ObservationModel {
 
 /** Mirrors `ObservationPage`. */
 export interface ObservationPage {
-  readonly items: readonly ObservationModel[];
+  readonly items: ReadonlyArray<ObservationModel>;
   readonly nextCursor?: string | null;
 }
 
@@ -63,18 +72,15 @@ export interface ObservationQuery {
   readonly limit?: number;
 }
 
-/**
- * Mirrors `ReviewItemModel`: a candidate, or a published event with source changes waiting. Its observations are the
- * pending changes, oldest first; a candidate's own observations are its evidence.
- */
+/** Mirrors `ReviewItemModel`: a candidate with its evidence, or a published event with pending source changes. */
 export interface ReviewItemModel {
   readonly event: EventModel;
-  readonly observations?: readonly ObservationModel[];
+  readonly observations?: ReadonlyArray<ObservationModel>;
 }
 
 /** Mirrors `ReviewPage`. */
 export interface ReviewPage {
-  readonly items: readonly ReviewItemModel[];
+  readonly items: ReadonlyArray<ReviewItemModel>;
   readonly nextCursor?: string | null;
 }
 

@@ -1,7 +1,7 @@
 import type { DigestRunQuery } from './DigestModels';
 import type { EventQuery } from './EventModel';
 import type { ObservationQuery, ReviewQuery } from './ReviewModels';
-import type { TrackingQuery, TrackingSummaryQuery } from './TrackingModels';
+import { TrackingSort, type TrackingQuery, type TrackingSummaryQuery } from './TrackingModels';
 
 /** Mirrors `EventsRouteConstants` of the be contract: the HTTP mirror's segments, relative to the service root. */
 export const EventsRouteConstants = {
@@ -24,10 +24,7 @@ export const EventsRouteConstants = {
 const segment = (value: string) => encodeURIComponent(value);
 const catalog = (slug: string) => `${EventsRouteConstants.catalogs}/${segment(slug)}`;
 
-/**
- * Builds the HTTP mirror's routes, relative to the service root (no leading slash): prefix them with the service URL
- * or the host app's proxy prefix. Slugs and ids are encoded.
- */
+/** Builds the HTTP mirror's routes, relative to the service root with no leading slash; slugs and ids are encoded. */
 export const EventsRoutes = {
   catalogs: () => EventsRouteConstants.catalogs,
   catalog,
@@ -68,7 +65,7 @@ export const EventsRoutes = {
 } as const;
 
 /** Holds query parameters as the HTTP mirror names them; an absent value is left out, a list repeats its key. */
-export type EventsQueryParams = Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>;
+export type EventsQueryParams = Readonly<Record<string, string | number | boolean | ReadonlyArray<string> | undefined>>;
 
 /** Maps an `EventQuery` to its query parameters (`from`, `to`, `kind`, … `cursor`, `limit`). */
 export function eventQueryParams(query: EventQuery = {}): EventsQueryParams {
@@ -95,7 +92,7 @@ export function digestRunQueryParams(query: DigestRunQuery = {}): EventsQueryPar
 
 /** Maps the filters of a `TrackingQuery`, which the list and its facets both take; lists repeat their key. */
 function trackingFilterParams(query: TrackingQuery): EventsQueryParams {
-  const list = (values: readonly string[] | undefined) => (values?.length ? values : undefined);
+  const list = (values: ReadonlyArray<string> | undefined) => (values?.length ? values : undefined);
   return {
     trackedOnly: query.trackedOnly,
     stage: query.stage,
@@ -125,7 +122,7 @@ function trackingFilterParams(query: TrackingQuery): EventsQueryParams {
 export function trackingQueryParams(query: TrackingQuery = {}): EventsQueryParams {
   return {
     ...trackingFilterParams(query),
-    sort: query.sort === 'starts' ? undefined : query.sort,
+    sort: query.sort === TrackingSort.Starts ? undefined : query.sort,
     cursor: query.cursor,
     limit: query.limit,
   };
@@ -155,7 +152,7 @@ export function reviewQueryParams(query: ReviewQuery = {}): EventsQueryParams {
 export function eventsQueryString(params: EventsQueryParams): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    for (const item of Array.isArray(value) ? (value as readonly string[]) : [value]) {
+    for (const item of Array.isArray(value) ? (value as ReadonlyArray<string>) : [value]) {
       if (item !== undefined && item !== '') search.append(key, String(item));
     }
   }

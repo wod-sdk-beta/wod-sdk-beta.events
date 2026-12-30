@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import { Size } from '@wod-sdk-beta/fe/foundation/styles';
 import { CatalogEventsTable, EventSourcesPanel } from '@wod-sdk-beta/fe-events/admin';
 import type { EventModel } from '@wod-sdk-beta/fe-events/contracts';
 import { EventDetail, eventsText } from '@wod-sdk-beta/fe-events/kit';
 import { shallowRef, watch } from 'vue';
 import { useConsole } from '../../../application/console/UseConsole';
 
-/**
- * Renders every event of the chosen catalog in every review state; opening one shows its detail above the table, with
- * its sources and the split that takes one of them off into a candidate of its own.
- */
+/** Renders the chosen catalog's events; opening one shows its detail and its sources above the table. */
 defineOptions({ name: 'EventsPage' });
 
 const app = useConsole();
@@ -38,7 +36,9 @@ async function reload() {
   <div v-if="app.catalog.value" class="space-y-6">
     <section v-if="opened" class="space-y-3 rounded-lg border border-border p-4">
       <div class="flex justify-end">
-        <Button size="sm" variant="ghost" @click="opened = null">{{ eventsText('cancel', app.locale.value) }}</Button>
+        <Button :size="Size.Sm" :variant="ButtonVariant.Ghost" @click="opened = null">
+          {{ eventsText('cancel', app.locale.value) }}
+        </Button>
       </div>
       <EventDetail
         :key="`${opened.id}-${version}`"

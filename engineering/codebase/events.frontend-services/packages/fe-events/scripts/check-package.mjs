@@ -45,12 +45,12 @@ const requiredNames = {
     'eventQueryParams',
     'trackingQueryParams',
     'trackingFacetsQueryParams',
-    'TrackingSortValues',
+    'TrackingSort',
     'trackingSummaryQueryParams',
     'observationQueryParams',
     'reviewQueryParams',
-    'DatePrecisionValues',
-    'ObservationStateValues',
+    'DatePrecision',
+    'ObservationState',
     'type EventModel',
     'type EventFacts',
     'type EventWhen',
@@ -67,9 +67,9 @@ const requiredNames = {
     'type EventImportBundle',
     'type EventImportRow',
     'type IntakeStatusModel',
-    'DigestDayValues',
-    'DigestLanguageValues',
-    'DigestRecipientStatusValues',
+    'DigestDay',
+    'DigestLanguage',
+    'DigestRecipientStatus',
     'type DigestModel',
     'type DigestSpec',
     'type DigestRunModel',
@@ -102,7 +102,7 @@ const requiredNames = {
     'type EventsFailure',
     'type EventsFilters',
     'type EventsFacet',
-    'type EventsLocale',
+    'EventsLocale',
     'type EventRegion',
     'type TrackingShownField',
     'type EventProposalOptions',
@@ -141,11 +141,14 @@ try {
     ),
   )[0];
   for (const file of packed.files) {
-    if (!file.path.startsWith('dist/') && !['package.json', 'README.md', 'LICENSE'].includes(file.path)) {
+    if (
+      !file.path.startsWith('dist/') &&
+      !['package.json', 'README.md', 'MIGRATION.md', 'LICENSE'].includes(file.path)
+    ) {
       fail(`Unexpected published file: ${file.path}`);
     }
   }
-  for (const required of ['README.md', 'LICENSE']) {
+  for (const required of ['README.md', 'MIGRATION.md', 'LICENSE']) {
     if (!packed.files.some((file) => file.path === required)) fail(`The package must ship ${required}`);
   }
 

@@ -1,11 +1,79 @@
+<script lang="ts">
+import type { CatalogKindModel, EventImage, EventModel, TrackingModel, WorkflowStageModel } from '../../contracts';
+import { EventsLocale } from '../text/EventsLocale';
+
+/** Defines props for the event card. */
+export interface EventMediaCardProps {
+  /** Holds the event the card shows. */
+  readonly event: EventModel;
+
+  /** Sets the language of the labels and the facts. */
+  readonly locale?: EventsLocale;
+
+  /** Sets the person's calendar day, `YYYY-MM-DD`; the browser's by default. */
+  readonly today?: string;
+
+  /** Shortens date ranges whose endpoints both fall in today's year. */
+  readonly isCurrentYearOmittedInRange?: boolean;
+
+  /** Lists the catalog's kinds, to label the event's kind. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+
+  /** Links the event's own page; the title emits `open` on a plain click either way. */
+  readonly href?: string;
+
+  /** Holds the organization's tracking of the event. */
+  readonly tracking?: TrackingModel | null;
+
+  /** Lists the organization's workflow stages, to label the tracking's stage. */
+  readonly stages?: ReadonlyArray<WorkflowStageModel>;
+
+  /** Names the workflow's default stage: an event at it, tracked or not, offers the quick stages. */
+  readonly defaultStage?: string;
+
+  /** Shows a badge for a stored tracking record in the default stage. */
+  readonly showDefaultStageBadge?: boolean;
+
+  /** Moves the ongoing status from the dates line to an icon before the kind pill. */
+  readonly showOngoingBadge?: boolean;
+
+  /** Lists the stages the top-end menu offers on an event at the default stage. */
+  readonly quickStages?: ReadonlyArray<string>;
+
+  /** Whether the person may write tracking; the menu shows only then. */
+  readonly canTrack?: boolean;
+
+  /** Whether a quick stage's write is running. */
+  readonly isTrackPending?: boolean;
+
+  /** Names the viewer's IANA zone, so the start time's zone shows only when it differs; the browser's by default. */
+  readonly viewerZone?: string;
+
+  /** Gives the source to try first for `facts.images[index]`; null keeps the image's own `url`. */
+  readonly imageSrc?: (event: EventModel, image: EventImage, index: number) => string | null;
+
+  /** Gives a CSS background-image for the built-in date tile. */
+  readonly dateTileBackground?: (event: EventModel) => string;
+
+  /** Caps the height of the text panel, including its bottom padding. */
+  readonly panelHeight?: string;
+}
+</script>
+
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
 import { InertPill, InertPillVariant, CardLink, MediaCard } from '@wod-sdk-beta/fe/presentation/display';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@wod-sdk-beta/fe/presentation/nav';
 import { Tooltip } from '@wod-sdk-beta/fe/presentation/overlays';
+import { PressExtensions, UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
+import { Placement } from '@wod-sdk-beta/fe/foundation/primitives';
+import { Shape, Size, Tone } from '@wod-sdk-beta/fe/foundation/styles';
+import { Icon } from '@wod-sdk-beta/fe/foundation/icons';
+import { Activity, Ellipsis, Flag } from 'lucide-vue-next';
 import { computed, shallowRef } from 'vue';
-import type { CatalogKindModel, EventImage, EventModel, TrackingModel, WorkflowStageModel } from '../../contracts';
+import { DeadlineKind, EventAttendance, EventStatus, TrackingPriority } from '../../contracts';
 import {
+  DeadlineTone,
   deadlineDaysLeft,
   deadlineTone,
   eventMonthName,
@@ -17,12 +85,10 @@ import {
   nextDeadline,
   readEventWhen,
 } from '../dates/EventDates';
-import { eventTitle, safeHttpUrl } from '../facts/EventFactsText';
+import { eventTitle } from '../facts/EventFactsText';
 import { listingRemoved, sourceLabel } from '../facts/EventSources';
 import { EventsLabels } from '../text/EventsLabels';
-import { type EventsLocale } from '../text/EventsLocale';
 import { eventsText } from '../text/EventsMessages';
-import EventGlyph from './EventGlyph.vue';
 import type {
   EventCardActionsSlot,
   EventCardDetailSlot,
@@ -33,85 +99,28 @@ import type {
   EventCardTitleSlot,
 } from './EventMediaCardSlots';
 
-/**
- * Shows one event as an image-first card, the look of the SCFD Posts tab. The image (`facts.images[0]`) fills
- * the card; with none, or a failed one, a date tile shows the start's day, month and year on the brand gradient, the
- * same shape whether the start is dated, month-only or missing. Lower-case glass pills at the top start give the kind, the
- * stage when the event is tracked, cancelled, postponed or online when the facts say so, and removed. At the top end, a
- * menu holds the quick stages for an event at the default stage, and a mark shows a high priority. The text panel holds
- * the title (two lines), one line with the dates and the city, then the next open deadline in its tone, or else the
- * source names. The whole card opens the event; it is dimmed when cancelled, removed or past. Organizer, scope, cost,
- * the review state and the title's language tag stay on the event's page. Its image is `facts.images[0]` at its `url`;
- * a consumer that serves the stored copy named by `fileRef` passes `imageSrc`, which gives the source to try first: the
- * card falls back to the `url` (http or https only) when that source fails to load, and to the date tile when both do.
- *
- * Each zone takes a slot whose default is the content above, so a consumer swaps one zone and keeps the rest: `media`
- * (replaces the image), `fallback` (the tile shown with no media), `pills` (top start), `actions` (top end), `title`
- * (the heading's content), `meta` (the dates · city line) and `detail` (the deadline-or-sources line). Every slot
- * receives `{ event, tracking }` and the values its zone renders.
- */
+/** Renders one event as an image-first card, each zone of it replaceable through a slot. */
 defineOptions({ name: 'EventMediaCard' });
 
-const props = withDefaults(
-  defineProps<{
-    event: EventModel;
-    locale?: EventsLocale;
-    /** The person's calendar day, `YYYY-MM-DD`; the browser's by default. */
-    today?: string;
-    /** Shortens date ranges whose endpoints both fall in today's year. */
-    omitCurrentYearInRange?: boolean;
-    /** The catalog's kinds, to label the event's kind. */
-    kinds?: readonly CatalogKindModel[];
-    /** The event's own page; the title emits `open` on a plain click either way. */
-    href?: string;
-    /** The organization's tracking of the event. */
-    tracking?: TrackingModel | null;
-    /** The organization's workflow stages, to label the tracking's stage. */
-    stages?: readonly WorkflowStageModel[];
-    /** The workflow's default stage: an event at it, tracked or not, is still to triage and offers the quick stages. */
-    defaultStage?: string;
-    /** Whether a stored tracking record in the default stage gets a badge. */
-    showDefaultStageBadge?: boolean;
-    /** Moves the ongoing status from the dates line to an icon before the kind pill. */
-    showOngoingBadge?: boolean;
-    /** Stages offered in the top-end menu on an event at the default stage (Ocharo: shortlisted, skipped). */
-    quickStages?: readonly string[];
-    /** Whether the person may write tracking; the menu shows only then. */
-    canTrack?: boolean;
-    /** Whether a quick stage's write is running. */
-    trackPending?: boolean;
-    /** The viewer's IANA zone, to name the start time's zone only when it differs; the browser's by default. */
-    viewerZone?: string;
-    /**
-     * Gives the source to show for an image (`facts.images[index]`), such as the URL of the stored copy named by its
-     * `fileRef`; null keeps the image's own `url`. A source that fails to load falls back to the `url`, then to the date tile.
-     */
-    imageSrc?: (event: EventModel, image: EventImage, index: number) => string | null;
-    /** A CSS background-image for the built-in date tile. */
-    dateTileBackground?: (event: EventModel) => string;
-    /** Maximum height of the text panel, including its bottom padding. */
-    panelHeight?: string;
-  }>(),
-  {
-    locale: 'en',
-    today: undefined,
-    omitCurrentYearInRange: false,
-    kinds: undefined,
-    href: undefined,
-    tracking: null,
-    stages: undefined,
-    defaultStage: undefined,
-    showDefaultStageBadge: true,
-    showOngoingBadge: false,
-    quickStages: () => [],
-    canTrack: false,
-    trackPending: false,
-    viewerZone: undefined,
-    imageSrc: undefined,
-    dateTileBackground: undefined,
-    panelHeight: undefined,
-  },
-);
+const props = withDefaults(defineProps<EventMediaCardProps>(), {
+  locale: EventsLocale.En,
+  today: undefined,
+  isCurrentYearOmittedInRange: false,
+  kinds: undefined,
+  href: undefined,
+  tracking: null,
+  stages: undefined,
+  defaultStage: undefined,
+  showDefaultStageBadge: true,
+  showOngoingBadge: false,
+  quickStages: () => [],
+  canTrack: false,
+  isTrackPending: false,
+  viewerZone: undefined,
+  imageSrc: undefined,
+  dateTileBackground: undefined,
+  panelHeight: undefined,
+});
 
 const emit = defineEmits<{
   open: [id: string];
@@ -142,12 +151,12 @@ const titleId = computed(() => `event-media-card-${props.event.id}`);
 const lower = (text: string) => text.toLocaleLowerCase(props.locale);
 const lowerFirst = (text: string) => (text ? text.charAt(0).toLocaleLowerCase(props.locale) + text.slice(1) : text);
 
-/** The sources that failed to load, so the card moves on to the next one and then to the date tile. */
-const failedSources = shallowRef<readonly string[]>([]);
+/** Holds the sources that failed to load. */
+const failedSources = shallowRef<ReadonlyArray<string>>([]);
 const image = computed(() => {
   const curated = props.event.facts.images?.[0];
   if (!curated) return null;
-  const source = [props.imageSrc?.(props.event, curated, 0), safeHttpUrl(curated.url)].find(
+  const source = [props.imageSrc?.(props.event, curated, 0), UrlExtensions.safeWeb(curated.url)].find(
     (candidate): candidate is string => Boolean(candidate) && !failedSources.value.includes(candidate as string),
   );
   if (!source) return null;
@@ -161,12 +170,16 @@ const stageLabel = computed(() => {
   if (!stage.value || (!props.showDefaultStageBadge && stage.value === props.defaultStage)) return '';
   return EventsLabels.stage(stage.value, props.stages, props.locale);
 });
-const status = computed(() => props.event.facts.status ?? 'scheduled');
-const cancelled = computed(() => status.value === 'cancelled');
+const status = computed(() => props.event.facts.status ?? EventStatus.Scheduled);
+const cancelled = computed(() => status.value === EventStatus.Cancelled);
 const statusPill = computed(() =>
-  status.value === 'cancelled' || status.value === 'postponed' ? EventsLabels.status(status.value, props.locale) : '',
+  status.value === EventStatus.Cancelled || status.value === EventStatus.Postponed
+    ? EventsLabels.status(status.value, props.locale)
+    : '',
 );
-const online = computed(() => props.event.facts.attendance === 'online' || status.value === 'movedOnline');
+const online = computed(
+  () => props.event.facts.attendance === EventAttendance.Online || status.value === EventStatus.MovedOnline,
+);
 const removed = computed(() => listingRemoved(props.event));
 const finished = computed(() => isEventPast(props.event, day.value));
 const dimmed = computed(() => cancelled.value || removed.value || finished.value);
@@ -177,16 +190,12 @@ const atDefault = computed(
 const quick = computed(() =>
   props.canTrack && atDefault.value ? props.quickStages.filter((item) => item !== props.defaultStage) : [],
 );
-const highPriority = computed(() => props.tracking?.priority === 'high');
+const highPriority = computed(() => props.tracking?.priority === TrackingPriority.High);
 
-/**
- * The date tile's text: `big` the day number, or `?` once the start has no day; `month` the short month name, or the
- * "TBA" message once the start has no month; `small` the year, or the "this year" message when it is `today`'s year.
- * With no start at all `unknown` is true, `big` is `?` and `month` and `small` are empty: the tile shows one `?`.
- */
+/** Holds the date tile's text: the day or `?`, the month or "TBA", the year or "this year". */
 const tile = computed(() => {
   const start = readEventWhen(props.event.facts.starts);
-  if (start?.year === undefined) return { big: '?', month: '', small: '', unknown: true };
+  if (start?.year === undefined) return { big: '?', month: '', small: '', isUnknown: true };
   const currentYear = Number(day.value.slice(0, 4));
   return {
     big: start.day !== undefined ? String(start.day) : '?',
@@ -195,18 +204,18 @@ const tile = computed(() => {
         ? eventMonthName(start.month, props.locale)
         : eventsText('tileUnknownMonth', props.locale),
     small: start.year === currentYear ? eventsText('tileThisYear', props.locale) : String(start.year),
-    unknown: false,
+    isUnknown: false,
   };
 });
 
 const dates = computed(() =>
   formatEventDates(props.event, props.locale, {
     ...(props.viewerZone ? { viewerZone: props.viewerZone } : {}),
-    ...(props.omitCurrentYearInRange ? { omitYearForRangesIn: Number(day.value.slice(0, 4)) } : {}),
+    ...(props.isCurrentYearOmittedInRange ? { omitYearForRangesIn: Number(day.value.slice(0, 4)) } : {}),
   }),
 );
 const city = computed(() => props.event.facts.place?.city?.trim() ?? '');
-/** Whether a start day in the past (or today) still covers today; a month or a year estimate never reads as ongoing. */
+/** Whether a dated start, today or earlier, still covers today; a month or year estimate never does. */
 const ongoing = computed(() => {
   if (finished.value) return false;
   const start = eventWhenRange(props.event.facts.starts);
@@ -218,7 +227,7 @@ const hasPills = computed(() =>
   Boolean(ongoingBadge.value || kind.value || stageLabel.value || statusPill.value || online.value || removed.value),
 );
 
-/** Whether `date` (`YYYY-MM-DD`) lies 12 or more calendar months after `from`, the point where a day and month alone mislead. */
+/** Whether `date` (`YYYY-MM-DD`) lies 12 or more calendar months after `from`. */
 function yearsAway(date: string, from: string): boolean {
   const months =
     (Number(date.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(date.slice(5, 7)) - Number(from.slice(5, 7));
@@ -236,7 +245,7 @@ const deadline = computed(() => {
       ? `${parts.day} ${eventMonthName(parts.month, props.locale)}${yearsAway(range.first, day.value) ? ` ${parts.year}` : ''}`
       : formatEventWhen(next.at, props.locale);
   const label =
-    next.kind === 'application'
+    next.kind === DeadlineKind.Application
       ? lowerFirst(eventsText('applyBy', props.locale, { date }))
       : eventsText('deadlineKindBy', props.locale, {
           kind: lower(EventsLabels.deadline(next.kind, props.locale)),
@@ -245,7 +254,7 @@ const deadline = computed(() => {
   return {
     label,
     left: days === null ? '' : eventsText(days === 0 ? 'todayShort' : 'daysShort', props.locale, { count: days }),
-    tone: days === null ? 'upcoming' : deadlineTone(days),
+    tone: days === null ? DeadlineTone.Upcoming : deadlineTone(days),
   };
 });
 const sources = computed(() => [
@@ -255,7 +264,7 @@ const sources = computed(() => [
 ]);
 
 function follow(event: MouseEvent) {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!PressExtensions.isPlainClick(event)) return;
   event.preventDefault();
   emit('open', props.event.id);
 }
@@ -288,7 +297,7 @@ const track = (next: string) => emit('track', props.event.id, next);
           data-test="event-date-tile"
         >
           <div
-            v-if="tile.unknown"
+            v-if="tile.isUnknown"
             class="-mt-34 flex h-[6.875rem] max-w-full items-center justify-center px-4 text-center"
           >
             <span class="text-6xl leading-none font-semibold tabular-nums opacity-50" data-test="tile-unknown">?</span>
@@ -320,19 +329,20 @@ const track = (next: string) => emit('track', props.event.id, next);
         :kind="kind"
         :stage="stageLabel"
         :status="statusPill"
-        :ongoing="ongoingBadge"
-        :online="online"
-        :removed="removed"
+        :is-ongoing="ongoingBadge"
+        :is-online="online"
+        :is-removed="removed"
       >
         <div class="flex max-w-[10.5rem] flex-wrap items-center gap-1.5" data-test="event-pills">
           <Tooltip v-if="ongoingBadge">
             <InertPill
               :variant="InertPillVariant.GlassSuccess"
               class="aspect-square shrink-0 justify-center px-0 text-emerald-200"
-              v-bind="{ role: 'img', 'aria-label': eventsText('ongoing', locale) }"
+              role="img"
+              :aria-label="eventsText('ongoing', locale)"
               data-test="event-ongoing-badge"
             >
-              <EventGlyph name="activity" />
+              <Icon :icon="Activity" :size="16" />
             </InertPill>
             <template #content>{{ eventsText('ongoing', locale) }}</template>
           </Tooltip>
@@ -346,7 +356,7 @@ const track = (next: string) => emit('track', props.event.id, next);
             {{ lower(statusPill) }}
           </InertPill>
           <InertPill v-if="online" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-online">
-            {{ lower(EventsLabels.attendance('online', locale)) }}
+            {{ lower(EventsLabels.attendance(EventAttendance.Online, locale)) }}
           </InertPill>
           <InertPill v-if="removed" :variant="InertPillVariant.Tint" is-shrinkable data-test="event-removed">
             {{ lower(eventsText('sourceStateGone', locale)) }}
@@ -360,9 +370,9 @@ const track = (next: string) => emit('track', props.event.id, next);
         name="actions"
         :event="event"
         :tracking="tracking"
-        :high-priority="highPriority"
+        :is-high-priority="highPriority"
         :quick-stages="quick"
-        :pending="trackPending"
+        :is-pending="isTrackPending"
         :track="track"
       >
         <span
@@ -373,24 +383,24 @@ const track = (next: string) => emit('track', props.event.id, next);
           class="inline-flex size-8 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md"
           data-test="event-priority"
         >
-          <EventGlyph name="flag" :size="15" />
+          <Icon :icon="Flag" :size="15" />
         </span>
-        <DropdownMenu v-if="quick.length" placement="bottom-end">
+        <DropdownMenu v-if="quick.length" :placement="Placement.BottomEnd">
           <DropdownMenuTrigger as-child>
             <Button
-              variant="glass-surface"
-              tone="neutral"
-              size="sm"
-              shape="circle"
+              :variant="ButtonVariant.GlassSurface"
+              :tone="Tone.Neutral"
+              :size="Size.Sm"
+              :shape="Shape.Circle"
               class="max-sm:size-10"
               :aria-label="eventsText('stage', locale)"
-              :is-disabled="trackPending"
+              :is-disabled="isTrackPending"
               data-test="event-stage-menu"
             >
-              <EventGlyph name="more" :size="18" />
+              <Icon :icon="Ellipsis" :size="18" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent v-bind="{ 'aria-label': eventsText('stage', locale) }">
+          <DropdownMenuContent :aria-label="eventsText('stage', locale)">
             <MenuItem
               v-for="item in quick"
               :key="item"
@@ -438,11 +448,11 @@ const track = (next: string) => emit('track', props.event.id, next);
       :tracking="tracking"
       :dates="dates"
       :city="city"
-      :finished="finished"
-      :ongoing="ongoing"
+      :is-finished="finished"
+      :is-ongoing="ongoing"
     >
       <p class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] leading-5 text-white/75">
-        <!-- The dates keep their width up to the whole line; the city takes what is left and is the one that is cut. -->
+        <!-- The dates keep their width up to the whole line; the city takes what is left and is the one cut. -->
         <span class="max-w-full shrink-0 truncate" :title="dates" data-test="event-dates">{{ dates }}</span>
         <span
           v-if="finished || (ongoing && !showOngoingBadge)"
@@ -461,7 +471,7 @@ const track = (next: string) => emit('track', props.event.id, next);
       <p
         v-if="deadline"
         class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] leading-5"
-        :class="deadline.tone === 'urgent' ? 'text-red-300' : 'text-white/75'"
+        :class="deadline.tone === DeadlineTone.Urgent ? 'text-red-300' : 'text-white/75'"
         :data-tone="deadline.tone"
         data-test="event-deadline"
       >

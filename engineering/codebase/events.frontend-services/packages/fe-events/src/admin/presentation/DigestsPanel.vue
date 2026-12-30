@@ -1,60 +1,76 @@
+<script lang="ts">
+import { DigestChannelConstants, type DigestSpec, type WorkflowModel } from '../../contracts';
+import type { EventsClient } from '../../kit/client/CreateEventsClient';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for the panel of a catalog's digests. */
+export interface DigestsPanelProps {
+  /** Lists the digests and serves the editor and the history. */
+  readonly client: EventsClient;
+
+  /** Names the catalog whose events the digests send. */
+  readonly catalog: string;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Holds a new digest's fields, such as the product's default schedule and recipients. */
+  readonly defaults?: Partial<DigestSpec>;
+
+  /** Lists the channels to offer. */
+  readonly channels?: ReadonlyArray<string>;
+
+  /** Fixes each event's link to the product's own page. */
+  readonly linkTemplate?: string | null;
+
+  /** Holds the organization's stages for the editor's stage pickers; none reads its workflow through the client. */
+  readonly workflow?: Pick<WorkflowModel, 'stages' | 'defaultStage'> | null;
+}
+</script>
+
 <script setup lang="ts">
 import { Button, RefreshButton } from '@wod-sdk-beta/fe/presentation/actions';
 import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
+import { Size } from '@wod-sdk-beta/fe/foundation/styles';
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
-import { DigestChannelConstants, type DigestModel, type DigestSpec, type WorkflowModel } from '../../contracts';
-import type { EventsClient } from '../../kit/client/CreateEventsClient';
-import { useEventsRequest } from '../../kit/hooks/UseEventsRequest';
+import type { DigestModel } from '../../contracts';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
 import FailureNotice from '../../kit/presentation/FailureNotice.vue';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { EventsFailureContext } from '../../kit/text/EventsLabels';
 import { eventsText } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
 import { formatInZone } from '../digests/DigestDraft';
 import DigestEditor from './DigestEditor.vue';
 import DigestRunHistory from './DigestRunHistory.vue';
 
-/**
- * Manages the caller's organization's digests of one catalog (`events:admin`): the list with each next run in its own
- * zone, the editor of the chosen or a new digest, and its run history. The console's digests page and a product's
- * settings page (Ocharo's Telegram delivery, catalog `ocharo-fashion`) embed the same panel.
- */
+/** Renders the organization's digests of one catalog: the list, the editor of the chosen one and its runs. */
 defineOptions({ name: 'DigestsPanel' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    locale?: EventsLocale;
-    /** A new digest's fields, such as the product's default schedule and recipients. */
-    defaults?: Partial<DigestSpec>;
-    /** The channels to offer. */
-    channels?: readonly string[];
-    /** Fixes each event's link to the product's own page. */
-    linkTemplate?: string | null;
-    /** The organization's stages for the editor's stage pickers; none reads its workflow through the client. */
-    workflow?: Pick<WorkflowModel, 'stages' | 'defaultStage'> | null;
-  }>(),
-  {
-    locale: 'en',
-    defaults: () => ({}),
-    channels: () => [DigestChannelConstants.telegram],
-    linkTemplate: null,
-    workflow: null,
-  },
-);
+const props = withDefaults(defineProps<DigestsPanelProps>(), {
+  locale: EventsLocale.En,
+  defaults: () => ({}),
+  channels: () => [DigestChannelConstants.telegram],
+  linkTemplate: null,
+  workflow: null,
+});
 
-const list = useEventsRequest((signal) => props.client.listDigests(props.catalog, signal));
+provideSdkLocale(() => props.locale);
+
+const list = useSourceRequest(
+  (signal) => props.client.listDigests(props.catalog, signal),
+  [() => props.catalog, () => props.client],
+);
 const selected = shallowRef<string | null>(null);
 const creating = shallowRef(false);
 const history = useTemplateRef<InstanceType<typeof DigestRunHistory>>('history');
-/**
- * Whether the list of digests shows. One digest that is open already is the editor's own header (its name and next run),
- * so the list would say it twice; it comes back with a second digest, or while a new one is being written, to go back.
- */
+/** Whether the list of digests shows: with more than one, or while a new one is written beside another. */
 const showList = computed(() => {
   const count = list.value.value?.length ?? 0;
   return count > 1 || (creating.value && count > 0);
 });
+
+const failure = list.failure;
 
 async function load() {
   const digests = await list.run();
@@ -104,20 +120,20 @@ watch([() => props.catalog, () => props.client], () => {
     <header class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="digests-title" class="text-lg font-semibold">{{ eventsText('digests', locale) }}</h2>
       <div class="flex gap-2">
-        <RefreshButton size="md" :is-refreshing="list.pending.value" @click="load" />
-        <Button size="md" data-test="digest-new" @click="startNew">{{ eventsText('digestNew', locale) }}</Button>
+        <RefreshButton :size="Size.Md" :is-refreshing="list.isPending.value" @click="load" />
+        <Button :size="Size.Md" data-test="digest-new" @click="startNew">{{ eventsText('digestNew', locale) }}</Button>
       </div>
     </header>
 
-    <div v-if="list.pending.value && !list.value.value" class="space-y-2" aria-hidden="true">
+    <div v-if="list.isPending.value && !list.value.value && !failure" class="space-y-2" aria-hidden="true">
       <SkeletonState v-for="index in 2" :key="index" class="h-12 w-full" />
     </div>
     <FailureNotice
-      v-else-if="list.failure.value"
-      :failure="list.failure.value"
+      v-else-if="failure"
+      :failure="failure"
       :locale="locale"
-      context="admin"
-      retry
+      :context="EventsFailureContext.Admin"
+      can-retry
       @retry="load"
     />
     <template v-else>

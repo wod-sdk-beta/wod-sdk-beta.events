@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { CountryPicker } from '@wod-sdk-beta/fe/presentation/forms';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type FakeRequest, pickOption, problemResponse } from '@wod-sdk-beta/fe/testing';
 import type { EventImage, EventModel, TrackingModel, WorkflowModel } from '../src/contracts';
 import {
   distinctEventImages,
@@ -13,10 +14,10 @@ import {
   TrackingForm,
 } from '../src/kit';
 import { envelope, eventModel, fakeService } from './Fixtures';
-import { openPicker, panelLabels, pick, pickOption, submitted } from './Picker';
+import { openPicker, panelLabels, submitted } from './Picker';
 import { columnsAt, desktop, heightAt, maxWidthAt, phone, utilitiesAt } from './Viewport';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
@@ -49,8 +50,7 @@ const tracking = (extra: Partial<TrackingModel> = {}): TrackingModel => ({
   updatedAtUtc: '2026-11-02T10:00:00Z',
   ...extra,
 });
-const conflict = () =>
-  Response.json({ title: 'Conflict' }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } });
+const conflict = () => problemResponse(409, 'Conflict');
 const event = eventModel(
   'e1',
   {
@@ -77,8 +77,8 @@ const event = eventModel(
 );
 
 function router(put: () => Response = () => envelope(tracking({ revision: 4 }))) {
-  return (request: Request) => {
-    const path = new URL(request.url).pathname;
+  return (request: FakeRequest) => {
+    const path = request.url.pathname;
     if (path.endsWith('/workflow')) return envelope(workflow);
     if (path.endsWith('/history')) return envelope([]);
     if (request.method === 'PUT') return put();
@@ -87,7 +87,7 @@ function router(put: () => Response = () => envelope(tracking({ revision: 4 })))
 }
 
 describe('tracking form (PG15)', () => {
-  async function render(responder: (request: Request) => Response, props: Record<string, unknown> = {}) {
+  async function render(responder: (request: FakeRequest) => Response, props: Record<string, unknown> = {}) {
     const service = fakeService(responder);
     const wrapper = mount(TrackingForm, {
       props: { client: service.client, catalog: 'ocharo', eventId: 'e1', ...props },
@@ -123,7 +123,7 @@ describe('tracking form (PG15)', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    const body = await requests.find((request) => request.method === 'PUT')!.json();
+    const body = requests.find((request) => request.method === 'PUT')!.body as Record<string, unknown>;
     expect(body.fields).toEqual({ cost: '600 USD', sourceUrl: 'https://legacy.example.test/1', internal: 'keep' });
     expect(body.expectedRevision).toBe(3);
   });
@@ -154,19 +154,19 @@ describe('tracking form pickers (fe sdk SelectPicker)', () => {
     expect(document.querySelector('[role="dialog"] [role="listbox"]')).not.toBeNull();
     expect(document.querySelectorAll('select')).toHaveLength(0);
     expect(panelLabels()).toEqual(['Candidate', 'Shortlisted']);
-    await pickOption('Shortlisted');
+    await pickOption(stage(wrapper).element, 'Shortlisted');
 
     await openPicker(priority(wrapper).element);
     expect(panelLabels()).toEqual(['High', 'Normal', 'Low']);
-    await pickOption('Low');
+    await pickOption(priority(wrapper).element, 'Low');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('keeps the stage and the priority as their stored values and sends them on save', async () => {
     const { wrapper, requests } = await render();
 
-    await pick(stage(wrapper).element, 'Shortlisted');
-    await pick(priority(wrapper).element, 'High');
+    await pickOption(stage(wrapper).element, 'Shortlisted');
+    await pickOption(priority(wrapper).element, 'High');
 
     expect(stage(wrapper).text()).toContain('Shortlisted');
     expect(priority(wrapper).text()).toContain('High');
@@ -176,7 +176,7 @@ describe('tracking form pickers (fe sdk SelectPicker)', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    const body = await requests.find((request) => request.method === 'PUT')!.json();
+    const body = requests.find((request) => request.method === 'PUT')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ stage: 'shortlisted', priority: 'high', expectedRevision: 3 });
   });
 
@@ -201,7 +201,7 @@ describe('event detail (PG04, PG07, PG08, PG11, PG13, PG17)', () => {
         catalog: 'ocharo',
         eventId: 'e1',
         locale: 'ru',
-        trackable: true,
+        showTracking: true,
         viewerZone: 'Asia/Tashkent',
         regions: [{ key: 'local', label: { en: 'Local', ru: 'Местные' }, countries: ['UZ'] }],
         shownFields: [{ key: 'cost', label: { ru: 'Стоимость' } }],
@@ -232,7 +232,7 @@ describe('event detail (PG04, PG07, PG08, PG11, PG13, PG17)', () => {
     expect(wrapper.get('[data-test="event-field-cost"]').text()).toContain('500 USD');
     expect(wrapper.find('[data-test="event-calendar"]').exists()).toBe(true);
     expect(wrapper.find('textarea[name="field-internal"]').exists()).toBe(false);
-    expect(service.requests.some((request) => new URL(request.url).pathname.endsWith('/events/e1'))).toBe(false);
+    expect(service.requests.some((request) => request.url.pathname.endsWith('/events/e1'))).toBe(false);
   });
 });
 
@@ -320,7 +320,7 @@ describe('deadlines panel (PG14)', () => {
     wrappers.push(wrapper);
     await flushPromises();
 
-    expect(new URL(service.requests[0]!.url).searchParams.getAll('deadlineKinds')).toEqual(['application']);
+    expect(service.requests[0]!.url.searchParams.getAll('deadlineKinds')).toEqual(['application']);
     expect(wrapper.get('[data-test="deadline-when"]').text()).toBe('Apply by 20 Nov 2026');
     expect(wrapper.get('[data-test="deadline"] a').attributes('href')).toBe('/events/e1');
     expect(wrapper.get('[data-test="deadline"]').text()).toContain('Candidate');
@@ -347,9 +347,9 @@ describe('proposal form (PG04, PG16)', () => {
       props: {
         client: service.client,
         catalog: 'ocharo',
-        withDeadline: true,
-        withFoundAt: true,
-        privateCatalog: true,
+        hasDeadline: true,
+        hasFoundAt: true,
+        isPrivateCatalog: true,
         sourceField: 'sourceUrl',
         regions: [{ key: 'local', label: { en: 'Local' }, countries: ['UZ'] }],
         initialTracking: { stage: 'shortlisted', priority: 'high', fields: { cost: '100 USD' } },
@@ -370,15 +370,15 @@ describe('proposal form (PG04, PG16)', () => {
     await flushPromises();
 
     const [post, put] = service.requests;
-    expect(await post!.json()).toMatchObject({
+    expect(post!.body).toMatchObject({
       facts: {
         place: { country: 'UZ' },
         website: 'https://t.example.test/post/1',
         deadlines: [{ kind: 'application', at: { value: '2026-11-25', precision: 'day', certainty: 'announced' } }],
       },
     });
-    expect(new URL(put!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/new');
-    expect(await put!.json()).toEqual({
+    expect(put!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/new');
+    expect(put!.body).toEqual({
       stage: 'shortlisted',
       priority: 'high',
       fields: { cost: '100 USD', sourceUrl: 'https://t.example.test/post/1' },
@@ -392,7 +392,7 @@ describe('event facts country (CountryPicker)', () => {
   const regions = [
     { key: 'local', label: { en: 'Local' }, countries: ['uz'] },
     { key: 'regional', label: { en: 'Regional' }, countries: ['KZ', 'RU', 'UZ'] },
-    { key: 'international', label: { en: 'International' }, otherCountries: true },
+    { key: 'international', label: { en: 'International' }, hasOtherCountries: true },
   ];
 
   it('picks the country with the fe sdk picker and stores its alpha-2 code, with no two-letter hint', async () => {
@@ -436,7 +436,7 @@ describe('event facts pickers (fe sdk SelectPicker)', () => {
   ];
   const facts = async () => {
     const wrapper = mount(EventFactsFields, {
-      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, withStatus: true },
+      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, hasStatus: true },
     });
     wrappers.push(wrapper);
     await flushPromises();
@@ -452,7 +452,7 @@ describe('event facts pickers (fe sdk SelectPicker)', () => {
       await openPicker(wrapper.get(`[data-test="${hook}"]`).element);
       expect(document.querySelector('[role="dialog"] [role="listbox"]'), hook).not.toBeNull();
       expect(document.querySelectorAll('select'), hook).toHaveLength(0);
-      await pickOption(panelLabels().at(-1)!);
+      await pickOption(wrapper.get(`[data-test="${hook}"]`).element, panelLabels().at(-1)!);
     }
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
@@ -463,19 +463,19 @@ describe('event facts pickers (fe sdk SelectPicker)', () => {
 
     await openPicker(hook('facts-kind'));
     expect(panelLabels()).toEqual(['—', 'Runway show', 'Expo']);
-    await pickOption('Expo');
+    await pickOption(hook('facts-kind'), 'Expo');
     expect(lastDraft(wrapper)).toMatchObject({ kind: 'expo' });
 
     await openPicker(hook('facts-status'));
     expect(panelLabels()).toEqual(['Scheduled', 'Postponed', 'Rescheduled', 'Cancelled', 'Moved online']);
-    await pickOption('Cancelled');
+    await pickOption(hook('facts-status'), 'Cancelled');
     expect(lastDraft(wrapper)).toMatchObject({ status: 'cancelled' });
 
-    await pick(hook('starts-precision'), 'Day');
+    await pickOption(hook('starts-precision'), 'Day');
     expect(lastDraft(wrapper)).toMatchObject({ starts: { precision: 'day' } });
-    await pick(hook('starts-certainty'), 'Confirmed');
+    await pickOption(hook('starts-certainty'), 'Confirmed');
     expect(lastDraft(wrapper)).toMatchObject({ starts: { certainty: 'confirmed' } });
-    await pick(hook('ends-precision'), 'Year');
+    await pickOption(hook('ends-precision'), 'Year');
     expect(lastDraft(wrapper)).toMatchObject({ ends: { precision: 'year' } });
     // The picked keys are what a native form would submit: strings, as the draft keeps them.
     expect(wrapper.get('[data-test="facts-kind"]').text()).toContain('Expo');
@@ -495,13 +495,13 @@ describe('event facts pickers (fe sdk SelectPicker)', () => {
 
     expect(withKind.get('[data-test="facts-kind"]').text()).toContain('Runway show');
     expect(withKind.get('[data-test="starts-precision"]').text()).toContain('Не объявлено');
-    await pick(withKind.get('[data-test="facts-kind"]').element, '—');
+    await pickOption(withKind.get('[data-test="facts-kind"]').element, '—');
     expect(withKind.emitted('update:modelValue')!.at(-1)![0]).toMatchObject({ kind: '' });
   });
 
   it('locks every picker while the form is disabled', async () => {
     const wrapper = mount(EventFactsFields, {
-      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, withStatus: true, disabled: true },
+      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, hasStatus: true, isDisabled: true },
     });
     wrappers.push(wrapper);
 
@@ -629,7 +629,7 @@ describe('event detail on a phone and a desktop (events review #19-#23)', () => 
 
     expect(columnsAt(grid, phone)).toBe(1);
     expect(columnsAt(grid, desktop)).toBe(2);
-    // Two equal halves of a 1440 px page put the columns about 1150 px apart; the cap keeps them a reading distance apart.
+    // Equal halves of a 1440 px page put the columns about 1150 px apart; the cap keeps them a reading distance apart.
     expect(maxWidthAt(grid, desktop)).toBe(768);
   });
 });
@@ -646,9 +646,9 @@ describe('proposal form on a phone and a desktop (events review #30, #31)', () =
         catalog: 'ocharo',
         kinds,
         regions,
-        withDeadline: true,
-        withFoundAt: true,
-        privateCatalog: true,
+        hasDeadline: true,
+        hasFoundAt: true,
+        isPrivateCatalog: true,
         ...props,
       },
     });
@@ -694,7 +694,7 @@ describe('proposal form on a phone and a desktop (events review #30, #31)', () =
     expect(starts.attributes('placeholder')).toBe('Pick a precision first');
     expect(wrapper.get('input[name="ends-value"]').attributes('placeholder')).toBe('Pick a precision first');
 
-    await pick(wrapper.get('[data-test="starts-precision"]').element, 'Day');
+    await pickOption(wrapper.get('[data-test="starts-precision"]').element, 'Day');
     expect(wrapper.get<HTMLInputElement>('input[name="starts-value"]').element.disabled).toBe(false);
     expect(wrapper.get('input[name="starts-value"]').attributes('placeholder')).toBe('2026-03-14');
   });
@@ -702,7 +702,7 @@ describe('proposal form on a phone and a desktop (events review #30, #31)', () =
   it('#30: Kind takes the full row like the title, and shares it only beside a status', () => {
     const alone = open();
     const beside = mount(EventFactsFields, {
-      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, withStatus: true },
+      props: { modelValue: eventFactsDraft(undefined, 'en'), kinds, hasStatus: true },
     });
     wrappers.push(beside);
 

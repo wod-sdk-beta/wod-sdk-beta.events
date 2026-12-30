@@ -1,18 +1,7 @@
-import type { EventFacts, EventImage, EventOffer } from '../../contracts';
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
+import { EventsConstants, OfferKind, type EventFacts, type EventImage, type EventOffer } from '../../contracts';
 import { pickText, textLanguageTag, type EventsLocale } from '../text/EventsLocale';
 import { eventsText } from '../text/EventsMessages';
-
-/** Returns a normalized http(s) URL, or null for every other scheme (`javascript:`, `data:`, `file:` …). */
-export function safeHttpUrl(value: string | null | undefined): string | null {
-  const text = value?.trim();
-  if (!text || !/^https?:\/\//i.test(text)) return null;
-  try {
-    const url = new URL(text);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Names a country in `locale` by its ISO code, falling back to the code where the browser has no name. */
 export function countryName(code: string | null | undefined, locale: EventsLocale): string | null {
@@ -24,14 +13,10 @@ export function countryName(code: string | null | undefined, locale: EventsLocal
   }
 }
 
-/**
- * Names a language in `locale` from its tag, so a reader sees `Russian` and never `ru-Cyrl`: the script is named only
- * where the language has more than one in use (`uz-Cyrl` is `Uzbek (Cyrillic)`, `uz-Latn` just `Uzbek`). Null for a
- * blank tag and for `und`, the unknown language; the tag itself where the browser has no name for it.
- */
+/** Names a language tag in `locale`, such as `Uzbek (Cyrillic)` for `uz-Cyrl`; null for a blank tag and `und`. */
 export function languageName(tag: string | null | undefined, locale: EventsLocale): string | null {
   const text = tag?.trim();
-  if (!text || text.toLowerCase() === 'und') return null;
+  if (!text || text.toLowerCase() === EventsConstants.unknownLocale) return null;
   try {
     const name = new Intl.DisplayNames([locale], { type: 'language' }).of(new Intl.Locale(text).minimize().toString());
     return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : text;
@@ -42,7 +27,7 @@ export function languageName(tag: string | null | undefined, locale: EventsLocal
 
 /** The address an image is known by: normalized, with no fragment; the trimmed text when it is no http(s) address. */
 function imageAddress(url: string): string {
-  const href = safeHttpUrl(url);
+  const href = UrlExtensions.safeWeb(url);
   if (!href) return url.trim();
   const address = new URL(href);
   address.hash = '';
@@ -56,14 +41,10 @@ function imageAddress(url: string): string {
   return address.href;
 }
 
-/**
- * Lists an event's images once each, in order, with the index each has in `facts.images`: a later image that repeats an
- * earlier one's stored file (`fileRef`) or address (`url`) is the same photo again and drops out. The source link
- * (`sourceUrl`) is no identity, as every image of one listing shares it.
- */
+/** Lists an event's images once each with their index in `facts.images`; a repeated file or address drops out. */
 export function distinctEventImages(
-  images: readonly EventImage[] | undefined,
-): readonly { readonly image: EventImage; readonly index: number }[] {
+  images: ReadonlyArray<EventImage> | undefined,
+): ReadonlyArray<{ readonly image: EventImage; readonly index: number }> {
   const seen = new Set<string>();
   return (images ?? []).flatMap((image, index) => {
     const file = image.fileRef?.trim().toLowerCase();
@@ -78,11 +59,11 @@ export function distinctEventImages(
 export function formatEventPlace(
   facts: Pick<EventFacts, 'place'>,
   locale: EventsLocale,
-  options: { readonly venue?: boolean } = {},
+  options: { readonly showVenue?: boolean } = {},
 ): string {
   const place = facts.place;
   if (!place) return '';
-  return [options.venue === false ? null : place.venue, place.city, countryName(place.country, locale)]
+  return [options.showVenue === false ? null : place.venue, place.city, countryName(place.country, locale)]
     .filter((part): part is string => Boolean(part && part.trim()))
     .join(' · ');
 }
@@ -99,16 +80,13 @@ export function eventTitleLanguage(facts: Pick<EventFacts, 'title'>, locale: Eve
 
 const groupDigits = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 
-/** Writes an amount with its thousands grouped by a non-breaking space (`150 000`, `12.5`), the same in every browser. */
+/** Writes an amount with its thousands grouped by a non-breaking space, such as `150 000` or `12.5`. */
 export function formatAmount(value: number): string {
   const [whole = '', fraction] = String(value).split('.');
   return fraction ? `${groupDigits(whole)}.${fraction}` : groupDigits(whole);
 }
 
-/**
- * Writes an offer's price: `Free`, `100 000 – 300 000 UZS`, `150 000 UZS`, `from 150 000 UZS`, `up to 300 000 UZS`, or
- * `Price not stated` — never a 0 for unknown. Amounts and their currency never split over two lines.
- */
+/** Writes an offer's price: `Free`, a range, `from …`, `up to …` or `Price not stated`, never 0 for unknown. */
 export function formatOfferPrice(offer: EventOffer, locale: EventsLocale): string {
   if (offer.free) return eventsText('free', locale);
   const unit = offer.currency ? `\u00a0${offer.currency}` : '';
@@ -123,8 +101,8 @@ export function formatOfferPrice(offer: EventOffer, locale: EventsLocale): strin
   return eventsText('priceNotStated', locale);
 }
 
-/** Returns the ticket offer a card shows: the first ticket offer, else the first offer; null when the event has none. */
+/** Returns the first ticket offer, else the first offer; null when the event has none. */
 export function ticketOffer(facts: Pick<EventFacts, 'offers'>): EventOffer | null {
   const offers = facts.offers ?? [];
-  return offers.find((offer) => offer.kind === 'ticket') ?? offers[0] ?? null;
+  return offers.find((offer) => offer.kind === OfferKind.Ticket) ?? offers[0] ?? null;
 }

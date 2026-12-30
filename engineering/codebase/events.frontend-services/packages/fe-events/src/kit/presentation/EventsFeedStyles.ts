@@ -1,8 +1,4 @@
-/**
- * The sort trigger in the feed's actions row: pill-shaped, like the attention pills. The fe sdk's `SelectPickerTrigger`
- * brings the 40 px height (as tall as the row's other controls), the border and the field fill; this class sets the
- * shape only. Written whole, for the consumer's Tailwind scan of `dist`.
- */
+/** The sort trigger's pill shape; its height, border and fill come from the fe sdk's `SelectPickerTrigger`. */
 export const feedSortClass = 'rounded-full';
 
 /** An attention pill ("{n} deadlines in 14 days", the consumer's own): 40 px high on a phone, 32 px from `sm`. */

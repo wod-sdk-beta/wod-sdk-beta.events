@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { createFakeFetch, type FakeAnswer } from '@wod-sdk-beta/fe/testing';
 import type {
   EventFacts,
   EventModel,
@@ -80,15 +80,9 @@ export function observationModel(id: string, overrides: Partial<ObservationModel
   };
 }
 
-/** Answers each request with the next responder; records every request. */
-export function fakeService(...responders: ((request: Request) => Response | Promise<Response>)[]) {
-  const requests: Request[] = [];
-  const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
-    const request = new Request(input, init);
-    requests.push(request);
-    const responder = responders.length > 1 ? responders.shift() : responders[0];
-    return responder ? responder(request) : Response.json({ data: null });
-  });
+/** Builds an Events client over the sdk's fake `fetch`: each request takes the next answer, the last one repeating. */
+export function fakeService(...answers: Array<FakeAnswer>) {
+  const { fetch, requests } = createFakeFetch(answers);
   return { fetch, requests, client: createEventsClient({ baseUrl: serviceUrl, fetch, csrfToken: () => 'csrf-1' }) };
 }
 
@@ -119,40 +113,5 @@ export function facetsModel(total: number, overrides: Partial<TrackingFacetsMode
     sources: [facetCount('afisha', 1, 'Afisha'), facetCount('curated', 1)],
     openDeadline: { before: '2026-12-10', count: 1 },
     ...overrides,
-  };
-}
-
-/**
- * Replaces `IntersectionObserver` with one that reports nothing until `fire()` says the sentinel scrolled into view;
- * `fire()` reports to every observer still watching an element. Undo it with `vi.unstubAllGlobals()`.
- */
-export function stubIntersectionObserver() {
-  const live = new Set<{ callback: IntersectionObserverCallback; targets: Element[] }>();
-  class FakeObserver {
-    private readonly record: { callback: IntersectionObserverCallback; targets: Element[] };
-    constructor(callback: IntersectionObserverCallback) {
-      this.record = { callback, targets: [] };
-      live.add(this.record);
-    }
-    observe(target: Element) {
-      this.record.targets.push(target);
-    }
-    unobserve() {}
-    disconnect() {
-      live.delete(this.record);
-    }
-    takeRecords() {
-      return [];
-    }
-  }
-  vi.stubGlobal('IntersectionObserver', FakeObserver);
-  return {
-    watching: () => [...live].filter((record) => record.targets.length > 0).length,
-    fire() {
-      for (const record of [...live]) {
-        const entries = record.targets.map((target) => ({ isIntersecting: true, target }) as IntersectionObserverEntry);
-        if (entries.length) record.callback(entries, record as unknown as IntersectionObserver);
-      }
-    },
   };
 }

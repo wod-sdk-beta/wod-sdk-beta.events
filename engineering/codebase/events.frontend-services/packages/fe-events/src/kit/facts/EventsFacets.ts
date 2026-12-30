@@ -1,11 +1,5 @@
 import type { TrackingFacetCount } from '../../contracts/TrackingModels';
 
-/**
- * The neutral shape of the feed's filters: what `useEventsFilters` hands a page's own filter bar. They carry no rendering
- * (no icons, no component props), so any bar can read them; the fe sdk ships input primitives only, and each product
- * builds its bar from them.
- */
-
 /** Defines how a facet takes its value: one, several, or on-off. */
 export const EventsFacetKind = {
   /** Refers to at most one chosen value; choosing the chosen one again clears it. */
@@ -16,6 +10,32 @@ export const EventsFacetKind = {
   Toggle: 'toggle',
 } as const;
 export type EventsFacetKind = (typeof EventsFacetKind)[keyof typeof EventsFacetKind];
+
+/** Defines the facets the filter state offers, each by its key in the selection. */
+export const EventsFacetKey = {
+  /** Refers to the consumer's regions. */
+  Scope: 'scope',
+  /** Refers to the event's kind. */
+  Kind: 'kind',
+  /** Refers to the tracking's stage. */
+  Stage: 'stage',
+  /** Refers to the switch that shows the hidden stages. */
+  Hidden: 'hidden',
+  /** Refers to the event's city. */
+  City: 'city',
+  /** Refers to the event's source. */
+  Source: 'source',
+  /** Refers to the event's country. */
+  Country: 'country',
+  /** Refers to the high-priority switch. */
+  Priority: 'priority',
+  /** Refers to the switch for events with a deadline soon. */
+  Deadline: 'deadline',
+  /** Refers to the date preset. */
+  When: 'when',
+} as const;
+
+export type EventsFacetKey = (typeof EventsFacetKey)[keyof typeof EventsFacetKey];
 
 /** Defines where a bar offers a facet. */
 export const EventsFacetPlacement = {
@@ -41,7 +61,7 @@ export interface EventsFacetOption {
 /** Defines what every facet carries, whatever its kind. */
 interface EventsFacetBase {
   /** The facet's key in the selection. */
-  readonly key: string;
+  readonly key: EventsFacetKey;
   /** The facet's name: the group's accessible name, the picker's heading and the prefix of its chips. */
   readonly label: string;
   /** Whether the facet sits in the bar or behind its "Filters" button. */
@@ -51,15 +71,15 @@ interface EventsFacetBase {
 /** Defines a facet that offers choices: a named dimension rows are filtered by, with the values the reader sees. */
 export interface EventsChoiceFacet extends EventsFacetBase {
   /** Whether the facet takes one value or several. */
-  readonly kind: Exclude<EventsFacetKind, 'toggle'>;
+  readonly kind: Exclude<EventsFacetKind, typeof EventsFacetKind.Toggle>;
   /** The choices, in display order. */
-  readonly options: readonly EventsFacetOption[];
+  readonly options: ReadonlyArray<EventsFacetOption>;
 }
 
 /** Defines a facet with one on-or-off value ("High priority", "Show skipped") and no options. */
 export interface EventsToggleFacet extends EventsFacetBase {
   /** Marks the facet as an on-off switch; its selection value is `true` while on, and the key is absent while off. */
-  readonly kind: 'toggle';
+  readonly kind: typeof EventsFacetKind.Toggle;
   /** How many rows turning the toggle on would match; absent without the server's counts. */
   readonly count?: number;
 }
@@ -67,9 +87,7 @@ export interface EventsToggleFacet extends EventsFacetBase {
 /** Defines one facet: a choice facet (`single`, `multi`) or a `toggle`, told apart by `kind`. */
 export type EventsFacet = EventsChoiceFacet | EventsToggleFacet;
 
-/**
- * The chosen values by facet key: a string for a `single` facet, an array for a `multi` one, `true` for a `toggle`.
- * A facet with nothing chosen has no key.
- */
-export type EventsFilterSelection = Readonly<Record<string, string | readonly string[] | boolean | null | undefined>>;
-
+/** The picks by facet key: a string (`single`), an array (`multi`) or `true` (`toggle`); absent when none. */
+export type EventsFilterSelection = Readonly<
+  Record<string, string | ReadonlyArray<string> | boolean | null | undefined>
+>;

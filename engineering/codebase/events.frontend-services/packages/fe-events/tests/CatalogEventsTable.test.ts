@@ -1,10 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '@wod-sdk-beta/fe/testing';
 import { CatalogEventsTable } from '../src/admin';
 import { envelope, eventModel, fakeService } from './Fixtures';
-import { openPicker, panelLabels, pickOption, submitted } from './Picker';
+import { openPicker, panelLabels, submitted } from './Picker';
+import { desktop, utilitiesAt } from './Viewport';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   vi.unstubAllGlobals();
@@ -19,6 +21,14 @@ async function render(...responders: Parameters<typeof fakeService>) {
 }
 
 describe('catalog events table', () => {
+  it('keeps the dates, the updated time and the row actions on one line each on a desktop', async () => {
+    const { wrapper } = await render(() => envelope({ items: [eventModel('e1')], nextCursor: null }));
+
+    const cells = wrapper.get('[data-test="catalog-event-row"]').findAll('td');
+    for (const cell of [cells[1]!, cells.at(-2)!, cells.at(-1)!])
+      expect(utilitiesAt(cell.element, desktop)).toContain('whitespace-nowrap');
+  });
+
   it('shows who auto-accepted an event and why', async () => {
     const event = eventModel(
       'e1',
@@ -63,7 +73,7 @@ describe('catalog events table', () => {
     await flushPromises();
 
     expect(confirm).toHaveBeenCalledOnce();
-    expect(requests[1]!.url).toContain('/review/e3/reopen?expectedRevision=4');
+    expect(requests[1]!.url.href).toContain('/review/e3/reopen?expectedRevision=4');
     expect(requests).toHaveLength(3);
   });
 
@@ -80,12 +90,12 @@ describe('catalog events table', () => {
     expect(document.querySelectorAll('select')).toHaveLength(0);
     expect(panelLabels()).toEqual(['All states', 'Awaiting review', 'Published', 'Rejected', 'Archived']);
     const before = requests.length;
-    await pickOption('Published');
+    await pickOption(trigger.element, 'Published');
     await flushPromises();
 
     expect(trigger.text()).toContain('Published');
     expect(submitted(wrapper.element, 'review')).toBe('published');
     expect(requests.length).toBe(before + 1);
-    expect(new URL(requests.at(-1)!.url).searchParams.get('review')).toBe('published');
+    expect(requests.at(-1)!.url.searchParams.get('review')).toBe('published');
   });
 });

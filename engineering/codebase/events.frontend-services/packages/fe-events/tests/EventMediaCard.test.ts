@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { Activity } from 'lucide-vue-next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 import type {
@@ -13,14 +14,14 @@ import { EventMediaCard } from '../src/kit';
 import { eventModel, sourceModel } from './Fixtures';
 import { desktop, phone, utilitiesAt } from './Viewport';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
 });
 
-const kinds: CatalogKindModel[] = [{ key: 'runway', label: { en: 'Runway Show', ru: 'Показ мод' } }];
-const stages: WorkflowStageModel[] = [
+const kinds: Array<CatalogKindModel> = [{ key: 'runway', label: { en: 'Runway Show', ru: 'Показ мод' } }];
+const stages: Array<WorkflowStageModel> = [
   { key: 'candidate', label: { en: 'Candidate' }, class: 'open' },
   { key: 'shortlisted', label: { en: 'Shortlisted' }, class: 'active' },
   { key: 'skipped', label: { en: 'Skipped' }, class: 'lost' },
@@ -139,7 +140,7 @@ describe('event media card', () => {
 
     expect(firstPill.attributes('data-test')).toBe('event-ongoing-badge');
     expect(firstPill.attributes('aria-label')).toBe('идёт сейчас');
-    expect(firstPill.find('[data-glyph="activity"]').exists()).toBe(true);
+    expect(firstPill.findComponent(Activity).exists()).toBe(true);
     expect(card.find('[data-test="event-ongoing"]').exists()).toBe(false);
     expect(card.get('[data-test="event-dates"] + [data-test="event-city"]').text()).toBe('Tashkent');
   });
@@ -519,7 +520,7 @@ describe('event media card', () => {
   });
 
   it('disables the menu while a write runs', () => {
-    const wrapper = render(build(), { ...triage, trackPending: true });
+    const wrapper = render(build(), { ...triage, isTrackPending: true });
 
     expect(wrapper.get('[data-test="event-stage-menu"]').attributes('disabled')).toBeDefined();
   });
@@ -644,7 +645,7 @@ describe('event media card zone slots', () => {
 
   it('fallback replaces the date tile with the tile in scope', () => {
     const wrapper = renderWith({
-      fallback: (scope: { tile: { big: string; month: string; small: string; unknown: boolean } }) =>
+      fallback: (scope: { tile: { big: string; month: string; small: string; isUnknown: boolean } }) =>
         h('div', { 'data-test': 'custom-fallback' }, `${scope.tile.big} ${scope.tile.month} ${scope.tile.small}`),
     });
 
@@ -655,11 +656,11 @@ describe('event media card zone slots', () => {
   it('pills replaces the pills with the labels in scope, and shows for an event with none', () => {
     const wrapper = renderWith(
       {
-        pills: (scope: { kind: string; stage: string; status: string; online: boolean; removed: boolean }) =>
+        pills: (scope: { kind: string; stage: string; status: string; isOnline: boolean; isRemoved: boolean }) =>
           h(
             'div',
             { 'data-test': 'custom-pills' },
-            JSON.stringify(scope, ['kind', 'stage', 'status', 'online', 'removed']),
+            JSON.stringify(scope, ['kind', 'stage', 'status', 'isOnline', 'isRemoved']),
           ),
       },
       build({ status: 'cancelled', attendance: 'online' }),
@@ -671,8 +672,8 @@ describe('event media card zone slots', () => {
       kind: 'Runway Show',
       stage: 'Shortlisted',
       status: 'Cancelled',
-      online: true,
-      removed: false,
+      isOnline: true,
+      isRemoved: false,
     });
     const bare = renderWith({ pills: () => h('div', { 'data-test': 'bare-pills' }, 'x') }, build({ kind: '' }));
     expect(bare.find('[data-test="bare-pills"]').exists()).toBe(true);
@@ -681,11 +682,15 @@ describe('event media card zone slots', () => {
   it('actions replaces the mark and menu, gets the quick stages and a track function that emits track', async () => {
     const wrapper = renderWith(
       {
-        actions: (scope: { quickStages: readonly string[]; highPriority: boolean; track: (stage: string) => void }) =>
+        actions: (scope: {
+          quickStages: ReadonlyArray<string>;
+          isHighPriority: boolean;
+          track: (stage: string) => void;
+        }) =>
           h(
             'button',
             { type: 'button', 'data-test': 'custom-action', onClick: () => scope.track('skipped') },
-            `${scope.quickStages.join(',')}|${scope.highPriority}`,
+            `${scope.quickStages.join(',')}|${scope.isHighPriority}`,
           ),
       },
       build(),
@@ -724,8 +729,8 @@ describe('event media card zone slots', () => {
 
   it('meta replaces the dates and city line with the dates, city and state in scope', () => {
     const wrapper = renderWith({
-      meta: (scope: { dates: string; city: string; finished: boolean; ongoing: boolean }) =>
-        h('p', { 'data-test': 'custom-meta' }, `${scope.dates}|${scope.city}|${scope.finished}|${scope.ongoing}`),
+      meta: (scope: { dates: string; city: string; isFinished: boolean; isOngoing: boolean }) =>
+        h('p', { 'data-test': 'custom-meta' }, `${scope.dates}|${scope.city}|${scope.isFinished}|${scope.isOngoing}`),
     });
 
     expect(wrapper.find('[data-test="event-dates"]').exists()).toBe(false);
@@ -741,7 +746,7 @@ describe('event media card zone slots', () => {
       {
         detail: (scope: {
           deadline: { label: string; left: string; tone: string } | null;
-          sources: readonly string[];
+          sources: ReadonlyArray<string>;
         }) =>
           h(
             'p',

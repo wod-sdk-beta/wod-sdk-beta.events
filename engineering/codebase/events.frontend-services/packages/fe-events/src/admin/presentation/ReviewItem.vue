@@ -1,39 +1,64 @@
+<script lang="ts">
+import type { CatalogKindModel, ReviewItemModel } from '../../contracts';
+import type { EventsClient } from '../../kit/client/CreateEventsClient';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for one entry of the review queue. */
+export interface ReviewItemProps {
+  /** Takes the reviewer's decisions. */
+  readonly client: EventsClient;
+
+  /** Names the catalog reviewed. */
+  readonly catalog: string;
+
+  /** Holds the event and its observations. */
+  readonly item: ReviewItemModel;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Lists the catalog's kinds, for the labels and the editor. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+}
+</script>
+
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
-import { computed, shallowRef } from 'vue';
-import type { CatalogKindModel, EventFacts, EventModel, ObservationModel, ReviewItemModel } from '../../contracts';
-import type { EventsClient, EventsResult } from '../../kit/client/CreateEventsClient';
-import type { EventsFailure } from '../../kit/client/EventsFailure';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import {
+  InertPill,
+  InertPillVariant,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@wod-sdk-beta/fe/presentation/display';
+import { RadioField, RadioGroup, SearchInput } from '@wod-sdk-beta/fe/presentation/forms';
+import { ButtonType } from '@wod-sdk-beta/fe/foundation/dom';
+import { Size, Tone } from '@wod-sdk-beta/fe/foundation/styles';
+import { computed, shallowRef, useId, watch } from 'vue';
+import { EventReviewState, type EventFacts, type EventModel, type ObservationModel } from '../../contracts';
+import type { EventsResult } from '../../kit/client/CreateEventsClient';
+import { EventsFailureReason } from '../../kit/client/EventsFailure';
 import { formatEventDates } from '../../kit/dates/EventDates';
 import { eventTitle, formatEventPlace } from '../../kit/facts/EventFactsText';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
 import FailureNotice from '../../kit/presentation/FailureNotice.vue';
-import { EventsLabels } from '../../kit/text/EventsLabels';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { EventsFailureContext, EventsLabels } from '../../kit/text/EventsLabels';
 import { eventsText, type EventsMessageKey } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
 import { factChanges } from '../review/FactsChanges';
+import { ReviewMode, type ApplyMode } from '../review/ReviewMode';
 import EventSourcesPanel from './EventSourcesPanel.vue';
 import ReviewAttribution from './ReviewAttribution.vue';
 import ObservationEvidence from './ObservationEvidence.vue';
 import ReviewFactsEditor from './ReviewFactsEditor.vue';
 
-/**
- * Reviews one queue entry. A candidate is accepted (as is or with edits), rejected, or merged into a published event; a
- * published event's pending changes are applied (as proposed or with edits) or dismissed. A source another source's
- * event took in is split off into a candidate of its own. Each observation's evidence sits beside the decision.
- */
+/** Renders one queue entry with its evidence and the reviewer's decisions on it. */
 defineOptions({ name: 'ReviewItem' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    item: ReviewItemModel;
-    locale?: EventsLocale;
-    kinds?: readonly CatalogKindModel[];
-  }>(),
-  { locale: 'en', kinds: undefined },
-);
+const props = withDefaults(defineProps<ReviewItemProps>(), { locale: EventsLocale.En, kinds: undefined });
 
 const emit = defineEmits<{
   /** Fires after a decision landed, with the message to show; the queue reloads. */
@@ -42,92 +67,115 @@ const emit = defineEmits<{
   stale: [];
 }>();
 
-type Mode = 'idle' | 'acceptEdit' | 'merge' | 'confirmReject' | `apply:${string}`;
+provideSdkLocale(() => props.locale);
 
-const mode = shallowRef<Mode>('idle');
-const pending = shallowRef(false);
-const failure = shallowRef<EventsFailure | null>(null);
+const mode = shallowRef<ReviewMode>(ReviewMode.Idle);
+const applyMode = (observationId: string): ApplyMode => `apply:${observationId}`;
 const mergeText = shallowRef('');
-const mergeResults = shallowRef<readonly EventModel[]>([]);
 const mergeTarget = shallowRef<EventModel | null>(null);
+/* Ties the search's label to it: the field holds a clear button, so a wrapping label would name it too. */
+const mergeSearchId = useId();
 
 const event = computed(() => props.item.event);
 const observations = computed(() => props.item.observations ?? []);
-const isCandidate = computed(() => event.value.review === 'candidate');
+const isCandidate = computed(() => event.value.review === EventReviewState.Candidate);
 const pendingChanges = computed(() => observations.value.filter((observation) => observation.proposed));
 const place = computed(() => formatEventPlace(event.value.facts, props.locale));
 
-async function act<T>(call: EventsResult<T>, message: EventsMessageKey) {
-  pending.value = true;
-  failure.value = null;
-  const result = await call;
-  pending.value = false;
-  if (result.ok) {
-    mode.value = 'idle';
+/* Keyed by the event's id: the same entry read again keeps what its actions said. */
+const sources = [() => props.catalog, () => props.item.event.id, () => props.client];
+const decision = useSourceRequest(
+  (_signal, decide: () => EventsResult<EventModel | ObservationModel>) => decide(),
+  sources,
+);
+const search = useSourceRequest(
+  (signal) =>
+    props.client.listEvents(
+      props.catalog,
+      { review: EventReviewState.Published, text: mergeText.value.trim() || undefined, limit: 10 },
+      signal,
+    ),
+  sources,
+);
+const isPending = decision.isPending;
+/** Holds the failed decision to show; a cancelled one says nothing. */
+const decisionFailure = computed(() =>
+  decision.failure.value?.reason === EventsFailureReason.Cancelled ? null : decision.failure.value,
+);
+const searchFailure = search.failure;
+const mergeResults = computed(() => (search.value.value?.items ?? []).filter((item) => item.id !== event.value.id));
+
+async function act(decide: () => EventsResult<EventModel | ObservationModel>, message: EventsMessageKey) {
+  if (await decision.run(decide)) {
+    mode.value = ReviewMode.Idle;
     emit('resolved', message);
     return;
   }
-  if (result.failure.reason === 'cancelled') return;
-  failure.value = result.failure;
-  if (result.failure.reason === 'conflict' || result.failure.reason === 'notFound') emit('stale');
+  // A run left behind by another entry leaves no failure here.
+  const reason = decision.failure.value?.reason;
+  if (reason === EventsFailureReason.Conflict || reason === EventsFailureReason.NotFound) emit('stale');
 }
 
 const accept = (facts?: EventFacts) =>
   act(
-    props.client.acceptEvent(props.catalog, event.value.id, {
-      expectedRevision: event.value.revision,
-      ...(facts ? { facts } : {}),
-    }),
+    () =>
+      props.client.acceptEvent(props.catalog, event.value.id, {
+        expectedRevision: event.value.revision,
+        ...(facts ? { facts } : {}),
+      }),
     'accepted',
   );
 
 function reject() {
-  if (mode.value !== 'confirmReject') {
-    mode.value = 'confirmReject';
+  if (mode.value !== ReviewMode.ConfirmReject) {
+    mode.value = ReviewMode.ConfirmReject;
     return;
   }
-  void act(props.client.rejectEvent(props.catalog, event.value.id, event.value.revision), 'rejected');
+  void act(() => props.client.rejectEvent(props.catalog, event.value.id, event.value.revision), 'rejected');
 }
 
-async function searchMergeTargets() {
-  const result = await props.client.listEvents(props.catalog, {
-    review: 'published',
-    text: mergeText.value.trim() || undefined,
-    limit: 10,
-  });
-  if (result.ok) mergeResults.value = result.value.items.filter((item) => item.id !== event.value.id);
-  else failure.value = result.failure;
+function pickMergeTarget(id: string | null) {
+  mergeTarget.value = mergeResults.value.find((target) => target.id === id) ?? null;
 }
 
 function merge() {
   const target = mergeTarget.value;
   if (!target) return;
   void act(
-    props.client.mergeEvent(props.catalog, event.value.id, {
-      intoId: target.id,
-      expectedRevision: event.value.revision,
-      intoExpectedRevision: target.revision,
-    }),
+    () =>
+      props.client.mergeEvent(props.catalog, event.value.id, {
+        intoId: target.id,
+        expectedRevision: event.value.revision,
+        intoExpectedRevision: target.revision,
+      }),
     'merged',
   );
 }
 
 const apply = (observation: ObservationModel, facts?: EventFacts) =>
   act(
-    props.client.applyChange(props.catalog, observation.id, {
-      expectedRevision: event.value.revision,
-      ...(facts ? { facts } : {}),
-    }),
+    () =>
+      props.client.applyChange(props.catalog, observation.id, {
+        expectedRevision: event.value.revision,
+        ...(facts ? { facts } : {}),
+      }),
     'applied',
   );
 const dismiss = (observation: ObservationModel) =>
-  act(props.client.dismissChange(props.catalog, observation.id), 'dismissed');
+  act(() => props.client.dismissChange(props.catalog, observation.id), 'dismissed');
 
 function openMerge() {
-  mode.value = 'merge';
+  mode.value = ReviewMode.Merge;
   mergeTarget.value = null;
-  void searchMergeTargets();
+  void search.run();
 }
+
+// A standalone entry may be handed another event: what was opened and picked for the older one goes with it.
+watch(sources, () => {
+  mode.value = ReviewMode.Idle;
+  mergeText.value = '';
+  mergeTarget.value = null;
+});
 </script>
 
 <template>
@@ -141,7 +189,7 @@ function openMerge() {
         <InertPill :variant="isCandidate ? InertPillVariant.Warning : InertPillVariant.Info">
           {{
             isCandidate
-              ? EventsLabels.review('candidate', locale)
+              ? EventsLabels.review(EventReviewState.Candidate, locale)
               : eventsText('pendingChanges', locale, { count: pendingChanges.length })
           }}
         </InertPill>
@@ -158,7 +206,18 @@ function openMerge() {
       <ReviewAttribution :event="event" :locale="locale" />
     </header>
 
-    <FailureNotice v-if="failure" :failure="failure" :locale="locale" context="review" />
+    <FailureNotice
+      v-if="decisionFailure"
+      :failure="decisionFailure"
+      :locale="locale"
+      :context="EventsFailureContext.Review"
+    />
+    <FailureNotice
+      v-if="searchFailure"
+      :failure="searchFailure"
+      :locale="locale"
+      :context="EventsFailureContext.Review"
+    />
 
     <EventSourcesPanel
       :client="client"
@@ -171,61 +230,79 @@ function openMerge() {
 
     <template v-if="isCandidate">
       <div class="flex flex-wrap gap-2">
-        <Button size="sm" :is-loading="pending && mode === 'idle'" :is-disabled="pending" @click="accept()">
+        <Button
+          :size="Size.Sm"
+          :is-loading="isPending && mode === ReviewMode.Idle"
+          :is-disabled="isPending"
+          @click="accept()"
+        >
           {{ eventsText('accept', locale) }}
         </Button>
-        <Button size="sm" variant="outline" :is-disabled="pending" @click="mode = 'acceptEdit'">
+        <Button
+          :size="Size.Sm"
+          :variant="ButtonVariant.Outline"
+          :is-disabled="isPending"
+          @click="mode = ReviewMode.AcceptEdit"
+        >
           {{ eventsText('acceptWithEdits', locale) }}
         </Button>
-        <Button size="sm" variant="outline" :is-disabled="pending" @click="openMerge">
+        <Button :size="Size.Sm" :variant="ButtonVariant.Outline" :is-disabled="isPending" @click="openMerge">
           {{ eventsText('mergeInto', locale) }}
         </Button>
-        <Button size="sm" variant="ghost" tone="danger" :is-disabled="pending" @click="reject">
-          {{ mode === 'confirmReject' ? eventsText('confirmReject', locale) : eventsText('reject', locale) }}
+        <Button
+          :size="Size.Sm"
+          :variant="ButtonVariant.Ghost"
+          :tone="Tone.Danger"
+          :is-disabled="isPending"
+          @click="reject"
+        >
+          {{ mode === ReviewMode.ConfirmReject ? eventsText('confirmReject', locale) : eventsText('reject', locale) }}
         </Button>
       </div>
       <ReviewFactsEditor
-        v-if="mode === 'acceptEdit'"
+        v-if="mode === ReviewMode.AcceptEdit"
         :facts="event.facts"
         :submit-label="eventsText('accept', locale)"
         :locale="locale"
         :kinds="kinds"
-        :pending="pending"
+        :is-pending="isPending"
         @submit="accept"
-        @cancel="mode = 'idle'"
+        @cancel="mode = ReviewMode.Idle"
       />
-      <div v-if="mode === 'merge'" class="space-y-3 rounded-md border border-border p-3" data-test="merge-panel">
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="searchMergeTargets">
-          <label class="flex flex-1 flex-col gap-1 text-sm">
-            <span class="text-muted-foreground">{{ eventsText('mergeSearch', locale) }}</span>
-            <input
-              v-model="mergeText"
-              name="merge-search"
-              type="search"
-              class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-              autocomplete="off"
-            />
-          </label>
-          <Button type="submit" size="sm" variant="outline">{{ eventsText('refresh', locale) }}</Button>
+      <div
+        v-if="mode === ReviewMode.Merge"
+        class="flex flex-col gap-3 rounded-md border border-border p-3"
+        data-test="merge-panel"
+      >
+        <form class="flex flex-wrap items-end gap-2" @submit.prevent="search.run()">
+          <div class="flex flex-1 flex-col gap-1 text-sm">
+            <label :for="mergeSearchId" class="text-muted-foreground">{{ eventsText('mergeSearch', locale) }}</label>
+            <SearchInput :id="mergeSearchId" v-model="mergeText" name="merge-search" autocomplete="off" />
+          </div>
+          <Button :type="ButtonType.Submit" :size="Size.Sm" :variant="ButtonVariant.Outline">
+            {{ eventsText('refresh', locale) }}
+          </Button>
         </form>
-        <fieldset class="space-y-1">
-          <label v-for="target in mergeResults" :key="target.id" class="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="merge-target"
-              :value="target.id"
-              :checked="mergeTarget?.id === target.id"
-              @change="mergeTarget = target"
-            />
-            <span>{{ eventTitle(target.facts, locale) }}</span>
-            <span class="text-muted-foreground">· {{ formatEventDates(target, locale) }}</span>
-          </label>
-        </fieldset>
+        <RadioGroup
+          name="merge-target"
+          :model-value="mergeTarget?.id ?? null"
+          :aria-label="eventsText('merge', locale)"
+          @update:model-value="pickMergeTarget"
+        >
+          <RadioField v-for="target in mergeResults" :key="target.id" :value="target.id" wrapper-class="items-center">
+            <template #label>
+              <span>{{ eventTitle(target.facts, locale) }}</span>
+              <span class="font-normal text-muted-foreground"> · {{ formatEventDates(target, locale) }}</span>
+            </template>
+          </RadioField>
+        </RadioGroup>
         <div class="flex gap-2">
-          <Button size="sm" :is-disabled="!mergeTarget || pending" :is-loading="pending" @click="merge">
+          <Button :size="Size.Sm" :is-disabled="!mergeTarget || isPending" :is-loading="isPending" @click="merge">
             {{ eventsText('merge', locale) }}
           </Button>
-          <Button size="sm" variant="ghost" @click="mode = 'idle'">{{ eventsText('cancel', locale) }}</Button>
+          <Button :size="Size.Sm" :variant="ButtonVariant.Ghost" @click="mode = ReviewMode.Idle">
+            {{ eventsText('cancel', locale) }}
+          </Button>
         </div>
       </div>
       <div v-if="observations.length" class="space-y-2">
@@ -247,58 +324,57 @@ function openMerge() {
         data-test="pending-change"
       >
         <h4 class="text-sm font-medium">{{ eventsText('changedFields', locale) }}</h4>
-        <table
-          v-if="observation.proposed && factChanges(event.facts, observation.proposed, locale).length"
-          class="w-full text-sm"
-        >
-          <thead>
-            <tr class="text-left text-xs text-muted-foreground">
-              <th class="py-1 pr-3 font-medium"></th>
-              <th class="py-1 pr-3 font-medium">{{ eventsText('current', locale) }}</th>
-              <th class="py-1 font-medium">
+        <Table v-if="observation.proposed && factChanges(event.facts, observation.proposed, locale).length">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell />
+              <TableHeaderCell>{{ eventsText('current', locale) }}</TableHeaderCell>
+              <TableHeaderCell>
                 {{ eventsText('proposedValue', locale) }} ({{ eventsText('sourceEvidence', locale) }})
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
+              </TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow
               v-for="change in factChanges(event.facts, observation.proposed, locale)"
               :key="change.key"
-              class="align-top"
+              class="[&>*]:align-top"
             >
-              <th class="py-1 pr-3 text-left font-mono text-xs font-normal">{{ change.key }}</th>
-              <td class="whitespace-pre-line break-words py-1 pr-3">{{ change.current }}</td>
-              <td class="whitespace-pre-line break-words py-1">{{ change.proposed }}</td>
-            </tr>
-          </tbody>
-        </table>
+              <TableHeaderCell scope="row" class="font-mono text-xs font-normal">
+                {{ change.key }}
+              </TableHeaderCell>
+              <TableCell class="whitespace-pre-line break-words">{{ change.current }}</TableCell>
+              <TableCell class="whitespace-pre-line break-words">{{ change.proposed }}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
         <p v-else class="text-sm text-muted-foreground">{{ eventsText('noChangedFields', locale) }}</p>
         <div class="flex flex-wrap gap-2">
-          <Button size="sm" :is-disabled="pending" @click="apply(observation)">
+          <Button :size="Size.Sm" :is-disabled="isPending" @click="apply(observation)">
             {{ eventsText('apply', locale) }}
           </Button>
           <Button
             v-if="observation.proposed"
-            size="sm"
-            variant="outline"
-            :is-disabled="pending"
-            @click="mode = `apply:${observation.id}`"
+            :size="Size.Sm"
+            :variant="ButtonVariant.Outline"
+            :is-disabled="isPending"
+            @click="mode = applyMode(observation.id)"
           >
             {{ eventsText('applyWithEdits', locale) }}
           </Button>
-          <Button size="sm" variant="ghost" :is-disabled="pending" @click="dismiss(observation)">
+          <Button :size="Size.Sm" :variant="ButtonVariant.Ghost" :is-disabled="isPending" @click="dismiss(observation)">
             {{ eventsText('dismiss', locale) }}
           </Button>
         </div>
         <ReviewFactsEditor
-          v-if="observation.proposed && mode === `apply:${observation.id}`"
+          v-if="observation.proposed && mode === applyMode(observation.id)"
           :facts="observation.proposed"
           :submit-label="eventsText('apply', locale)"
           :locale="locale"
           :kinds="kinds"
-          :pending="pending"
+          :is-pending="isPending"
           @submit="(facts) => apply(observation, facts)"
-          @cancel="mode = 'idle'"
+          @cancel="mode = ReviewMode.Idle"
         />
         <ObservationEvidence :observation="observation" :locale="locale" :show-proposed="false" />
       </section>

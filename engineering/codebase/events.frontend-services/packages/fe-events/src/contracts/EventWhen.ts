@@ -1,15 +1,32 @@
-/** Mirrors `DatePrecision`: how much of a date is known; a value never claims more than its precision. */
-export const DatePrecisionValues = ['unknown', 'year', 'month', 'day', 'minute'] as const;
-export type DatePrecision = (typeof DatePrecisionValues)[number];
+/** Defines how much of a date is known; mirrors `DatePrecision`. */
+export const DatePrecision = {
+  /** Refers to a date not announced. */
+  Unknown: 'unknown',
+  /** Refers to a date known to its year. */
+  Year: 'year',
+  /** Refers to a date known to its month. */
+  Month: 'month',
+  /** Refers to a date known to its day. */
+  Day: 'day',
+  /** Refers to a date known to its local time. */
+  Minute: 'minute',
+} as const;
 
-/** Mirrors `DateCertainty`: how sure a date is. */
-export const DateCertaintyValues = ['announced', 'confirmed', 'estimated'] as const;
-export type DateCertainty = (typeof DateCertaintyValues)[number];
+export type DatePrecision = (typeof DatePrecision)[keyof typeof DatePrecision];
 
-/**
- * Mirrors `EventWhen`: an honest date. Its value carries exactly its precision — `2026`, `2026-03`, `2026-03-14` or
- * `2026-03-14T19:00` (local time, no offset) — and is absent when the precision is `unknown`.
- */
+/** Defines how sure a date is; mirrors `DateCertainty`. */
+export const DateCertainty = {
+  /** Refers to a date as announced. */
+  Announced: 'announced',
+  /** Refers to a date confirmed. */
+  Confirmed: 'confirmed',
+  /** Refers to a date guessed, read to its month at most. */
+  Estimated: 'estimated',
+} as const;
+
+export type DateCertainty = (typeof DateCertainty)[keyof typeof DateCertainty];
+
+/** Mirrors `EventWhen`: a date whose value carries exactly its precision; absent when the precision is `unknown`. */
 export interface EventWhen {
   readonly value?: string | null;
   readonly precision: DatePrecision;

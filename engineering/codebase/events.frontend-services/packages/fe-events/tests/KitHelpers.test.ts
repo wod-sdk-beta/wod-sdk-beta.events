@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EventSourceKind,
   eventsQueryString,
   trackingFacetsQueryParams,
   trackingQueryParams,
@@ -9,8 +10,10 @@ import {
   addEventDays,
   createEventCalendar,
   eventDateRange,
+  eventFactsDraft,
   eventTitleLanguage,
   formatEventDates,
+  formatEventPlace,
   formatEventWhen,
   formatOfferPrice,
   groupEventsByMonth,
@@ -18,16 +21,27 @@ import {
   pickTextEntry,
   regionOfCountry,
   regionQuery,
+  sourceLabel,
   ticketOffer,
+  validateEventFactsDraft,
   type EventRegion,
 } from '../src/kit';
 import { eventModel } from './Fixtures';
 
-const regions: EventRegion[] = [
+const regions: Array<EventRegion> = [
   { key: 'local', label: { en: 'Local' }, countries: ['UZ'] },
   { key: 'regional', label: { en: 'Regional' }, countries: ['KZ', 'KG', 'TJ', 'TM', 'AF', 'AZ', 'RU'] },
-  { key: 'international', label: { en: 'International' }, otherCountries: true },
+  { key: 'international', label: { en: 'International' }, hasOtherCountries: true },
 ];
+
+describe('where an event happens', () => {
+  const facts = { place: { venue: 'UzExpoCentre', city: 'Tashkent', country: 'UZ' } };
+
+  it('writes the venue first, and leaves it out under showVenue false', () => {
+    expect(formatEventPlace(facts, 'en')).toBe('UzExpoCentre · Tashkent · Uzbekistan');
+    expect(formatEventPlace(facts, 'en', { showVenue: false })).toBe('Tashkent · Uzbekistan');
+  });
+});
 
 describe('titles by language prefix (PG07)', () => {
   it('prefers the exact key, then the bare language, then Latin, then the first key', () => {
@@ -256,5 +270,18 @@ describe('date presets (UI05)', () => {
     expect(eventDateRange('custom', '2026-11-10', null)).toEqual({ from: '2026-11-10', includeUndated: true });
     expect(addEventDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addEventDays('2026-11-10', 30)).toBe('2026-12-10');
+  });
+});
+
+describe('an address with credentials in it', () => {
+  const address = 'https://someone:secret@example.test/fair';
+  const seen = '2026-11-01T10:00:00Z';
+  const source = { kind: EventSourceKind.Manual, id: 's1', firstSeenAtUtc: seen, lastSeenAtUtc: seen };
+
+  it('is refused on a draft, and names no source', () => {
+    const draft = { ...eventFactsDraft(undefined, 'en'), title: 'Fair', website: address };
+
+    expect(validateEventFactsDraft(draft)).toEqual({ facts: null, problems: ['urlShape'] });
+    expect(sourceLabel({ ...source, url: address })).toBeNull();
   });
 });

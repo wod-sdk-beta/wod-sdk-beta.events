@@ -17,21 +17,17 @@ export const Host = defineComponent({
 
 type Responder = Parameters<typeof fakeService>[number];
 
-/** Holds the feed's props that the filter state shares: the page passes each to both `useEventsFilters` and the feed. */
+/** Holds the feed's props the filter state shares: a page passes each to `useEventsFilters` and to the feed. */
 const sharedKeys = ['locale', 'kinds', 'regions', 'workflow'] as const;
 
-/**
- * Mounts `EventsFeed` the way a page does: `useEventsFilters` runs in a host's setup and the result goes in as `filters`.
- * `props` are the feed's props, plus `tracking` and `hiddenStages`, which belong to the filter state; `locale`, `kinds`,
- * `regions` and `workflow` go to both.
- */
+/** Mounts `EventsFeed` as a page does; `isTracking` and `hiddenStages` among `props` go to the filter state. */
 export async function mountFeed(
   props: Record<string, unknown>,
-  responder: Responder,
+  responders: Responder | ReadonlyArray<Responder>,
   options: { slots?: Record<string, unknown>; attachTo?: HTMLElement } = {},
 ) {
-  const service = fakeService(responder);
-  const { tracking, hiddenStages, ...feedProps } = props;
+  const service = fakeService(...[responders].flat());
+  const { isTracking, hiddenStages, ...feedProps } = props;
   let filters!: EventsFilters;
   const host = mount(Host, {
     props: {
@@ -43,8 +39,8 @@ export async function mountFeed(
           client: service.client,
           catalog: 'ocharo',
           today: '2026-11-10',
-          tracking: Boolean(tracking),
-          ...(hiddenStages ? { hiddenStages: hiddenStages as string[] } : {}),
+          isTracking: Boolean(isTracking),
+          ...(hiddenStages ? { hiddenStages: hiddenStages as Array<string> } : {}),
           ...(shared as Partial<EventsFiltersOptions>),
         });
         return () =>
@@ -61,11 +57,7 @@ export async function mountFeed(
   return { ...service, host, wrapper: host.findComponent(EventsFeed), filters };
 }
 
-/**
- * A minimal filter bar a page could build from the headless state: a search box, the match pill, and each facet's
- * options as buttons (a toggle as one button). It reads `facetDefinitions`, `search`, `selection`, `matchCount` and
- * `totalCount` and the kit's `eventsFilterLabels`, and nothing else.
- */
+/** Renders the least filter bar a page could build from the headless state and `eventsFilterLabels`. */
 export function filterBar(filters: EventsFilters, locale: 'en' | 'ru' | 'uz' = 'en'): VNodeChild {
   const labels = eventsFilterLabels(locale);
   const picked = filters.selection.value;

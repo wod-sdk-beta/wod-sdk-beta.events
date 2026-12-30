@@ -1,32 +1,79 @@
 import type { LocalizedText } from './Common';
 import type { EventWhen } from './EventWhen';
 
-/** Mirrors `EventAttendance`: where people attend. */
-export const EventAttendanceValues = ['offline', 'online', 'mixed'] as const;
-export type EventAttendance = (typeof EventAttendanceValues)[number];
+/** Defines where people attend; mirrors `EventAttendance`. */
+export const EventAttendance = {
+  /** Refers to attending in person. */
+  Offline: 'offline',
+  /** Refers to attending online. */
+  Online: 'online',
+  /** Refers to attending in person or online. */
+  Mixed: 'mixed',
+} as const;
 
-/** Mirrors `EventAudience`: who may attend. */
-export const EventAudienceValues = ['public', 'trade', 'inviteOnly'] as const;
-export type EventAudience = (typeof EventAudienceValues)[number];
+export type EventAttendance = (typeof EventAttendance)[keyof typeof EventAttendance];
 
-/** Mirrors `EventStatus`: whether the event still happens as announced. */
-export const EventStatusValues = ['scheduled', 'postponed', 'rescheduled', 'cancelled', 'movedOnline'] as const;
-export type EventStatus = (typeof EventStatusValues)[number];
+/** Defines who may attend; mirrors `EventAudience`. */
+export const EventAudience = {
+  /** Refers to an event open to anyone. */
+  Public: 'public',
+  /** Refers to an event for trade visitors. */
+  Trade: 'trade',
+  /** Refers to an event for invited people. */
+  InviteOnly: 'inviteOnly',
+} as const;
 
-/** Mirrors `DeadlineKind`. */
-export const DeadlineKindValues = [
-  'application',
-  'registration',
-  'earlyBird',
-  'submission',
-  'payment',
-  'other',
-] as const;
-export type DeadlineKind = (typeof DeadlineKindValues)[number];
+export type EventAudience = (typeof EventAudience)[keyof typeof EventAudience];
 
-/** Mirrors `OfferKind`. */
-export const OfferKindValues = ['ticket', 'exhibitor', 'sponsorship', 'submission', 'other'] as const;
-export type OfferKind = (typeof OfferKindValues)[number];
+/** Defines whether the event still happens as announced; mirrors `EventStatus`. */
+export const EventStatus = {
+  /** Refers to an event going ahead as announced. */
+  Scheduled: 'scheduled',
+  /** Refers to an event put off with no new date. */
+  Postponed: 'postponed',
+  /** Refers to an event moved to a new date. */
+  Rescheduled: 'rescheduled',
+  /** Refers to an event that will not happen. */
+  Cancelled: 'cancelled',
+  /** Refers to an event now held online. */
+  MovedOnline: 'movedOnline',
+} as const;
+
+export type EventStatus = (typeof EventStatus)[keyof typeof EventStatus];
+
+/** Defines what a deadline closes; mirrors `DeadlineKind`. */
+export const DeadlineKind = {
+  /** Refers to the last day to apply. */
+  Application: 'application',
+  /** Refers to the last day to register. */
+  Registration: 'registration',
+  /** Refers to the last day of the early price. */
+  EarlyBird: 'earlyBird',
+  /** Refers to the last day to send work. */
+  Submission: 'submission',
+  /** Refers to the last day to pay. */
+  Payment: 'payment',
+  /** Refers to any other deadline. */
+  Other: 'other',
+} as const;
+
+export type DeadlineKind = (typeof DeadlineKind)[keyof typeof DeadlineKind];
+
+/** Defines what an offer sells; mirrors `OfferKind`. */
+export const OfferKind = {
+  /** Refers to entry for a visitor. */
+  Ticket: 'ticket',
+  /** Refers to a place to exhibit. */
+  Exhibitor: 'exhibitor',
+  /** Refers to sponsoring the event. */
+  Sponsorship: 'sponsorship',
+  /** Refers to sending work in. */
+  Submission: 'submission',
+  /** Refers to any other offer. */
+  Other: 'other',
+} as const;
+
+export type OfferKind = (typeof OfferKind)[keyof typeof OfferKind];
 
 /** Mirrors `EventOrganizer`. */
 export interface EventOrganizer {
@@ -65,29 +112,23 @@ export interface EventOffer {
   readonly url?: string | null;
 }
 
-/**
- * Mirrors `EventImage`: an image reference, never bytes. A sourced image keeps its source `url`, the external link that
- * credits the source.
- */
+/** Mirrors `EventImage`: an image reference, never bytes; a sourced image's `url` is the link that credits it. */
 export interface EventImage {
   readonly url: string;
-  /** The Files file id (a GUID) of SCFD's copy of the image, when SCFD holds one; read it through the consumer's own Files access. */
+  /** The Files id (a GUID) of SCFD's copy, when SCFD holds one; read it through the consumer's own Files access. */
   readonly fileRef?: string | null;
   readonly sourceUrl?: string | null;
   readonly captureId?: string | null;
   readonly attribution?: string | null;
 }
 
-/**
- * Mirrors `EventFacts`: what an event is. Every member but the title has a server default, so a spec may leave it out;
- * an answer carries it.
- */
+/** Mirrors `EventFacts`: what an event is; every member but the title has a server default. */
 export interface EventFacts {
   readonly key?: string | null;
   readonly title: LocalizedText;
   readonly summary?: LocalizedText;
   readonly kind?: string;
-  readonly tags?: readonly string[];
+  readonly tags?: ReadonlyArray<string>;
   readonly organizer?: EventOrganizer | null;
   readonly place?: EventPlace | null;
   readonly attendance?: EventAttendance;
@@ -96,11 +137,11 @@ export interface EventFacts {
   readonly starts?: EventWhen;
   readonly ends?: EventWhen | null;
   readonly timeZone?: string | null;
-  readonly deadlines?: readonly EventDeadline[];
-  readonly offers?: readonly EventOffer[];
+  readonly deadlines?: ReadonlyArray<EventDeadline>;
+  readonly offers?: ReadonlyArray<EventOffer>;
   readonly website?: string | null;
   readonly ticketUrl?: string | null;
   readonly onlineUrl?: string | null;
-  readonly images?: readonly EventImage[];
-  readonly languages?: readonly string[];
+  readonly images?: ReadonlyArray<EventImage>;
+  readonly languages?: ReadonlyArray<string>;
 }

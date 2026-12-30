@@ -1,11 +1,29 @@
 import type { JsonValue, LocalizedText } from '../../contracts';
 import { pickText, type EventsLocale } from '../text/EventsLocale';
 
+/** Defines what a custom tracking field holds. */
+export const TrackingFieldType = {
+  /** Refers to free text. */
+  Text: 'text',
+  /** Refers to a number. */
+  Number: 'number',
+  /** Refers to a yes or no. */
+  Boolean: 'boolean',
+} as const;
+
+export type TrackingFieldType = (typeof TrackingFieldType)[keyof typeof TrackingFieldType];
+
+/** @internal The JSON Schema `type` words a custom field is read by. */
+const SchemaType = { Boolean: 'boolean', Integer: 'integer', Number: 'number' } as const;
+
+/** @internal The JSON Schema `format` of a text field typed over several lines. */
+const TextAreaFormat = 'textarea';
+
 /** Describes one custom tracking field the form offers, read from the workflow's JSON Schema. */
 export interface TrackingFieldDefinition {
   readonly key: string;
   readonly label: string;
-  readonly type: 'text' | 'number' | 'boolean';
+  readonly type: TrackingFieldType;
   readonly multiline: boolean;
   /** Whether the schema marks the field `readOnly`: shown, never edited, and kept as stored. */
   readonly readOnly?: boolean;
@@ -24,31 +42,33 @@ function titleOf(schema: Readonly<Record<string, unknown>>, key: string, locale:
   return key;
 }
 
-/**
- * Reads the custom fields a workflow declares: the `properties` of its JSON Schema, as text, number or yes/no fields.
- * Without a schema the tracking's own field keys are offered as text, so nothing stored is hidden.
- */
+/** Reads the custom fields a workflow's schema declares; a stored key it lacks is offered as text. */
 export function trackingFieldDefinitions(
   schema: JsonValue | undefined,
   stored: JsonValue | undefined,
   locale: EventsLocale,
-): TrackingFieldDefinition[] {
+): Array<TrackingFieldDefinition> {
   const properties = isObject(schema) && isObject(schema['properties']) ? schema['properties'] : {};
-  const definitions: TrackingFieldDefinition[] = Object.entries(properties).map(([key, value]) => {
+  const definitions: Array<TrackingFieldDefinition> = Object.entries(properties).map(([key, value]) => {
     const property = isObject(value) ? value : {};
     const type = property['type'];
     return {
       key,
       label: titleOf(property, key, locale),
-      type: type === 'number' || type === 'integer' ? 'number' : type === 'boolean' ? 'boolean' : 'text',
-      multiline: property['format'] === 'textarea' || property['maxLength'] === undefined,
+      type:
+        type === SchemaType.Number || type === SchemaType.Integer
+          ? TrackingFieldType.Number
+          : type === SchemaType.Boolean
+            ? TrackingFieldType.Boolean
+            : TrackingFieldType.Text,
+      multiline: property['format'] === TextAreaFormat || property['maxLength'] === undefined,
       readOnly: property['readOnly'] === true,
     };
   });
   if (isObject(stored)) {
     for (const key of Object.keys(stored)) {
       if (!definitions.some((definition) => definition.key === key))
-        definitions.push({ key, label: key, type: 'text', multiline: true });
+        definitions.push({ key, label: key, type: TrackingFieldType.Text, multiline: true });
     }
   }
   return definitions;
@@ -56,7 +76,7 @@ export function trackingFieldDefinitions(
 
 /** Reads the stored values for the form, one per definition. */
 export function trackingFieldValues(
-  definitions: readonly TrackingFieldDefinition[],
+  definitions: ReadonlyArray<TrackingFieldDefinition>,
   stored: JsonValue | undefined,
 ): Record<string, TrackingFieldValue> {
   const values: Record<string, TrackingFieldValue> = {};
@@ -65,7 +85,7 @@ export function trackingFieldValues(
     values[definition.key] =
       typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
         ? value
-        : definition.type === 'boolean'
+        : definition.type === TrackingFieldType.Boolean
           ? false
           : null;
   }
@@ -85,10 +105,7 @@ export function trackingFieldsPayload(
   return payload;
 }
 
-/**
- * Names one tracking field a card or detail shows read-only (Ocharo: "Ocharo's cost"): the key in `tracking.fields`, its
- * label, and the words for an empty value; with no `empty`, an empty field is not shown.
- */
+/** Names a tracking field shown read-only: its key in `tracking.fields`, its label and its words when empty. */
 export interface TrackingShownField {
   readonly key: string;
   readonly label: LocalizedText;

@@ -1,5 +1,5 @@
-import type { CatalogModel } from '@wod-sdk-beta/fe-events/contracts';
-import { toEventsLocale, type EventsClient, type EventsFailure, type EventsLocale } from '@wod-sdk-beta/fe-events/kit';
+import { EventsPermissionConstants, type CatalogModel } from '@wod-sdk-beta/fe-events/contracts';
+import { EventsLocale, toEventsLocale, type EventsClient, type EventsFailure } from '@wod-sdk-beta/fe-events/kit';
 import {
   computed,
   inject,
@@ -23,7 +23,7 @@ export interface ConsoleState {
   readonly session: ShallowRef<ConsoleSession | null>;
   readonly sessionFailed: ShallowRef<boolean>;
   readonly client: EventsClient;
-  readonly catalogs: ShallowRef<readonly CatalogModel[] | null>;
+  readonly catalogs: ShallowRef<ReadonlyArray<CatalogModel> | null>;
   readonly catalogsFailure: ShallowRef<EventsFailure | null>;
   readonly catalog: ComputedRef<CatalogModel | null>;
   readonly locale: ShallowRef<EventsLocale>;
@@ -47,10 +47,12 @@ export function provideConsole(navigate: (url: string) => void = (url) => window
   const controller = new AbortController();
   const session = shallowRef<ConsoleSession | null>(null);
   const sessionFailed = shallowRef(false);
-  const catalogs = shallowRef<readonly CatalogModel[] | null>(null);
+  const catalogs = shallowRef<ReadonlyArray<CatalogModel> | null>(null);
   const catalogsFailure = shallowRef<EventsFailure | null>(null);
   const selected = shallowRef<string | null>(queryText(route.query[catalogQueryParameter]));
-  const locale = shallowRef<EventsLocale>(toEventsLocale(typeof navigator === 'undefined' ? 'en' : navigator.language));
+  const locale = shallowRef<EventsLocale>(
+    toEventsLocale(typeof navigator === 'undefined' ? EventsLocale.En : navigator.language),
+  );
   const client = createConsoleEventsClient(
     () => (session.value?.isAuthenticated ? session.value.csrfToken : null),
     () => void reloadSession(),
@@ -59,7 +61,7 @@ export function provideConsole(navigate: (url: string) => void = (url) => window
   const catalog = computed(
     () => catalogs.value?.find((item) => item.slug === selected.value) ?? catalogs.value?.[0] ?? null,
   );
-  const canReview = computed(() => hasPermission(session.value, 'events:review'));
+  const canReview = computed(() => hasPermission(session.value, EventsPermissionConstants.review));
 
   async function loadCatalogs() {
     const result = await client.listCatalogs(controller.signal);

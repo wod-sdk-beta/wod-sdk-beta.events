@@ -1,9 +1,6 @@
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 
-/**
- * Shows a digest's text as Telegram shows it: the HTML subset the service writes (`b`, `strong`, `i`, `em`, `a href`)
- * becomes those elements, a link opens in a new tab, and anything else shows as plain text. Never sets inner HTML.
- */
+/** Renders a digest's text as Telegram shows it: its bold, italic and link tags, everything else as plain text. */
 export const TelegramText = defineComponent({
   name: 'TelegramText',
   props: { text: { type: String as PropType<string>, required: true } },

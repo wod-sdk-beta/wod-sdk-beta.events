@@ -1,38 +1,46 @@
+<script lang="ts">
+import type { ObservationModel } from '../../contracts';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for one observation's evidence. */
+export interface ObservationEvidenceProps {
+  /** Holds the observation shown. */
+  readonly observation: ObservationModel;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Shows a summary of the proposed facts; off when the caller shows them as a change. */
+  readonly showProposed?: boolean;
+}
+</script>
+
 <script setup lang="ts">
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
 import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { computed } from 'vue';
-import type { JsonValue, ObservationModel } from '../../contracts';
+import { ObservationState, type JsonValue } from '../../contracts';
 import { formatEventSpan, formatTimestamp } from '../../kit/dates/EventDates';
-import { eventTitle, formatEventPlace, safeHttpUrl } from '../../kit/facts/EventFactsText';
+import { eventTitle, formatEventPlace } from '../../kit/facts/EventFactsText';
 import { EventsLabels } from '../../kit/text/EventsLabels';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
-import { eventsText } from '../../kit/text/EventsMessages';
+import { eventsText, type EventsMessageKey } from '../../kit/text/EventsMessages';
 
-/**
- * Shows one observation's evidence for a reviewer: what was delivered and when, every source link with its capture, the
- * quarantine reason, and the proposed facts and raw payload as text. Everything sourced is labelled source evidence and
- * shown as text and links only — its images and text are never rendered as event content.
- */
+/** Renders one observation's evidence for a reviewer, as text and links only. */
 defineOptions({ name: 'ObservationEvidence' });
 
-const props = withDefaults(
-  defineProps<{
-    observation: ObservationModel;
-    locale?: EventsLocale;
-    /** Whether the proposed facts are summarized (off when the caller shows them as a change). */
-    showProposed?: boolean;
-  }>(),
-  { locale: 'en', showProposed: true },
-);
+const props = withDefaults(defineProps<ObservationEvidenceProps>(), {
+  locale: EventsLocale.En,
+  showProposed: true,
+});
 
 const stateVariant = computed(() => {
   switch (props.observation.state) {
-    case 'quarantined':
+    case ObservationState.Quarantined:
       return InertPillVariant.Danger;
-    case 'pending':
+    case ObservationState.Pending:
       return InertPillVariant.Warning;
-    case 'applied':
-    case 'accepted':
+    case ObservationState.Applied:
+    case ObservationState.Accepted:
       return InertPillVariant.Success;
     default:
       return InertPillVariant.Neutral;
@@ -41,36 +49,29 @@ const stateVariant = computed(() => {
 const proposed = computed(() => props.observation.proposed ?? null);
 const proposedImages = computed(() => (proposed.value?.images ?? []).map((image) => image.url));
 const json = (value: JsonValue | undefined) => JSON.stringify(value ?? null, null, 2);
-const facts = computed(() =>
-  [
-    { key: 'delivery', value: props.observation.deliveryEventId },
-    { key: 'item', value: props.observation.itemId },
-    {
-      key: 'post',
-      value: props.observation.postId
-        ? `${props.observation.postId}${props.observation.revision != null ? ` · r${props.observation.revision}` : ''}`
-        : null,
-    },
-    { key: 'instance', value: props.observation.sourceInstance },
-    { key: 'subscription', value: props.observation.subscriptionId },
-    { key: 'pipeline', value: props.observation.pipelineId },
-    { key: 'mappingVersion', value: props.observation.mappingVersion },
-    { key: 'reason', value: props.observation.reason },
-  ].filter(
-    (
-      item,
-    ): item is {
-      key: 'delivery' | 'item' | 'post' | 'instance' | 'subscription' | 'pipeline' | 'mappingVersion' | 'reason';
-      value: string;
-    } => Boolean(item.value),
-  ),
-);
+const facts = computed(() => {
+  const { observation } = props;
+  const revision = observation.revision != null ? ` · r${observation.revision}` : '';
+  const candidates: ReadonlyArray<{ readonly key: EventsMessageKey; readonly value: string | null | undefined }> = [
+    { key: 'delivery', value: observation.deliveryEventId },
+    { key: 'item', value: observation.itemId },
+    { key: 'post', value: observation.postId ? `${observation.postId}${revision}` : null },
+    { key: 'instance', value: observation.sourceInstance },
+    { key: 'subscription', value: observation.subscriptionId },
+    { key: 'pipeline', value: observation.pipelineId },
+    { key: 'mappingVersion', value: observation.mappingVersion },
+    { key: 'reason', value: observation.reason },
+  ];
+  return candidates.filter((item): item is { readonly key: EventsMessageKey; readonly value: string } =>
+    Boolean(item.value),
+  );
+});
 </script>
 
 <template>
   <section
     class="space-y-3 rounded-md border border-border p-3 text-sm"
-    :class="{ 'border-destructive/50': observation.state === 'quarantined' }"
+    :class="{ 'border-destructive/50': observation.state === ObservationState.Quarantined }"
     :aria-label="eventsText('sourceEvidence', locale)"
     data-test="observation-evidence"
     :data-state="observation.state"
@@ -105,8 +106,8 @@ const facts = computed(() =>
     <ul v-if="observation.links?.length" class="space-y-1 text-xs" data-test="observation-links">
       <li v-for="(link, index) in observation.links" :key="index" class="break-all">
         <a
-          v-if="safeHttpUrl(link.url)"
-          :href="safeHttpUrl(link.url) ?? undefined"
+          v-if="UrlExtensions.safeWeb(link.url)"
+          :href="UrlExtensions.safeWeb(link.url)"
           target="_blank"
           rel="noopener noreferrer nofollow"
           class="underline"

@@ -1,10 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { RouterHistoryMode } from '@wod-sdk-beta/fe/router';
+import { createFakeFetch, type FakeRequest, pickOption, problemResponse } from '@wod-sdk-beta/fe/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AppRoot from '../src/bootstrap/AppRoot.vue';
 import { createWebRouter } from '../src/bootstrap/router/Routes';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
@@ -63,47 +64,43 @@ const digest = {
   updatedAtUtc: '2026-11-17T08:00:00Z',
 };
 
-type Answer = (url: URL, request: Request) => Response | undefined;
+type Answer = (url: URL, request: FakeRequest) => Response | undefined;
 
 /** Answers the console's same-origin calls: status, the BFF session, the catalogs, then each screen's route. */
-function serve(session: unknown, ...answers: Answer[]) {
-  const requests: Request[] = [];
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(
-      new URL(input instanceof Request ? input.url : String(input), 'https://events.test'),
-      init,
-    );
-    requests.push(request);
-    const url = new URL(request.url);
-    for (const answer of answers) {
-      const response = answer(url, request);
-      if (response) return response;
-    }
-    switch (url.pathname) {
-      case '/api/system/status':
-        return Response.json({ data: { service: 'events', status: 'ok', version: '0.1.4+abc1234' } });
-      case '/api/identity/session':
-        return Response.json({ data: session });
-      case '/api/events/v1/catalogs':
-        return Response.json({ data: catalogs });
-      case '/api/events/v1/catalogs/ocharo/review':
-        return Response.json({ data: { items: [{ event: candidate, observations: [] }], nextCursor: null } });
-      case '/api/events/v1/catalogs/ocharo/observations':
-        return Response.json({ data: { items: [], nextCursor: null } });
-      case '/api/events/v1/catalogs/ocharo/events':
-        return Response.json({ data: { items: [candidate], nextCursor: null } });
-      case '/api/events/v1/intake':
-        return Response.json({ data: { sources: [], candidates: 3, pendingChanges: 1 } });
-      case '/api/events/v1/catalogs/ocharo/digests':
-        return Response.json({ data: [digest] });
-      case '/api/events/v1/catalogs/ocharo/digests/d1':
-        return Response.json({ data: digest });
-      case '/api/events/v1/catalogs/ocharo/digests/d1/runs':
-        return Response.json({ data: { items: [], nextCursor: null } });
-      default:
-        return Response.json({ title: 'Not found' }, { status: 404 });
-    }
-  });
+function serve(session: unknown, ...answers: Array<Answer>) {
+  const { fetch, requests } = createFakeFetch([
+    (request) => {
+      const { url } = request;
+      for (const answer of answers) {
+        const response = answer(url, request);
+        if (response) return response;
+      }
+      switch (url.pathname) {
+        case '/api/system/status':
+          return Response.json({ data: { service: 'events', status: 'ok', version: '0.1.4+abc1234' } });
+        case '/api/identity/session':
+          return Response.json({ data: session });
+        case '/api/events/v1/catalogs':
+          return Response.json({ data: catalogs });
+        case '/api/events/v1/catalogs/ocharo/review':
+          return Response.json({ data: { items: [{ event: candidate, observations: [] }], nextCursor: null } });
+        case '/api/events/v1/catalogs/ocharo/observations':
+          return Response.json({ data: { items: [], nextCursor: null } });
+        case '/api/events/v1/catalogs/ocharo/events':
+          return Response.json({ data: { items: [candidate], nextCursor: null } });
+        case '/api/events/v1/intake':
+          return Response.json({ data: { sources: [], candidates: 3, pendingChanges: 1 } });
+        case '/api/events/v1/catalogs/ocharo/digests':
+          return Response.json({ data: [digest] });
+        case '/api/events/v1/catalogs/ocharo/digests/d1':
+          return Response.json({ data: digest });
+        case '/api/events/v1/catalogs/ocharo/digests/d1/runs':
+          return Response.json({ data: { items: [], nextCursor: null } });
+        default:
+          return problemResponse(404, 'Not found');
+      }
+    },
+  ]);
   vi.stubGlobal('fetch', fetch);
   return requests;
 }
@@ -130,17 +127,6 @@ async function openPicker(trigger: Element) {
   await flushPromises();
 }
 
-async function pickOption(label: string) {
-  const option = panelOptions().find((item) => item.textContent?.trim() === label);
-  if (!option) throw new Error(`No option "${label}" in [${panelOptions().map((item) => item.textContent?.trim())}]`);
-  option.click();
-  await flushPromises();
-  // The panel leaves after its exit frames, not at the click.
-  await vi.waitFor(() => {
-    if (document.querySelector('[role="dialog"]')) throw new Error('The picker panel is still open');
-  });
-}
-
 describe('console pickers', () => {
   it('picks the catalog and the language from the sdk panel, with no native select', async () => {
     const fashion = { ...catalogs[0], slug: 'ocharo-fashion', name: 'Ocharo fashion' };
@@ -161,12 +147,12 @@ describe('console pickers', () => {
     expect(document.querySelector('[role="dialog"] [role="listbox"]')).not.toBeNull();
     expect(document.querySelectorAll('select')).toHaveLength(0);
     expect(panelOptions().map((item) => item.textContent?.trim())).toEqual(['Ocharo showcase', 'Ocharo fashion']);
-    await pickOption('Ocharo fashion');
+    await pickOption(catalog.element, 'Ocharo fashion');
     expect(catalog.text()).toBe('Ocharo fashion');
 
     await openPicker(language.element);
     expect(panelOptions().map((item) => item.textContent?.trim())).toEqual(['en', 'ru', 'uz']);
-    await pickOption('ru');
+    await pickOption(language.element, 'ru');
     expect(language.text()).toBe('ru');
     expect(wrapper.get('[data-test="console-catalog"]').attributes('aria-label')).toBe('Каталог');
     expect(document.querySelectorAll('select')).toHaveLength(0);
@@ -182,7 +168,7 @@ describe('sign-in', () => {
       '/api/identity/sign-in?returnUrl=%2Fobservations',
     );
     expect(wrapper.find('[data-test="sign-in-panel"]').exists()).toBe(true);
-    expect(requests.some((request) => request.url.includes('/api/events/'))).toBe(false);
+    expect(requests.some((request) => request.url.pathname.startsWith('/api/events/'))).toBe(false);
   });
 
   it('shows the person, the active organization and the running versions', async () => {
@@ -197,9 +183,20 @@ describe('sign-in', () => {
     expect(wrapper.get('[aria-label="API version"]').text()).toBe('api 0.1.4+abc1234');
   });
 
+  it('shows the app version alone while the status cannot be read, or is not a status', async () => {
+    for (const answer of [problemResponse(503, 'Unavailable'), Response.json({ data: { service: 'events' } })]) {
+      const requests = serve(signedIn, (url) => (url.pathname === '/api/system/status' ? answer.clone() : undefined));
+      const wrapper = await renderAt('/');
+
+      expect(wrapper.get('[aria-label="App version"]').text()).toBe('app test');
+      expect(wrapper.find('[aria-label="API version"]').exists()).toBe(false);
+      expect(requests.filter((request) => request.url.pathname === '/api/system/status')).toHaveLength(1);
+    }
+  });
+
   it('warns when the role lacks events:review, and the queue says the same on a 403', async () => {
     serve({ ...signedIn, permissions: ['events:read'] }, (url) =>
-      url.pathname.endsWith('/review') ? Response.json({ title: 'Forbidden' }, { status: 403 }) : undefined,
+      url.pathname.endsWith('/review') ? problemResponse(403, 'Forbidden') : undefined,
     );
     const wrapper = await renderAt('/');
 
@@ -212,12 +209,12 @@ describe('sign-in', () => {
     const requests = serve(signedIn, (url) => {
       if (url.pathname === '/api/identity/session')
         return Response.json({ data: sessions++ === 0 ? signedIn : { isAuthenticated: false } });
-      return url.pathname.endsWith('/review') ? Response.json({ title: 'SignInRequired' }, { status: 401 }) : undefined;
+      return url.pathname.endsWith('/review') ? problemResponse(401, 'SignInRequired') : undefined;
     });
     const wrapper = await renderAt('/');
     await flushPromises();
 
-    expect(requests.filter((request) => request.url.endsWith('/api/identity/session'))).toHaveLength(2);
+    expect(requests.filter((request) => request.url.pathname === '/api/identity/session')).toHaveLength(2);
     expect(wrapper.find('[data-test="sign-in-panel"]').exists()).toBe(true);
   });
 });
@@ -228,9 +225,7 @@ describe('console routes', () => {
     const wrapper = await renderAt('/?catalog=ocharo');
 
     expect(wrapper.get('[data-test="review-item"]').text()).toContain('Tashkent Fashion Week');
-    expect(requests.some((request) => new URL(request.url).pathname === '/api/events/v1/catalogs/ocharo/review')).toBe(
-      true,
-    );
+    expect(requests.some((request) => request.url.pathname === '/api/events/v1/catalogs/ocharo/review')).toBe(true);
   });
 
   it('accepts with the session antiforgery token', async () => {
@@ -245,7 +240,7 @@ describe('console routes', () => {
     await flushPromises();
 
     const accept = requests.find((request) => request.method === 'POST')!;
-    expect(new URL(accept.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review/c1/accept');
+    expect(accept.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review/c1/accept');
     expect(accept.headers.get('X-Csrf-Token')).toBe('csrf-1');
   });
 
@@ -287,9 +282,9 @@ describe('console routes', () => {
     await flushPromises();
 
     const split = requests.find((request) => request.method === 'POST')!;
-    expect(new URL(split.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review/e2/split');
+    expect(split.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review/e2/split');
     expect(split.headers.get('X-Csrf-Token')).toBe('csrf-1');
-    expect(await split.json()).toEqual({ kind: 'scfd', sourceId: 'scfd/p1', expectedRevision: 4 });
+    expect(split.body).toEqual({ kind: 'scfd', sourceId: 'scfd/p1', expectedRevision: 4 });
   });
 
   it('renders observations, catalog events and intake', async () => {

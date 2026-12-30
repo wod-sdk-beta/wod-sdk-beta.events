@@ -1,4 +1,4 @@
-import { ApiFailureFactory, type ApiDecoder } from '@wod-sdk-beta/fe/foundation/http';
+import { ApiFailureCode, ApiFailureFactory, type ApiDecoder } from '@wod-sdk-beta/fe/foundation/http';
 import { ResultExtensions } from '@wod-sdk-beta/fe/foundation/results';
 import type {
   CatalogModel,
@@ -78,7 +78,7 @@ const page = (item: Guard) => has({ items: isArrayOf(item), nextCursor: isOption
 /** Holds one decoder per answer shape. */
 export const EventsDecoders = {
   catalog: decoder<CatalogModel>(EventsShapes.catalog),
-  catalogs: decoder<readonly CatalogModel[]>(isArrayOf(EventsShapes.catalog)),
+  catalogs: decoder<ReadonlyArray<CatalogModel>>(isArrayOf(EventsShapes.catalog)),
   event: decoder<EventModel>(EventsShapes.event),
   eventPage: decoder<EventPage>(page(EventsShapes.event)),
   observation: decoder<ObservationModel>(EventsShapes.observation),
@@ -106,13 +106,13 @@ export const EventsDecoders = {
       openDeadline: has({ before: isString, count: isNumber }),
     }),
   ),
-  history: decoder<readonly TrackingHistoryEntryModel[]>(isArrayOf(EventsShapes.historyEntry)),
+  history: decoder<ReadonlyArray<TrackingHistoryEntryModel>>(isArrayOf(EventsShapes.historyEntry)),
   workflow: decoder<WorkflowModel>(EventsShapes.workflow),
   intake: decoder<IntakeStatusModel>(EventsShapes.intake),
   intakeFreshness: decoder<IntakeFreshnessModel>(EventsShapes.intakeFreshness),
   importReport: decoder<EventImportReport>(EventsShapes.importReport),
   digest: decoder<DigestModel>(EventsShapes.digest),
-  digests: decoder<readonly DigestModel[]>(isArrayOf(EventsShapes.digest)),
+  digests: decoder<ReadonlyArray<DigestModel>>(isArrayOf(EventsShapes.digest)),
   digestRun: decoder<DigestRunModel>(EventsShapes.digestRun),
   digestRunPage: decoder<DigestRunPage>(page(EventsShapes.digestRun)),
   digestPreview: decoder<DigestPreviewModel>(EventsShapes.digestPreview),
@@ -121,5 +121,7 @@ export const EventsDecoders = {
 /** Builds a decoder that accepts a value of the guarded shape and refuses anything else as a protocol failure. */
 function decoder<T>(guard: Guard): ApiDecoder<T> {
   return (value) =>
-    guard(value) ? ResultExtensions.ok(value as T) : ResultExtensions.fail(ApiFailureFactory.create('protocol'));
+    guard(value)
+      ? ResultExtensions.ok(value as T)
+      : ResultExtensions.fail(ApiFailureFactory.create(ApiFailureCode.Protocol));
 }

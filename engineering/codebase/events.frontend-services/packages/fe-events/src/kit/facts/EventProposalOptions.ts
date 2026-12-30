@@ -7,9 +7,9 @@ export interface EventProposalOptions {
   /** The tracking field "Where it was found" is also stored in, with `initialTracking` (Ocharo: `sourceUrl`). */
   readonly sourceField?: string;
   /** Whether the application deadline is offered. */
-  readonly withDeadline?: boolean;
+  readonly hasDeadline?: boolean;
   /** Whether "Where it was found" is offered. */
-  readonly withFoundAt?: boolean;
+  readonly hasFoundAt?: boolean;
   /** Whether the catalog is private, so the event publishes at once: the button reads "Add event". */
-  readonly privateCatalog?: boolean;
+  readonly isPrivateCatalog?: boolean;
 }

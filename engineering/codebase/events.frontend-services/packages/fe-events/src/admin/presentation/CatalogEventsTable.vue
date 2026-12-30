@@ -1,82 +1,125 @@
+<script lang="ts">
+import type { CatalogKindModel } from '../../contracts';
+import type { EventsClient } from '../../kit/client/CreateEventsClient';
+import { EventsLocale } from '../../kit/text/EventsLocale';
+
+/** Defines props for the table of a catalog's events. */
+export interface CatalogEventsTableProps {
+  /** Lists, archives and reopens the events. */
+  readonly client: EventsClient;
+
+  /** Names the catalog listed. */
+  readonly catalog: string;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Lists the catalog's kinds, for the labels. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+
+  /** Sets how many events one page holds. */
+  readonly pageSize?: number;
+}
+</script>
+
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import {
+  InertPill,
+  InertPillVariant,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@wod-sdk-beta/fe/presentation/display';
 import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import {
+  SearchInput,
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
 } from '@wod-sdk-beta/fe/presentation/forms';
-import { onMounted, onScopeDispose, shallowRef, watch } from 'vue';
-import {
-  EventReviewStateValues,
-  type CatalogKindModel,
-  type EventModel,
-  type EventPage,
-  type EventReviewState,
-} from '../../contracts';
-import type { EventsClient } from '../../kit/client/CreateEventsClient';
-import type { EventsFailure } from '../../kit/client/EventsFailure';
+import { Size, Tone } from '@wod-sdk-beta/fe/foundation/styles';
+import { onMounted, onScopeDispose, shallowRef, useId, watch } from 'vue';
+import { EventReviewState, type EventModel } from '../../contracts';
+import { EventsFailureReason, type EventsFailure } from '../../kit/client/EventsFailure';
 import { formatEventDates, formatTimestamp } from '../../kit/dates/EventDates';
 import { eventTitle, formatEventPlace } from '../../kit/facts/EventFactsText';
-import { useEventsRequest } from '../../kit/hooks/UseEventsRequest';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
 import FailureNotice from '../../kit/presentation/FailureNotice.vue';
 import ReviewAttribution from './ReviewAttribution.vue';
-import { EventsLabels } from '../../kit/text/EventsLabels';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
+import { EventsFailureContext, EventsLabels } from '../../kit/text/EventsLabels';
 import { eventsText } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
 
-/**
- * Lists every event of a catalog the caller owns, in every review state, with its dates, place, pending changes and a
- * two-step archive. Opening a row emits `open` with its id and the event as listed.
- */
+/** Renders every event of a catalog the caller owns, in every review state, with a two-step archive. */
 defineOptions({ name: 'CatalogEventsTable' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    locale?: EventsLocale;
-    kinds?: readonly CatalogKindModel[];
-    pageSize?: number;
-  }>(),
-  { locale: 'en', kinds: undefined, pageSize: 50 },
-);
+const props = withDefaults(defineProps<CatalogEventsTableProps>(), {
+  locale: EventsLocale.En,
+  kinds: undefined,
+  pageSize: 50,
+});
 
 const emit = defineEmits<{ open: [id: string, event: EventModel]; archived: [event: EventModel] }>();
 
+provideSdkLocale(() => props.locale);
+
 const review = shallowRef<EventReviewState | ''>('');
 const search = shallowRef('');
+/* Ties the search's label to it: the field holds a clear button, so a wrapping label would name it too. */
+const searchId = useId();
 const text = shallowRef('');
-const items = shallowRef<readonly EventModel[]>([]);
+const items = shallowRef<ReadonlyArray<EventModel>>([]);
 const nextCursor = shallowRef<string | null>(null);
 const confirming = shallowRef<string | null>(null);
 const archiving = shallowRef<string | null>(null);
 const reopening = shallowRef<string | null>(null);
+/* Kept by hand: rows write side by side, and one request would drop every answer but the last. */
 const archiveFailure = shallowRef<EventsFailure | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const list = useEventsRequest((signal, cursor: string | null) =>
-  props.client.listEvents(
-    props.catalog,
-    {
-      limit: props.pageSize,
-      includeUndated: true,
-      ...(review.value ? { review: review.value } : {}),
-      ...(text.value ? { text: text.value } : {}),
-      ...(cursor ? { cursor } : {}),
-    },
-    signal,
-  ),
+/** The catalog and the client the rows are of. */
+const sources = [() => props.catalog, () => props.client];
+const list = useSourceRequest(
+  (signal, cursor: string | null) =>
+    props.client.listEvents(
+      props.catalog,
+      {
+        limit: props.pageSize,
+        includeUndated: true,
+        ...(review.value ? { review: review.value } : {}),
+        ...(text.value ? { text: text.value } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
+      signal,
+    ),
+  [review, text, ...sources],
 );
+const failure = list.failure;
 
-async function load(cursor: string | null = null) {
-  const page: EventPage | null = await list.run(cursor);
-  if (!page) return;
+/** Reads a page of events; answers whether it was listed. */
+async function load(cursor: string | null = null): Promise<boolean> {
+  const page = await list.run(cursor);
+  if (!page) return false;
   items.value = cursor ? [...items.value, ...page.items] : page.items;
   nextCursor.value = page.nextCursor ?? null;
+  return true;
+}
+
+/** Lists again from the start for the person: once listed, an older write failure has nothing left to say. */
+async function reload() {
+  if (await load()) archiveFailure.value = null;
+}
+
+/** Answers later whether the table still lists the catalog, through the client, that it lists now. */
+function holdSource(): () => boolean {
+  const { catalog, client } = props;
+  return () => props.catalog === catalog && props.client === client;
 }
 
 async function archive(event: EventModel) {
@@ -85,26 +128,30 @@ async function archive(event: EventModel) {
     return;
   }
   archiving.value = event.id;
+  const isListed = holdSource();
   const result = await props.client.archiveEvent(props.catalog, event.id, event.revision);
+  if (!isListed()) return;
   archiving.value = null;
   confirming.value = null;
   archiveFailure.value = result.ok ? null : result.failure;
   if (result.ok) {
     items.value = items.value.map((item) => (item.id === event.id ? result.value : item));
     emit('archived', result.value);
-  } else if (result.failure.reason === 'conflict') void load();
+  } else if (result.failure.reason === EventsFailureReason.Conflict) void load();
 }
 
 async function reopen(event: EventModel) {
   if (!globalThis.confirm(eventsText('confirmReturnToReview', props.locale))) return;
   reopening.value = event.id;
+  const isListed = holdSource();
   const result = await props.client.reopenEvent(props.catalog, event.id, event.revision);
+  if (!isListed()) return;
   reopening.value = null;
   archiveFailure.value = result.ok ? null : result.failure;
   if (result.ok) {
     items.value = items.value.map((item) => (item.id === event.id ? result.value : item));
     void load();
-  } else if (result.failure.reason === 'conflict') void load();
+  } else if (result.failure.reason === EventsFailureReason.Conflict) void load();
 }
 
 watch(search, (value) => {
@@ -113,19 +160,26 @@ watch(search, (value) => {
     text.value = value.trim();
   }, 250);
 });
-watch([review, text, () => props.catalog, () => props.client], () => {
+watch([review, text, ...sources], () => {
   items.value = [];
-  void load();
+  void reload();
+});
+// The row states and the write failure are kept by hand, so another catalog or client clears them here.
+watch(sources, () => {
+  archiveFailure.value = null;
+  confirming.value = null;
+  archiving.value = null;
+  reopening.value = null;
 });
 onMounted(() => load());
 onScopeDispose(() => clearTimeout(timer));
 
 const reviewVariant = (state: EventReviewState) =>
-  state === 'published'
+  state === EventReviewState.Published
     ? InertPillVariant.Success
-    : state === 'candidate'
+    : state === EventReviewState.Candidate
       ? InertPillVariant.Warning
-      : state === 'rejected'
+      : state === EventReviewState.Rejected
         ? InertPillVariant.Danger
         : InertPillVariant.Neutral;
 </script>
@@ -135,32 +189,26 @@ const reviewVariant = (state: EventReviewState) =>
     <div class="flex flex-wrap items-end justify-between gap-3">
       <h2 id="catalog-events-title" class="text-lg font-semibold">{{ eventsText('catalogEvents', locale) }}</h2>
       <div class="flex flex-wrap items-end gap-3">
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="text-muted-foreground">{{ eventsText('searchEvents', locale) }}</span>
-          <input
-            v-model="search"
-            name="search"
-            type="search"
-            class="rounded-md border border-border bg-background px-3 py-2 text-sm"
-            autocomplete="off"
-          />
-        </label>
+        <div class="flex flex-col gap-1 text-sm">
+          <label :for="searchId" class="text-muted-foreground">{{ eventsText('searchEvents', locale) }}</label>
+          <SearchInput :id="searchId" v-model="search" name="search" autocomplete="off" />
+        </div>
         <div class="flex flex-col gap-1 text-sm">
           <span class="text-muted-foreground">{{ eventsText('reviewState', locale) }}</span>
           <SelectPicker :model-value="review" name="review" @update:model-value="(key) => (review = key ?? '')">
             <SelectPickerTrigger
               width="11rem"
-              v-bind="{ 'aria-label': eventsText('reviewState', locale) }"
+              :aria-label="eventsText('reviewState', locale)"
               data-test="events-review"
             >
               <SelectPickerValue />
             </SelectPickerTrigger>
             <SelectPickerContent>
-              <SelectPickerItem item-key="" :label="eventsText('allStates', locale)" />
+              <SelectPickerItem value="" :label="eventsText('allStates', locale)" />
               <SelectPickerItem
-                v-for="item in EventReviewStateValues"
+                v-for="item in Object.values(EventReviewState)"
                 :key="item"
-                :item-key="item"
+                :value="item"
                 :label="EventsLabels.review(item, locale)"
               />
             </SelectPickerContent>
@@ -168,43 +216,43 @@ const reviewVariant = (state: EventReviewState) =>
         </div>
       </div>
     </div>
-    <FailureNotice v-if="archiveFailure" :failure="archiveFailure" :locale="locale" context="review" />
-    <div :aria-busy="list.pending.value">
-      <div v-if="list.pending.value && !items.length" class="space-y-2" aria-hidden="true">
+    <FailureNotice
+      v-if="archiveFailure"
+      :failure="archiveFailure"
+      :locale="locale"
+      :context="EventsFailureContext.Review"
+    />
+    <div :aria-busy="list.isPending.value">
+      <div v-if="list.isPending.value && !items.length && !failure" class="space-y-2" aria-hidden="true">
         <SkeletonState v-for="index in 5" :key="index" class="h-10 w-full" />
       </div>
       <FailureNotice
-        v-else-if="list.failure.value"
-        :failure="list.failure.value"
+        v-else-if="failure"
+        :failure="failure"
         :locale="locale"
-        context="review"
-        retry
-        @retry="load()"
+        :context="EventsFailureContext.Review"
+        can-retry
+        @retry="reload"
       />
       <p v-else-if="!items.length" class="py-8 text-center text-sm text-muted-foreground">
         {{ eventsText('noEvents', locale) }}
       </p>
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-border text-left text-xs text-muted-foreground">
-              <th class="py-2 pr-3 font-medium">{{ eventsText('title', locale) }}</th>
-              <th class="py-2 pr-3 font-medium">{{ eventsText('dates', locale) }}</th>
-              <th class="py-2 pr-3 font-medium">{{ eventsText('place', locale) }}</th>
-              <th class="py-2 pr-3 font-medium">{{ eventsText('kind', locale) }}</th>
-              <th class="py-2 pr-3 font-medium">{{ eventsText('reviewState', locale) }}</th>
-              <th class="py-2 pr-3 font-medium">{{ eventsText('updated', locale) }}</th>
-              <th class="py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="item in items"
-              :key="item.id"
-              class="border-b border-border align-top"
-              data-test="catalog-event-row"
-            >
-              <td class="py-2 pr-3">
+      <div v-else>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>{{ eventsText('title', locale) }}</TableHeaderCell>
+              <TableHeaderCell>{{ eventsText('dates', locale) }}</TableHeaderCell>
+              <TableHeaderCell>{{ eventsText('place', locale) }}</TableHeaderCell>
+              <TableHeaderCell>{{ eventsText('kind', locale) }}</TableHeaderCell>
+              <TableHeaderCell>{{ eventsText('reviewState', locale) }}</TableHeaderCell>
+              <TableHeaderCell>{{ eventsText('updated', locale) }}</TableHeaderCell>
+              <TableHeaderCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow v-for="item in items" :key="item.id" class="[&>td]:align-top" data-test="catalog-event-row">
+              <TableCell>
                 <button
                   type="button"
                   class="text-left font-medium underline-offset-4 hover:underline"
@@ -212,49 +260,54 @@ const reviewVariant = (state: EventReviewState) =>
                 >
                   {{ eventTitle(item.facts, locale) }}
                 </button>
-              </td>
-              <td class="py-2 pr-3">{{ formatEventDates(item, locale) }}</td>
-              <td class="py-2 pr-3">{{ formatEventPlace(item.facts, locale, { venue: false }) }}</td>
-              <td class="py-2 pr-3">{{ EventsLabels.kind(item.facts.kind, kinds, locale) }}</td>
-              <td class="space-x-1 py-2 pr-3">
-                <InertPill :variant="reviewVariant(item.review)">
-                  {{ EventsLabels.review(item.review, locale) }}
-                </InertPill>
-                <InertPill v-if="item.pendingChanges" :variant="InertPillVariant.Info">
-                  {{ eventsText('pendingChanges', locale, { count: item.pendingChanges }) }}
-                </InertPill>
-                <ReviewAttribution :event="item" :locale="locale" />
-              </td>
-              <td class="py-2 pr-3 text-xs text-muted-foreground">{{ formatTimestamp(item.updatedAtUtc, locale) }}</td>
-              <td class="py-2 text-right">
+              </TableCell>
+              <TableCell class="md:whitespace-nowrap">{{ formatEventDates(item, locale) }}</TableCell>
+              <TableCell>{{ formatEventPlace(item.facts, locale, { showVenue: false }) }}</TableCell>
+              <TableCell>{{ EventsLabels.kind(item.facts.kind, kinds, locale) }}</TableCell>
+              <TableCell>
+                <!-- One element, so a stacked card keeps the pills and the attribution in the value column. -->
+                <div class="space-x-1">
+                  <InertPill :variant="reviewVariant(item.review)">
+                    {{ EventsLabels.review(item.review, locale) }}
+                  </InertPill>
+                  <InertPill v-if="item.pendingChanges" :variant="InertPillVariant.Info">
+                    {{ eventsText('pendingChanges', locale, { count: item.pendingChanges }) }}
+                  </InertPill>
+                  <ReviewAttribution :event="item" :locale="locale" />
+                </div>
+              </TableCell>
+              <TableCell class="text-xs text-muted-foreground md:whitespace-nowrap">
+                {{ formatTimestamp(item.updatedAtUtc, locale) }}
+              </TableCell>
+              <TableCell class="text-end md:whitespace-nowrap">
                 <Button
-                  v-if="item.review === 'published'"
-                  size="sm"
-                  variant="ghost"
+                  v-if="item.review === EventReviewState.Published"
+                  :size="Size.Sm"
+                  :variant="ButtonVariant.Ghost"
                   :is-loading="reopening === item.id"
                   @click="reopen(item)"
                 >
                   {{ eventsText('returnToReview', locale) }}
                 </Button>
                 <Button
-                  v-if="item.review !== 'archived'"
-                  size="sm"
-                  variant="ghost"
-                  tone="danger"
+                  v-if="item.review !== EventReviewState.Archived"
+                  :size="Size.Sm"
+                  :variant="ButtonVariant.Ghost"
+                  :tone="Tone.Danger"
                   :is-loading="archiving === item.id"
                   @click="archive(item)"
                 >
                   {{ confirming === item.id ? eventsText('confirmArchive', locale) : eventsText('archive', locale) }}
                 </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
         <Button
           v-if="nextCursor"
           class="mt-3"
-          variant="outline"
-          :is-loading="list.pending.value"
+          :variant="ButtonVariant.Outline"
+          :is-loading="list.isPending.value"
           @click="load(nextCursor)"
         >
           {{ eventsText('loadMore', locale) }}

@@ -1,70 +1,85 @@
-<script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
-import { shallowRef } from 'vue';
-import type { CatalogKindModel, EventModel, JsonValue, TrackingModel, TrackingSpec } from '../../contracts';
+<script lang="ts">
+import type { CatalogKindModel, TrackingSpec } from '../../contracts';
 import type { EventsClient } from '../client/CreateEventsClient';
-import { eventFactsDraft, validateEventFactsDraft, type EventFactsDraft } from '../facts/EventFactsDraft';
 import type { EventRegion } from '../facts/EventRegions';
-import { useEventsRequest } from '../hooks/UseEventsRequest';
-import type { EventsLocale } from '../text/EventsLocale';
+import { EventsLocale } from '../text/EventsLocale';
+
+/** Defines props for the form that proposes an event. */
+export interface EventProposalFormProps {
+  /** Writes the proposal, and its tracking when one is asked for. */
+  readonly client: EventsClient;
+
+  /** Names the catalog the event goes to. */
+  readonly catalog: string;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Lists the catalog's kinds. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+
+  /** Holds the tracking written after the event is created; none by default. */
+  readonly initialTracking?: TrackingSpec;
+
+  /** Names the tracking field "Where it was found" is also stored in, with `initialTracking`. */
+  readonly sourceField?: string;
+
+  /** Shows the application deadline. */
+  readonly hasDeadline?: boolean;
+
+  /** Shows "Where it was found". */
+  readonly hasFoundAt?: boolean;
+
+  /** Lists the consumer's regions: the form shows the scope the country derives. */
+  readonly regions?: ReadonlyArray<EventRegion>;
+
+  /** Marks the catalog private, so the event publishes at once: the button reads "Add event". */
+  readonly isPrivateCatalog?: boolean;
+}
+</script>
+
+<script setup lang="ts">
+import { useAbortableRequest } from '@wod-sdk-beta/fe/foundation/async';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import { ButtonType } from '@wod-sdk-beta/fe/foundation/dom';
+import { shallowRef, useTemplateRef } from 'vue';
+import type { EventModel, JsonValue, TrackingModel } from '../../contracts';
+import { eventFactsDraft, validateEventFactsDraft, type EventFactsDraft } from '../facts/EventFactsDraft';
+import { FormExtensions } from '../forms/FormExtensions';
 import { eventsText, type EventsMessageKey } from '../text/EventsMessages';
+import { provideSdkLocale } from '../text/ProvideSdkLocale';
 import EventFactsFields from './EventFactsFields.vue';
 import FailureNotice from './FailureNotice.vue';
 
-/**
- * Lets a member propose an event (`POST …/candidates`): in a private catalog, whose only readers are the member's own
- * organization, it publishes at once; in a shared or public one it lands as a candidate awaiting review. With
- * `initialTracking`, the organization's tracking of the new event is written right after (Ocharo: shortlisted, with its
- * cost and participation).
- */
+/** Renders the form a member proposes an event with. */
 defineOptions({ name: 'EventProposalForm' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    locale?: EventsLocale;
-    kinds?: readonly CatalogKindModel[];
-    /** The tracking written after the event is created; none by default. */
-    initialTracking?: TrackingSpec;
-    /** The tracking field "Where it was found" is also stored in (Ocharo: `sourceUrl`), with `initialTracking`. */
-    sourceField?: string;
-    /** Whether the application deadline is offered. */
-    withDeadline?: boolean;
-    /** Whether "Where it was found" is offered. */
-    withFoundAt?: boolean;
-    /** The consumer's regions: the form shows the scope the country derives. */
-    regions?: readonly EventRegion[];
-    /** Whether the catalog is private, so the event publishes at once: the button reads "Add event". */
-    privateCatalog?: boolean;
-  }>(),
-  {
-    locale: 'en',
-    kinds: undefined,
-    initialTracking: undefined,
-    sourceField: undefined,
-    withDeadline: false,
-    withFoundAt: false,
-    regions: undefined,
-    privateCatalog: false,
-  },
-);
+const props = withDefaults(defineProps<EventProposalFormProps>(), {
+  locale: EventsLocale.En,
+  kinds: undefined,
+  initialTracking: undefined,
+  sourceField: undefined,
+  hasDeadline: false,
+  hasFoundAt: false,
+  regions: undefined,
+  isPrivateCatalog: false,
+});
 
 const emit = defineEmits<{
-  /**
-   * Fires with the event the service created — published, or a candidate awaiting review — and the tracking written
-   * with it: null when none was asked for or its write failed.
-   */
+  /** Fires with the created event and its tracking, null when none was asked for or its write failed. */
   proposed: [event: EventModel, tracking: TrackingModel | null];
   cancel: [];
 }>();
 
+provideSdkLocale(() => props.locale);
+const form = useTemplateRef<HTMLFormElement>('form');
+
 const draft = shallowRef<EventFactsDraft>(eventFactsDraft(undefined, props.locale));
-const problems = shallowRef<readonly EventsMessageKey[]>([]);
-const propose = useEventsRequest((signal, spec: Parameters<EventsClient['proposeEvent']>[1]) =>
+const problems = shallowRef<ReadonlyArray<EventsMessageKey>>([]);
+const propose = useAbortableRequest((signal, spec: Parameters<EventsClient['proposeEvent']>[1]) =>
   props.client.proposeEvent(props.catalog, spec, signal),
 );
-const track = useEventsRequest((signal, eventId: string, spec: TrackingSpec) =>
+const track = useAbortableRequest((signal, eventId: string, spec: TrackingSpec) =>
   props.client.putTracking(props.catalog, eventId, spec, signal),
 );
 
@@ -79,6 +94,7 @@ function trackingSpec(foundAt: string): TrackingSpec | null {
 }
 
 async function submit() {
+  if (form.value && !FormExtensions.checkReadable(form.value)) return;
   const checked = validateEventFactsDraft(draft.value);
   problems.value = checked.problems;
   if (!checked.facts) return;
@@ -93,25 +109,30 @@ async function submit() {
 </script>
 
 <template>
-  <form class="grid gap-4" novalidate @submit.prevent="submit">
+  <form ref="form" class="grid gap-4" novalidate @submit.prevent="submit">
     <EventFactsFields
       v-model="draft"
       :locale="locale"
       :kinds="kinds"
       :regions="regions"
-      :with-deadline="withDeadline"
-      :with-found-at="withFoundAt"
-      :disabled="propose.pending.value || track.pending.value"
+      :has-deadline="hasDeadline"
+      :has-found-at="hasFoundAt"
+      :is-disabled="propose.isPending.value || track.isPending.value"
     />
     <ul v-if="problems.length" class="list-disc pl-5 text-sm text-destructive" role="alert">
       <li v-for="problem in problems" :key="problem">{{ eventsText(problem, locale) }}</li>
     </ul>
     <FailureNotice v-if="propose.failure.value" :failure="propose.failure.value" :locale="locale" />
     <div class="flex flex-wrap gap-2">
-      <Button type="submit" :is-loading="propose.pending.value || track.pending.value">
-        {{ eventsText(privateCatalog ? 'addEvent' : 'sendForReview', locale) }}
+      <Button :type="ButtonType.Submit" :is-loading="propose.isPending.value || track.isPending.value">
+        {{ eventsText(isPrivateCatalog ? 'addEvent' : 'sendForReview', locale) }}
       </Button>
-      <Button type="button" variant="ghost" :is-disabled="propose.pending.value" @click="emit('cancel')">
+      <Button
+        :type="ButtonType.Button"
+        :variant="ButtonVariant.Ghost"
+        :is-disabled="propose.isPending.value"
+        @click="emit('cancel')"
+      >
         {{ eventsText('cancel', locale) }}
       </Button>
     </div>

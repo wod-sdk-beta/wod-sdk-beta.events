@@ -15,10 +15,7 @@ export interface EventsCalendarRequest {
   readonly signal?: AbortSignal;
 }
 
-/**
- * Downloads the service's iCalendar export of a catalog's events as a local `.ics` file; it never connects to or changes
- * a calendar account. Resolves `true` when the browser took the download.
- */
+/** Downloads the service's iCalendar export as a local `.ics` file; resolves `true` when the browser took it. */
 export async function downloadEventsCalendar(request: EventsCalendarRequest): Promise<Result<boolean, EventsFailure>> {
   const result = await request.client.exportCalendar(request.catalog, request.query, request.signal);
   if (!result.ok) return result;

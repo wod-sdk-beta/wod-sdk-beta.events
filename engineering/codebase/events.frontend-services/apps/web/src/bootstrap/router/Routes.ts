@@ -1,7 +1,7 @@
 import { createAppRouter, lazyRoute, RouterHistoryMode, type RouteConfig } from '@wod-sdk-beta/fe/router';
 import { ConsolePaths } from '../../domain/console/ConsolePaths';
 
-/** Holds the console's route table: the review queue at the root, then observations, catalog events, intake, imports and digests. */
+/** Holds the console's route table: review at the root, then observations, events, intake, imports and digests. */
 export const routes: RouteConfig = [
   {
     path: ConsolePaths.review,
@@ -43,5 +43,5 @@ export const routes: RouteConfig = [
 
 /** Creates the app's router over `history`: the browser's in the app, memory in tests. */
 export function createWebRouter(history: RouterHistoryMode = RouterHistoryMode.Browser) {
-  return createAppRouter(routes, { titleSuffix: 'Events', routePersistence: false, history });
+  return createAppRouter(routes, { titleSuffix: 'Events', history });
 }

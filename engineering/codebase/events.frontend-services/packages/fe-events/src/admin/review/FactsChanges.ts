@@ -1,4 +1,4 @@
-import type { EventFacts, EventWhen } from '../../contracts';
+import { EventStatus, type EventFacts, type EventWhen } from '../../contracts';
 import { formatEventWhen } from '../../kit/dates/EventDates';
 import { formatEventPlace } from '../../kit/facts/EventFactsText';
 import { EventsLabels } from '../../kit/text/EventsLabels';
@@ -50,7 +50,7 @@ function describe(key: keyof EventFacts, facts: EventFacts, locale: EventsLocale
     case 'organizer':
       return facts.organizer?.name ?? '—';
     case 'status':
-      return EventsLabels.status(facts.status ?? 'scheduled', locale);
+      return EventsLabels.status(facts.status ?? EventStatus.Scheduled, locale);
     case 'images':
       // A review change lists the images as their source links, in text.
       return (facts.images ?? []).map((image) => image.url).join('\n');
@@ -60,8 +60,8 @@ function describe(key: keyof EventFacts, facts: EventFacts, locale: EventsLocale
 }
 
 /** Lists the facts `proposed` changes against `current`, in the contract's order. */
-export function factChanges(current: EventFacts, proposed: EventFacts, locale: EventsLocale): FactChange[] {
-  const keys = [...new Set([...Object.keys(current), ...Object.keys(proposed)])] as (keyof EventFacts)[];
+export function factChanges(current: EventFacts, proposed: EventFacts, locale: EventsLocale): Array<FactChange> {
+  const keys = [...new Set([...Object.keys(current), ...Object.keys(proposed)])] as Array<keyof EventFacts>;
   return keys
     .filter((key) => !same(current[key], proposed[key]))
     .map((key) => ({ key, current: describe(key, current, locale), proposed: describe(key, proposed, locale) }));

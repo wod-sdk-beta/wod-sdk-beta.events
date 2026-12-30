@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ImportPanel } from '../src/admin';
 import { envelope, fakeService } from './Fixtures';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
@@ -57,7 +57,7 @@ describe('import panel', () => {
     await wrapper.get('[data-test="import-dry-run"]').trigger('click');
     await flushPromises();
 
-    const url = new URL(requests[0]!.url);
+    const url = requests[0]!.url;
     expect(url.pathname).toBe('/api/events/v1/catalogs/ocharo/imports');
     expect(url.searchParams.get('dryRun')).toBe('true');
     expect(wrapper.get('[data-test="import-count-created"]').text()).toBe('1');
@@ -66,6 +66,23 @@ describe('import panel', () => {
     expect(rows[0]!.text()).toContain('bad dates');
     expect(rows[1]!.text()).toContain('created');
     expect(wrapper.get('[data-test="import-run"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('takes a dropped bundle, and describes the button by its name', async () => {
+    const { wrapper } = await render();
+    const root = wrapper.get('[data-test="import-file"]').element.parentElement!;
+    const file = new File([JSON.stringify(bundle)], 'bundle.json', { type: 'application/json' });
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    const items = [{ kind: 'file', type: file.type }];
+    Object.defineProperty(drop, 'dataTransfer', { value: { items, files: [file] } });
+
+    root.dispatchEvent(drop);
+    await flushPromises();
+
+    expect(drop.defaultPrevented).toBe(true);
+    expect(wrapper.get('[data-test="import-bundle"]').text()).toContain('afisha-v1');
+    const described = wrapper.get('button[aria-describedby]').attributes('aria-describedby')!;
+    expect(wrapper.get(`[id="${described.split(' ')[0]}"]`).text()).toBe('bundle.json');
   });
 
   it('keeps Import disabled before a dry run', async () => {

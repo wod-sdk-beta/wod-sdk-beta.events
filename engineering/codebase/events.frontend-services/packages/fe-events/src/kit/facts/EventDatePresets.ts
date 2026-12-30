@@ -1,14 +1,22 @@
-/** Names the date presets the feed's "Filters" popover offers; `upcoming` is the default and `custom` takes a range. */
-export const EventDatePresetValues = [
-  'upcoming',
-  'today',
-  'thisMonth',
-  'next3Months',
-  'thisYear',
-  'past',
-  'custom',
-] as const;
-export type EventDatePreset = (typeof EventDatePresetValues)[number];
+/** Defines the date range the events are listed for; `upcoming` is the default. */
+export const EventDatePreset = {
+  /** Refers to today on, undated events included. */
+  Upcoming: 'upcoming',
+  /** Refers to the events running today. */
+  Today: 'today',
+  /** Refers to the current calendar month. */
+  ThisMonth: 'thisMonth',
+  /** Refers to today to three months ahead. */
+  Next3Months: 'next3Months',
+  /** Refers to the current calendar year. */
+  ThisYear: 'thisYear',
+  /** Refers to everything up to yesterday. */
+  Past: 'past',
+  /** Refers to the reader's own range, read as `upcoming` until picked. */
+  Custom: 'custom',
+} as const;
+
+export type EventDatePreset = (typeof EventDatePreset)[keyof typeof EventDatePreset];
 
 /** Holds the dates a preset selects (`YYYY-MM-DD`) and whether events with no date still list. */
 export interface EventDateRange {
@@ -19,7 +27,7 @@ export interface EventDateRange {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const dayMs = 86_400_000;
+const DayMs = 86_400_000;
 const utc = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 const iso = (ms: number) => {
   const date = new Date(ms);
@@ -28,7 +36,7 @@ const iso = (ms: number) => {
 
 /** Adds whole calendar days to a `YYYY-MM-DD` day. */
 export function addEventDays(day: string, days: number): string {
-  return iso(utc(day) + days * dayMs);
+  return iso(utc(day) + days * DayMs);
 }
 
 /** Adds calendar months to a day, clamping to the last day of a shorter month (31 Jan + 1 month = 28 Feb). */
@@ -40,12 +48,7 @@ function addMonths(day: string, months: number): string {
   return `${year}-${pad(month + 1)}-${pad(Math.min(Number(day.slice(8, 10)), last))}`;
 }
 
-/**
- * Turns a preset into the `from` and `to` days the lists take, counted from `today`: `upcoming` from today on (undated
- * events included), `today` that one day (the backend lists every event running on it: started on or before it, ending
- * on or after it), `thisMonth` and `thisYear` the whole calendar month or year, `next3Months` today to three months
- * ahead, `past` up to yesterday. `custom` takes the range the reader picked and, without one yet, reads as `upcoming`.
- */
+/** Turns a preset into the `from` and `to` days the lists take, counted from `today`. */
 export function eventDateRange(
   preset: EventDatePreset,
   today: string,
@@ -54,21 +57,21 @@ export function eventDateRange(
   const year = today.slice(0, 4);
   const month = today.slice(0, 7);
   switch (preset) {
-    case 'today':
+    case EventDatePreset.Today:
       return { from: today, to: today, includeUndated: false };
-    case 'thisMonth':
+    case EventDatePreset.ThisMonth:
       return {
         from: `${month}-01`,
         to: iso(Date.UTC(Number(year), Number(today.slice(5, 7)), 0)),
         includeUndated: false,
       };
-    case 'next3Months':
+    case EventDatePreset.Next3Months:
       return { from: today, to: addMonths(today, 3), includeUndated: false };
-    case 'thisYear':
+    case EventDatePreset.ThisYear:
       return { from: `${year}-01-01`, to: `${year}-12-31`, includeUndated: false };
-    case 'past':
+    case EventDatePreset.Past:
       return { to: addEventDays(today, -1), includeUndated: false };
-    case 'custom':
+    case EventDatePreset.Custom:
       return custom?.from || custom?.to
         ? {
             ...(custom.from ? { from: custom.from } : {}),

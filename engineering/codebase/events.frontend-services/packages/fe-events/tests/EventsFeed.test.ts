@@ -1,13 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { type FakeRequest, pickOption, stubIntersectionObserver } from '@wod-sdk-beta/fe/testing';
 import { h } from 'vue';
 import type { EventImage, EventModel } from '../src/contracts';
 import { EventMediaCard, type EventCardDetailSlot } from '../src/kit';
-import { envelope, eventModel, facetsModel, fakeService, stubIntersectionObserver } from './Fixtures';
+import { envelope, eventModel, facetsModel, fakeService } from './Fixtures';
 import { mountFeed } from './FeedPage';
-import { pick } from './Picker';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
@@ -31,8 +31,8 @@ const events = [
 const page = () => envelope({ items: events, nextCursor: null });
 
 /** Answers the routes of a tracking feed: an empty list, 72 events in the facets, no deadlines. */
-function trackingRoutes(request: Request) {
-  const path = new URL(request.url).pathname;
+function trackingRoutes(request: FakeRequest) {
+  const path = request.url.pathname;
   if (path.endsWith('/tracking/facets')) return envelope(facetsModel(72));
   if (path.endsWith('/workflow')) return envelope({ stages: [], defaultStage: 'candidate', revision: 1 });
   if (path.endsWith('/tracking/summary')) return envelope({ byStage: {}, untracked: 0, upcomingDeadlines: [] });
@@ -41,22 +41,16 @@ function trackingRoutes(request: Request) {
 
 /** Mounts the feed the way a page does, with the page's own filter state (`mountFeed`). */
 async function render(props: Record<string, unknown>, ...responders: Parameters<typeof fakeService>) {
-  const mounted = await mountFeed(props, responders.length > 1 ? sequence(responders) : responders[0]!);
+  const mounted = await mountFeed(props, responders);
   wrappers.push(mounted.host);
   return mounted;
-}
-
-/** Answers each request with the next responder, the last one for every request after. */
-function sequence(responders: Parameters<typeof fakeService>) {
-  const rest = [...responders];
-  return (request: Request) => (rest.length > 1 ? rest.shift()! : rest[0]!)(request);
 }
 
 describe('events feed', () => {
   it('asks for upcoming published events and groups them by month, undated last', async () => {
     const { wrapper, requests } = await render({}, page);
 
-    const query = Object.fromEntries(new URL(requests[0]!.url).searchParams);
+    const query = Object.fromEntries(requests[0]!.url.searchParams);
     expect(query).toMatchObject({ review: 'published', includeUndated: 'true', from: '2026-11-10', limit: '50' });
     expect(wrapper.findAll('[data-test="event-group"] > h3').map((heading) => heading.text())).toEqual([
       'October 2026',
@@ -105,7 +99,7 @@ describe('events feed', () => {
 
   it('renders no filter bar: no toolbar, no search box, no Filters button, no match pill', async () => {
     const { wrapper } = await render(
-      { tracking: true, canPropose: true, kinds: [{ key: 'runway', label: { en: 'Runway' } }] },
+      { isTracking: true, canPropose: true, kinds: [{ key: 'runway', label: { en: 'Runway' } }] },
       trackingRoutes,
     );
 
@@ -130,7 +124,7 @@ describe('events feed', () => {
       page,
     );
 
-    expect(requests.every((request) => !new URL(request.url).pathname.includes('/tracking'))).toBe(true);
+    expect(requests.every((request) => !request.url.pathname.includes('/tracking'))).toBe(true);
     expect(wrapper.find('[data-test="feed-sort"]').exists()).toBe(false);
     expect(filters.matchCount.value).toBeUndefined();
     const facets = filters.facetDefinitions.value;
@@ -153,7 +147,7 @@ describe('events feed', () => {
       },
       page,
     );
-    const params = () => new URL(requests.at(-1)!.url).searchParams;
+    const params = () => requests.at(-1)!.url.searchParams;
 
     filters.selection.value = { kind: 'runway', scope: 'local', when: 'thisYear' };
     await flushPromises();
@@ -167,12 +161,13 @@ describe('events feed', () => {
 
   it('scrolls through the catalog list with no button', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const next = eventModel('next', {
       title: { und: 'Winter Market' },
       starts: { value: '2027-05-01', precision: 'day', certainty: 'announced' },
     });
     const { wrapper, requests } = await render({}, (request) =>
-      new URL(request.url).searchParams.get('cursor') === 'c2'
+      request.url.searchParams.get('cursor') === 'c2'
         ? envelope({ items: [next], nextCursor: null })
         : envelope({ items: events, nextCursor: 'c2' }),
     );
@@ -181,7 +176,7 @@ describe('events feed', () => {
     view.fire();
     await flushPromises();
 
-    expect(new URL(requests.at(-1)!.url).searchParams.get('cursor')).toBe('c2');
+    expect(requests.at(-1)!.url.searchParams.get('cursor')).toBe('c2');
     expect(wrapper.findAll('[data-test="event-media-card"]')).toHaveLength(4);
   });
 
@@ -206,8 +201,8 @@ describe('events feed', () => {
     await flushPromises();
 
     const proposal = requests.find((request) => request.method === 'POST')!;
-    expect(new URL(proposal.url).pathname).toBe('/api/events/v1/catalogs/ocharo/candidates');
-    expect(await proposal.json()).toMatchObject({ facts: { title: { und: 'Pop-up Show' } } });
+    expect(proposal.url.pathname).toBe('/api/events/v1/catalogs/ocharo/candidates');
+    expect(proposal.body).toMatchObject({ facts: { title: { und: 'Pop-up Show' } } });
     expect(wrapper.get('[data-test="proposal-sent"]').text()).toContain('awaiting review');
     expect(wrapper.emitted('proposed')).toEqual([[candidate]]);
     expect(wrapper.findAll('[data-test="event-media-card"]')).toHaveLength(3);
@@ -245,7 +240,7 @@ describe('events feed', () => {
       ?.click();
     await flushPromises();
     await wrapper.get('input[name="title"]').setValue('Show');
-    await pick(wrapper.get('[data-test="starts-precision"]').element, 'Month');
+    await pickOption(wrapper.get('[data-test="starts-precision"]').element, 'Month');
     await wrapper.get('input[name="starts-value"]').setValue('14.03.2026');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -318,8 +313,8 @@ describe('card slots forwarded by the feed', () => {
   it('card-pills replaces the pills and receives the labels', async () => {
     const wrapper = await renderCards(
       {
-        'card-pills': (scope: { kind: string; stage: string; online: boolean }) =>
-          h('div', { 'data-test': 'custom-pills' }, `${scope.kind}|${scope.stage}|${scope.online}`),
+        'card-pills': (scope: { kind: string; stage: string; isOnline: boolean }) =>
+          h('div', { 'data-test': 'custom-pills' }, `${scope.kind}|${scope.stage}|${scope.isOnline}`),
       },
       { kinds: [{ key: 'runway', label: { en: 'Runway Show' } }] },
     );
@@ -334,11 +329,11 @@ describe('card slots forwarded by the feed', () => {
 
   it('card-actions replaces the top-end controls and receives a track function', async () => {
     const wrapper = await renderCards({
-      'card-actions': (scope: { event: { id: string }; highPriority: boolean; track: (stage: string) => void }) =>
+      'card-actions': (scope: { event: { id: string }; isHighPriority: boolean; track: (stage: string) => void }) =>
         h(
           'button',
           { type: 'button', 'data-test': 'custom-action', onClick: () => scope.track(`stage-of-${scope.event.id}`) },
-          String(scope.highPriority),
+          String(scope.isHighPriority),
         ),
     });
 
@@ -370,8 +365,8 @@ describe('card slots forwarded by the feed', () => {
 
   it('card-meta replaces the dates and city line and receives the dates, city and state', async () => {
     const wrapper = await renderCards({
-      'card-meta': (scope: { dates: string; city: string; finished: boolean; ongoing: boolean }) =>
-        h('p', { 'data-test': 'custom-meta' }, `${scope.dates}|${scope.city}|${scope.finished}|${scope.ongoing}`),
+      'card-meta': (scope: { dates: string; city: string; isFinished: boolean; isOngoing: boolean }) =>
+        h('p', { 'data-test': 'custom-meta' }, `${scope.dates}|${scope.city}|${scope.isFinished}|${scope.isOngoing}`),
     });
 
     expect(wrapper.findAll('[data-test="event-dates"]')).toHaveLength(0);

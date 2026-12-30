@@ -1,6 +1,7 @@
 import type { EventModel, TrackingModel } from '../../contracts';
+import type { DeadlineTone } from '../dates/EventDates';
 
-/** Holds what every `EventMediaCard` slot receives: the event and the organization's tracking of it, when it has any. */
+/** Holds what every `EventMediaCard` slot receives: the event and the organization's tracking of it, if any. */
 export interface EventCardSlotBase {
   readonly event: EventModel;
   readonly tracking: TrackingModel | null;
@@ -8,25 +9,19 @@ export interface EventCardSlotBase {
 
 /** `media`: the zone behind the card. The image is the default; with no image the `fallback` zone shows. */
 export interface EventCardMediaSlot extends EventCardSlotBase {
-  /**
-   * The image the card would show: `url` is the source it tries now, the `imageSrc` resolver's or else `facts.images[0]`'s
-   * own (http or https only); null with none, or once every source failed to load.
-   */
+  /** The card's image with the source it tries now; null with none, or once every source failed to load. */
   readonly image: { readonly url: string; readonly alt: string } | null;
 }
 
 /** `fallback`: the tile shown when there is no media. The date tile is the default. */
 export interface EventCardFallbackSlot extends EventCardSlotBase {
-  /**
-   * The start as a tile. `big` the day number, or `?` once the start has no day; `month` the short month name, or "TBA"
-   * once the start has no month; `small` the year, or "this year" when it is the card's current year. With no start at
-   * all `unknown` is true, `big` is `?` and `month` and `small` are empty: the default tile shows one `?` alone.
-   */
+  /** The start as a tile: the day or `?`, the month or `TBA`, the year or `this year`. */
   readonly tile: {
     readonly big: string;
     readonly small: string;
     readonly month: string;
-    readonly unknown: boolean;
+    /** Whether the start is not known at all: `big` is `?`, `month` and `small` are empty. */
+    readonly isUnknown: boolean;
   };
   /** The event's kind key, for an icon. */
   readonly kindKey: string | undefined;
@@ -35,25 +30,25 @@ export interface EventCardFallbackSlot extends EventCardSlotBase {
 /** `pills` (top start): the ongoing, kind, stage, status, online and removed pills. Labels are not lower-cased. */
 export interface EventCardPillsSlot extends EventCardSlotBase {
   /** Whether the card would show the ongoing icon before the kind. */
-  readonly ongoing: boolean;
+  readonly isOngoing: boolean;
   /** The kind's label; empty without a kind. */
   readonly kind: string;
   /** The stage's label; empty while the event is untracked. */
   readonly stage: string;
   /** "Cancelled" or "postponed" when the facts say so, else empty. */
   readonly status: string;
-  readonly online: boolean;
+  readonly isOnline: boolean;
   /** Whether every source listing is gone. */
-  readonly removed: boolean;
+  readonly isRemoved: boolean;
 }
 
 /** `actions` (top end): the high-priority mark and the quick-stage menu are the default. */
 export interface EventCardActionsSlot extends EventCardSlotBase {
-  readonly highPriority: boolean;
+  readonly isHighPriority: boolean;
   /** The quick stages the menu offers: only for an event at the default stage that the person may track. */
-  readonly quickStages: readonly string[];
+  readonly quickStages: ReadonlyArray<string>;
   /** Whether a quick stage's write is running. */
-  readonly pending: boolean;
+  readonly isPending: boolean;
   /** Asks the owner to move the event to a stage; the card emits `track`. */
   track(stage: string): void;
 }
@@ -73,8 +68,8 @@ export interface EventCardTitleSlot extends EventCardSlotBase {
 export interface EventCardMetaSlot extends EventCardSlotBase {
   readonly dates: string;
   readonly city: string;
-  readonly finished: boolean;
-  readonly ongoing: boolean;
+  readonly isFinished: boolean;
+  readonly isOngoing: boolean;
 }
 
 /** `detail`: the line under the meta; the next open deadline, else the source names, are the default. */
@@ -83,12 +78,28 @@ export interface EventCardDetailSlot extends EventCardSlotBase {
   readonly deadline: {
     readonly label: string;
     readonly left: string;
-    readonly tone: 'urgent' | 'upcoming' | 'passed';
+    readonly tone: DeadlineTone;
   } | null;
   /** The sources' names without repeats, as stored. */
-  readonly sources: readonly string[];
+  readonly sources: ReadonlyArray<string>;
 }
 
-/** Names the zones of an `EventMediaCard` that take a slot; `EventsFeed` forwards each as `card-{zone}`. */
-export const EventCardZones = ['media', 'fallback', 'pills', 'actions', 'title', 'meta', 'detail'] as const;
-export type EventCardZone = (typeof EventCardZones)[number];
+/** Defines a zone of an `EventMediaCard` that takes a slot. */
+export const EventCardZone = {
+  /** Refers to the image behind the card. */
+  Media: 'media',
+  /** Refers to the tile shown with no media. */
+  Fallback: 'fallback',
+  /** Refers to the pills at the top start. */
+  Pills: 'pills',
+  /** Refers to the mark and menu at the top end. */
+  Actions: 'actions',
+  /** Refers to the heading's content. */
+  Title: 'title',
+  /** Refers to the dates and city line. */
+  Meta: 'meta',
+  /** Refers to the deadline or sources line. */
+  Detail: 'detail',
+} as const;
+
+export type EventCardZone = (typeof EventCardZone)[keyof typeof EventCardZone];

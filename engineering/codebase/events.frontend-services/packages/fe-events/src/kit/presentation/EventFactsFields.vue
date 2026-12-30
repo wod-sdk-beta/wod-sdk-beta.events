@@ -1,58 +1,73 @@
+<script lang="ts">
+import type { CatalogKindModel } from '../../contracts';
+import type { EventRegion } from '../facts/EventRegions';
+import { EventsLocale } from '../text/EventsLocale';
+
+/** Defines props for the form of an event's main facts. */
+export interface EventFactsFieldsProps {
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+
+  /** Lists the catalog's kinds; without any the kind is free text. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+
+  /** Shows the status field. */
+  readonly hasStatus?: boolean;
+
+  /** Shows the application deadline, a day. */
+  readonly hasDeadline?: boolean;
+
+  /** Shows "Where it was found", a link that stands in for the website when it has none. */
+  readonly hasFoundAt?: boolean;
+
+  /** Lists the consumer's regions: their countries head the picker, and the country's scope shows under it. */
+  readonly regions?: ReadonlyArray<EventRegion>;
+
+  /** Locks every field. */
+  readonly isDisabled?: boolean;
+}
+</script>
+
 <script setup lang="ts">
 import {
   CountryPicker,
+  DateInput,
   SelectPicker,
   SelectPickerContent,
   SelectPickerItem,
   SelectPickerTrigger,
   SelectPickerValue,
   TextInput,
+  UrlInput,
 } from '@wod-sdk-beta/fe/presentation/forms';
+import { TemporalCodecs } from '@wod-sdk-beta/fe/foundation/datetime';
 import { computed } from 'vue';
-import { EventStatusValues, type CatalogKindModel } from '../../contracts';
+import { EventStatus } from '../../contracts';
 import type { EventFactsDraft } from '../facts/EventFactsDraft';
 import { countryName } from '../facts/EventFactsText';
-import { regionOfCountry, type EventRegion } from '../facts/EventRegions';
+import { regionOfCountry } from '../facts/EventRegions';
 import { EventsLabels } from '../text/EventsLabels';
-import { pickText, type EventsLocale } from '../text/EventsLocale';
+import { pickText } from '../text/EventsLocale';
 import { eventsText } from '../text/EventsMessages';
-import { eventFieldClass, eventLabelClass } from './EventFormStyles';
+import { provideSdkLocale } from '../text/ProvideSdkLocale';
 import WhenField from './WhenField.vue';
 
-/**
- * Edits an event's main facts in a draft: title, kind, status, dates, place (the country from the fe sdk's
- * `CountryPicker`, which stores its ISO alpha-2 code, with the countries of the consumer's `regions` listed first and
- * the scope the country derives shown under it), organizer and website — and, when asked, the application deadline
- * and where it was found.
- */
+/** Renders an event's main facts as fields over a draft: title, kind, dates, place, organizer and website. */
 defineOptions({ name: 'EventFactsFields' });
 
 const draft = defineModel<EventFactsDraft>({ required: true });
 
-const props = withDefaults(
-  defineProps<{
-    locale?: EventsLocale;
-    kinds?: readonly CatalogKindModel[];
-    /** Whether the status is offered; a member's proposal leaves it at scheduled. */
-    withStatus?: boolean;
-    /** Whether the application deadline (a day) is offered. */
-    withDeadline?: boolean;
-    /** Whether "Where it was found" is offered: a link that stands in for the website when it has none. */
-    withFoundAt?: boolean;
-    /** The consumer's regions: their countries head the country picker and the form shows the scope the country derives. */
-    regions?: readonly EventRegion[];
-    disabled?: boolean;
-  }>(),
-  {
-    locale: 'en',
-    kinds: undefined,
-    withStatus: false,
-    withDeadline: false,
-    withFoundAt: false,
-    regions: undefined,
-    disabled: false,
-  },
-);
+const props = withDefaults(defineProps<EventFactsFieldsProps>(), {
+  locale: EventsLocale.En,
+  kinds: undefined,
+  hasStatus: false,
+  hasDeadline: false,
+  hasFoundAt: false,
+  regions: undefined,
+  isDisabled: false,
+});
+
+provideSdkLocale(() => props.locale);
 
 const scope = computed(() => {
   if (!props.regions?.length) return null;
@@ -67,6 +82,11 @@ const preferred = computed(() => [
   ...new Set((props.regions ?? []).flatMap((region) => region.countries ?? []).map((code) => code.toUpperCase())),
 ]);
 const country = computed(() => draft.value.country.trim().toUpperCase() || null);
+/** The draft's deadline as the day the date field edits. */
+const deadline = computed(() => {
+  const day = TemporalCodecs.plainDate.decode(draft.value.applicationDeadline);
+  return day.ok ? day.value : null;
+});
 
 /** Replaces one field, so the parent's draft changes only through the model. */
 function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K]) {
@@ -77,36 +97,36 @@ function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K])
 <template>
   <div class="grid gap-4">
     <label class="flex flex-col gap-1 text-sm">
-      <span :class="eventLabelClass">{{ eventsText('title', locale) }}</span>
+      <span class="text-sm font-medium">{{ eventsText('title', locale) }}</span>
       <TextInput
         :model-value="draft.title"
         name="title"
         :maxlength="200"
         autocomplete="off"
-        :is-disabled="disabled"
+        :is-disabled="isDisabled"
         @update:model-value="set('title', $event)"
       />
     </label>
     <!-- Kind alone takes the full row, like the title; beside the status it shares the row. -->
-    <div class="grid gap-4" :class="{ 'sm:grid-cols-2': withStatus }">
+    <div class="grid gap-4" :class="{ 'sm:grid-cols-2': hasStatus }">
       <div class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('kind', locale) }}</span>
+        <span class="text-sm font-medium">{{ eventsText('kind', locale) }}</span>
         <SelectPicker
           v-if="kinds?.length"
           :model-value="draft.kind"
           name="kind"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="set('kind', $event ?? '')"
         >
-          <SelectPickerTrigger v-bind="{ 'aria-label': eventsText('kind', locale) }" data-test="facts-kind">
+          <SelectPickerTrigger :aria-label="eventsText('kind', locale)" data-test="facts-kind">
             <SelectPickerValue />
           </SelectPickerTrigger>
           <SelectPickerContent>
-            <SelectPickerItem item-key="" label="—" />
+            <SelectPickerItem value="" label="—" />
             <SelectPickerItem
               v-for="item in kinds"
               :key="item.key"
-              :item-key="item.key"
+              :value="item.key"
               :label="pickText(item.label, locale) || item.key"
             />
           </SelectPickerContent>
@@ -116,26 +136,26 @@ function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K])
           :model-value="draft.kind"
           name="kind"
           autocomplete="off"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="set('kind', $event)"
         />
       </div>
-      <div v-if="withStatus" class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('status', locale) }}</span>
+      <div v-if="hasStatus" class="flex flex-col gap-1 text-sm">
+        <span class="text-sm font-medium">{{ eventsText('status', locale) }}</span>
         <SelectPicker
           :model-value="draft.status"
           name="status"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="(key) => key && set('status', key)"
         >
-          <SelectPickerTrigger v-bind="{ 'aria-label': eventsText('status', locale) }" data-test="facts-status">
+          <SelectPickerTrigger :aria-label="eventsText('status', locale)" data-test="facts-status">
             <SelectPickerValue />
           </SelectPickerTrigger>
           <SelectPickerContent>
             <SelectPickerItem
-              v-for="item in EventStatusValues"
+              v-for="item in Object.values(EventStatus)"
               :key="item"
-              :item-key="item"
+              :value="item"
               :label="EventsLabels.status(item, locale)"
             />
           </SelectPickerContent>
@@ -147,7 +167,7 @@ function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K])
       name="starts"
       :label="eventsText('starts', locale)"
       :locale="locale"
-      :disabled="disabled"
+      :is-disabled="isDisabled"
       @update:model-value="set('starts', $event)"
     />
     <WhenField
@@ -155,32 +175,32 @@ function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K])
       name="ends"
       :label="eventsText('ends', locale)"
       :locale="locale"
-      :disabled="disabled"
+      :is-disabled="isDisabled"
       @update:model-value="set('ends', $event)"
     />
     <div class="grid gap-4 sm:grid-cols-3">
       <label class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('venue', locale) }}</span>
+        <span class="text-sm font-medium">{{ eventsText('venue', locale) }}</span>
         <TextInput
           :model-value="draft.venue"
           name="venue"
           autocomplete="off"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="set('venue', $event)"
         />
       </label>
       <label class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('city', locale) }}</span>
+        <span class="text-sm font-medium">{{ eventsText('city', locale) }}</span>
         <TextInput
           :model-value="draft.city"
           name="city"
           autocomplete="off"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="set('city', $event)"
         />
       </label>
       <div class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('country', locale) }}</span>
+        <span class="text-sm font-medium">{{ eventsText('country', locale) }}</span>
         <CountryPicker
           :model-value="country"
           name="country"
@@ -189,59 +209,54 @@ function set<K extends keyof EventFactsDraft>(key: K, value: EventFactsDraft[K])
           :placeholder="eventsText('selectCountry', locale)"
           :search-placeholder="eventsText('searchCountries', locale)"
           :no-results-label="eventsText('noCountries', locale)"
-          v-bind="{ 'aria-label': eventsText('country', locale) }"
-          :is-disabled="disabled"
+          :aria-label="eventsText('country', locale)"
+          :is-disabled="isDisabled"
           is-clearable
           @update:model-value="set('country', $event ?? '')"
         />
         <span v-if="scope" class="text-xs text-muted-foreground" data-test="facts-scope">{{ scope }}</span>
       </div>
     </div>
-    <label v-if="withDeadline" class="flex flex-col gap-1 text-sm sm:max-w-xs">
-      <span :class="eventLabelClass">{{ eventsText('applicationDeadline', locale) }}</span>
-      <input
+    <label v-if="hasDeadline" class="flex flex-col gap-1 text-sm sm:max-w-xs">
+      <span class="text-sm font-medium">{{ eventsText('applicationDeadline', locale) }}</span>
+      <DateInput
+        :model-value="deadline"
+        is-native
         name="applicationDeadline"
-        type="date"
-        :class="eventFieldClass"
-        :value="draft.applicationDeadline"
-        :disabled="disabled"
-        @input="set('applicationDeadline', ($event.target as HTMLInputElement).value)"
+        :is-disabled="isDisabled"
+        @update:model-value="set('applicationDeadline', $event?.toString() ?? '')"
       />
     </label>
     <div class="grid gap-4 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('organizer', locale) }}</span>
+        <span class="text-sm font-medium">{{ eventsText('organizer', locale) }}</span>
         <TextInput
           :model-value="draft.organizer"
           name="organizer"
           autocomplete="off"
-          :is-disabled="disabled"
+          :is-disabled="isDisabled"
           @update:model-value="set('organizer', $event)"
         />
       </label>
       <label class="flex flex-col gap-1 text-sm">
-        <span :class="eventLabelClass">{{ eventsText('website', locale) }}</span>
-        <input
+        <span class="text-sm font-medium">{{ eventsText('website', locale) }}</span>
+        <UrlInput
+          :model-value="draft.website"
           name="website"
-          type="url"
           autocomplete="off"
-          :class="eventFieldClass"
-          :value="draft.website"
-          :disabled="disabled"
-          @input="set('website', ($event.target as HTMLInputElement).value)"
+          :is-disabled="isDisabled"
+          @update:model-value="set('website', $event)"
         />
       </label>
     </div>
-    <label v-if="withFoundAt" class="flex flex-col gap-1 text-sm">
-      <span :class="eventLabelClass">{{ eventsText('foundAt', locale) }}</span>
-      <input
+    <label v-if="hasFoundAt" class="flex flex-col gap-1 text-sm">
+      <span class="text-sm font-medium">{{ eventsText('foundAt', locale) }}</span>
+      <UrlInput
+        :model-value="draft.foundAt"
         name="foundAt"
-        type="url"
         autocomplete="off"
-        :class="eventFieldClass"
-        :value="draft.foundAt"
-        :disabled="disabled"
-        @input="set('foundAt', ($event.target as HTMLInputElement).value)"
+        :is-disabled="isDisabled"
+        @update:model-value="set('foundAt', $event)"
       />
     </label>
   </div>

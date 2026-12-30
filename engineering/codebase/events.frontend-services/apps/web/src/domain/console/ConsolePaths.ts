@@ -1,4 +1,4 @@
-/** Holds the console's routes: the review queue at the root, then observations, catalog events, intake, imports and digests. */
+/** Holds the console's paths: review at the root, then observations, events, intake, imports and digests. */
 export const ConsolePaths = {
   review: '/',
   observations: '/observations',

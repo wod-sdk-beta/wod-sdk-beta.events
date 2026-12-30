@@ -1,12 +1,75 @@
+<script lang="ts">
+import { HtmlElement } from '@wod-sdk-beta/fe/foundation/dom';
+import type { CatalogKindModel, EventImage, EventModel } from '../../contracts';
+import type { EventCalendarOptions } from '../calendar/EventCalendar';
+import type { EventsClient } from '../client/CreateEventsClient';
+import type { EventRegion } from '../facts/EventRegions';
+import type { TrackingShownField } from '../facts/TrackingFields';
+import { EventsLocale } from '../text/EventsLocale';
+
+/** Defines props for the event detail. */
+export interface EventDetailProps {
+  /** Reads the event, and its tracking under `showTracking`. */
+  readonly client: EventsClient;
+
+  /** Names the catalog the event is in. */
+  readonly catalog: string;
+
+  /** Names the event. */
+  readonly eventId: string;
+
+  /** Sets the language of the labels and the facts. */
+  readonly locale?: EventsLocale;
+
+  /** Sets the heading level, for a standalone event page or an embedded detail. */
+  readonly titleTag?: typeof HtmlElement.H1 | typeof HtmlElement.H2;
+
+  /** Sets the person's calendar day, `YYYY-MM-DD`; the browser's by default. */
+  readonly today?: string;
+
+  /** Lists the catalog's kinds, for the labels. */
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
+
+  /** Shows the organization's tracking beside the event. */
+  readonly showTracking?: boolean;
+
+  /** Whether the tracking form may write (`events:track`). */
+  readonly canTrack?: boolean;
+
+  /** Lists the consumer's regions, to show the event's scope from its country. */
+  readonly regions?: ReadonlyArray<EventRegion>;
+
+  /** Lists the tracking fields shown read-only beside the facts, under `showTracking`. */
+  readonly shownFields?: ReadonlyArray<TrackingShownField>;
+
+  /** Lists the tracking field keys the tracking form leaves out. */
+  readonly hiddenFields?: ReadonlyArray<string>;
+
+  /** Shows the event's own calendar file. */
+  readonly showCalendar?: boolean;
+
+  /** Shapes the calendar file: its name, `PRODID` and `UID` suffix. */
+  readonly calendarOptions?: EventCalendarOptions;
+
+  /** Names the viewer's IANA zone, so the start time's zone shows only when it differs; the browser's by default. */
+  readonly viewerZone?: string;
+
+  /** Gives the source to show for `facts.images[index]`; null keeps the image's own `url`. */
+  readonly imageSrc?: (event: EventModel, image: EventImage, index: number) => string | null;
+}
+</script>
+
 <script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
 import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
 import { SkeletonState } from '@wod-sdk-beta/fe/presentation/feedback';
 import { computed, onMounted, shallowRef, watch } from 'vue';
 import { ResultExtensions } from '@wod-sdk-beta/fe/foundation/results';
-import type { CatalogKindModel, EventImage, EventModel, EventSourceState, TrackingModel } from '../../contracts';
-import { createEventCalendar, downloadEventCalendar, type EventCalendarOptions } from '../calendar/EventCalendar';
-import type { EventsClient, EventsResult } from '../client/CreateEventsClient';
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
+import { Size } from '@wod-sdk-beta/fe/foundation/styles';
+import { EventReviewState, EventSourceState, EventStatus, type TrackingModel } from '../../contracts';
+import { createEventCalendar, downloadEventCalendar } from '../calendar/EventCalendar';
+import type { EventsResult } from '../client/CreateEventsClient';
 import {
   daysLeftLabel,
   deadlineDaysLeft,
@@ -23,76 +86,36 @@ import {
   formatEventPlace,
   formatOfferPrice,
   languageName,
-  safeHttpUrl,
 } from '../facts/EventFactsText';
-import { regionOfCountry, type EventRegion } from '../facts/EventRegions';
+import { regionOfCountry } from '../facts/EventRegions';
 import { listingRemoved, sourceLabel } from '../facts/EventSources';
-import { shownFieldValue, type TrackingShownField } from '../facts/TrackingFields';
-import { useEventsRequest } from '../hooks/UseEventsRequest';
+import { shownFieldValue } from '../facts/TrackingFields';
+import { useSourceRequest } from '../hooks/UseSourceRequest';
 import { EventsLabels } from '../text/EventsLabels';
-import { pickText, type EventsLocale } from '../text/EventsLocale';
-import { eventsText } from '../text/EventsMessages';
+import { pickText } from '../text/EventsLocale';
+import { eventsText, type EventsMessageKey } from '../text/EventsMessages';
+import { provideSdkLocale } from '../text/ProvideSdkLocale';
 import FailureNotice from './FailureNotice.vue';
 import TrackingForm from './TrackingForm.vue';
 
-/**
- * Shows one event with every reviewed fact: curated images, dates as precisely as known, place and scope, deadlines,
- * offers, links and each source by name with its listing state — and, when `trackable`, the organization's chosen
- * tracking fields and its tracking form. Offers the event's own calendar file when its dates are exact. Its images are
- * `facts.images`, each at its `url`, or at the source `imageSrc` gives for it (such as the stored copy named by its
- * `fileRef`): a source that fails to load falls back to the `url`, and an image whose sources all fail is left out.
- */
+/** Renders one event with every reviewed fact, and the organization's tracking beside it when asked. */
 defineOptions({ name: 'EventDetail' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    eventId: string;
-    locale?: EventsLocale;
-    /** Heading level for a standalone event page or an embedded detail. */
-    titleTag?: 'h1' | 'h2';
-    /** The person's calendar day, `YYYY-MM-DD`; the browser's by default. */
-    today?: string;
-    kinds?: readonly CatalogKindModel[];
-    /** Whether to show the organization's tracking beside the event. */
-    trackable?: boolean;
-    /** Whether the tracking form may write (`events:track`). */
-    canTrack?: boolean;
-    /** The consumer's regions, to show the event's scope from its country. */
-    regions?: readonly EventRegion[];
-    /** Tracking fields shown read-only beside the facts, when `trackable`. */
-    shownFields?: readonly TrackingShownField[];
-    /** Tracking field keys the tracking form leaves out (Ocharo: the import's `sourceUrl`). */
-    hiddenFields?: readonly string[];
-    /** Whether to offer the event's own calendar file. */
-    calendar?: boolean;
-    /** Shapes the calendar file: its name, `PRODID` and `UID` suffix. */
-    calendarOptions?: EventCalendarOptions;
-    /** The viewer's IANA zone, to name the start time's zone only when it differs; the browser's by default. */
-    viewerZone?: string;
-    /**
-     * Gives the source to show for an image (`facts.images[index]`), such as the URL of the stored copy named by its
-     * `fileRef`; null keeps the image's own `url`. A source that fails to load falls back to the `url`, then the image is left out.
-     */
-    imageSrc?: (event: EventModel, image: EventImage, index: number) => string | null;
-  }>(),
-  {
-    locale: 'en',
-    titleTag: 'h2',
-    today: undefined,
-    kinds: undefined,
-    trackable: false,
-    canTrack: true,
-    regions: undefined,
-    shownFields: () => [],
-    hiddenFields: () => [],
-    calendar: true,
-    calendarOptions: undefined,
-    viewerZone: undefined,
-    imageSrc: undefined,
-  },
-);
+const props = withDefaults(defineProps<EventDetailProps>(), {
+  locale: EventsLocale.En,
+  titleTag: HtmlElement.H2,
+  today: undefined,
+  kinds: undefined,
+  showTracking: false,
+  canTrack: true,
+  regions: undefined,
+  shownFields: () => [],
+  hiddenFields: () => [],
+  showCalendar: true,
+  calendarOptions: undefined,
+  viewerZone: undefined,
+  imageSrc: undefined,
+});
 
 const emit = defineEmits<{
   /** Fires when the tracking form's draft starts or stops differing from what is stored. */
@@ -104,39 +127,57 @@ const emit = defineEmits<{
 }>();
 defineSlots<{ 'header-actions'?(props: { event: EventModel }): unknown }>();
 
-const tracking = shallowRef<TrackingModel | null>(null);
+provideSdkLocale(() => props.locale);
+
+/** What one read answers: the event, and the organization's record of it when tracking is shown. */
+interface EventRead {
+  readonly event: EventModel;
+  readonly tracking: TrackingModel | null;
+}
+
 const calendarFailed = shallowRef(false);
-const request = useEventsRequest(async (signal): EventsResult<EventModel> => {
-  if (!props.trackable) return props.client.getEvent(props.catalog, props.eventId, signal);
+const readSources = [() => props.catalog, () => props.eventId, () => props.client, () => props.showTracking];
+const request = useSourceRequest(async (signal): EventsResult<EventRead> => {
+  if (!props.showTracking) {
+    const result = await props.client.getEvent(props.catalog, props.eventId, signal);
+    return result.ok ? ResultExtensions.ok({ event: result.value, tracking: null }) : result;
+  }
   const result = await props.client.getTracking(props.catalog, props.eventId, signal);
   if (!result.ok) return result;
-  tracking.value = result.value.tracking ?? null;
-  return ResultExtensions.ok(result.value.event);
-});
-const event = computed(() => request.value.value);
+  return ResultExtensions.ok({ event: result.value.event, tracking: result.value.tracking ?? null });
+}, readSources);
+const failure = request.failure;
+/** Holds the record shown: the one read, replaced by what the form saves after it. */
+const tracking = shallowRef<TrackingModel | null>(null);
+watch(request.value, (read) => (tracking.value = read?.tracking ?? null), { flush: 'sync' });
+/** Holds the event shown; none beside a failure, so an older one never reads as the one that failed. */
+const event = computed(() => (failure.value ? null : (request.value.value?.event ?? null)));
 const facts = computed(() => event.value?.facts);
 const heading = computed(() => (facts.value ? eventTitle(facts.value, props.locale) : null));
 watch(heading, (title) => emit('title-change', title), { immediate: true });
 const day = computed(() => props.today ?? localIsoDate());
-/** The image sources that failed to load, as `index source`, so an image moves on to its next source and is then left out. */
-const failedImages = shallowRef<readonly string[]>([]);
+/** Holds the image sources that failed to load, as `index source`. */
+const failedImages = shallowRef<ReadonlyArray<string>>([]);
 const images = computed(() => {
   const current = event.value;
   return distinctEventImages(facts.value?.images).flatMap(({ image, index }) => {
-    const source = [current ? props.imageSrc?.(current, image, index) : null, safeHttpUrl(image.url)].find(
+    const source = [current ? props.imageSrc?.(current, image, index) : null, UrlExtensions.safeWeb(image.url)].find(
       (candidate): candidate is string => Boolean(candidate) && !failedImages.value.includes(`${index} ${candidate}`),
     );
     return source ? [{ ...image, index, source }] : [];
   });
 });
-const links = computed(() =>
-  [
-    { key: 'website' as const, url: safeHttpUrl(facts.value?.website) },
-    { key: 'tickets' as const, url: safeHttpUrl(facts.value?.ticketUrl) },
-    { key: 'joinOnline' as const, url: safeHttpUrl(facts.value?.onlineUrl) },
-  ].filter((link): link is { key: 'website' | 'tickets' | 'joinOnline'; url: string } => link.url !== null),
-);
-/** The languages as names (`Russian`), each once: `ru` and `ru-Cyrl` are one language to a reader, and `und` is none. */
+const links = computed(() => {
+  const candidates: ReadonlyArray<{ readonly key: EventsMessageKey; readonly url: string | undefined }> = [
+    { key: 'website', url: UrlExtensions.safeWeb(facts.value?.website) },
+    { key: 'tickets', url: UrlExtensions.safeWeb(facts.value?.ticketUrl) },
+    { key: 'joinOnline', url: UrlExtensions.safeWeb(facts.value?.onlineUrl) },
+  ];
+  return candidates.filter(
+    (link): link is { readonly key: EventsMessageKey; readonly url: string } => link.url !== undefined,
+  );
+});
+/** Holds the languages as names (`Russian`), each once. */
 const languages = computed(() => [
   ...new Set(
     (facts.value?.languages ?? [])
@@ -163,7 +204,7 @@ const sources = computed(() =>
   (event.value?.sources ?? []).map((source) => ({
     source,
     label: sourceLabel(source) ?? eventsText('unnamedSource', props.locale),
-    url: safeHttpUrl(source.url),
+    url: UrlExtensions.safeWeb(source.url),
   })),
 );
 const sourceUpdated = computed(() =>
@@ -172,7 +213,7 @@ const sourceUpdated = computed(() =>
     : null,
 );
 const fields = computed(() =>
-  props.trackable
+  props.showTracking
     ? props.shownFields
         .map((field) => ({
           key: field.key,
@@ -184,12 +225,12 @@ const fields = computed(() =>
     : [],
 );
 const calendarFile = computed(() =>
-  props.calendar && event.value ? createEventCalendar(event.value, props.locale, props.calendarOptions) : null,
+  props.showCalendar && event.value ? createEventCalendar(event.value, props.locale, props.calendarOptions) : null,
 );
 const stateVariant = (state: EventSourceState | null | undefined) =>
-  state === 'gone'
+  state === EventSourceState.Gone
     ? InertPillVariant.Danger
-    : state === 'suspect' || state === 'unmatched'
+    : state === EventSourceState.Suspect || state === EventSourceState.Unmatched
       ? InertPillVariant.Warning
       : InertPillVariant.Neutral;
 
@@ -203,15 +244,16 @@ function saved(next: TrackingModel) {
 }
 
 onMounted(() => request.run());
-watch([() => props.catalog, () => props.eventId, () => props.client, () => props.trackable], () => {
+watch(readSources, () => {
   failedImages.value = [];
+  calendarFailed.value = false;
   void request.run();
 });
 </script>
 
 <template>
   <div class="space-y-4">
-    <div v-if="request.pending.value && !event" class="space-y-3" aria-busy="true">
+    <div v-if="request.isPending.value && !event && !failure" class="space-y-3" aria-busy="true">
       <span role="status" class="sr-only">{{ eventsText('loadingEvent', locale) }}</span>
       <div class="space-y-3" aria-hidden="true">
         <SkeletonState class="h-8 w-3/5" />
@@ -219,22 +261,22 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
         <SkeletonState class="h-32 w-full" />
       </div>
     </div>
-    <template v-else-if="request.failure.value">
+    <template v-else-if="failure">
       <component :is="titleTag" class="text-xl font-semibold">{{ eventsText('eventUnavailable', locale) }}</component>
-      <FailureNotice :failure="request.failure.value" :locale="locale" retry @retry="request.run()" />
+      <FailureNotice :failure="failure" :locale="locale" can-retry @retry="request.run()" />
     </template>
     <article v-else-if="event && facts" class="space-y-5" aria-labelledby="event-detail-title">
       <header class="space-y-2">
         <div class="flex flex-wrap gap-2">
-          <InertPill v-if="event.review !== 'published'" :variant="InertPillVariant.Warning">
+          <InertPill v-if="event.review !== EventReviewState.Published" :variant="InertPillVariant.Warning">
             {{ EventsLabels.review(event.review, locale) }}
           </InertPill>
           <InertPill v-if="facts.kind" :variant="InertPillVariant.Outline">
             {{ EventsLabels.kind(facts.kind, kinds, locale) }}
           </InertPill>
           <InertPill
-            v-if="facts.status && facts.status !== 'scheduled'"
-            :variant="facts.status === 'cancelled' ? InertPillVariant.Danger : InertPillVariant.Info"
+            v-if="facts.status && facts.status !== EventStatus.Scheduled"
+            :variant="facts.status === EventStatus.Cancelled ? InertPillVariant.Danger : InertPillVariant.Info"
           >
             {{ EventsLabels.status(facts.status, locale) }}
           </InertPill>
@@ -244,7 +286,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
           </InertPill>
         </div>
         <component :is="titleTag" id="event-detail-title" class="break-words text-2xl font-semibold">
-          <span :class="{ 'line-through': facts.status === 'cancelled' }">{{ heading }}</span>
+          <span :class="{ 'line-through': facts.status === EventStatus.Cancelled }">{{ heading }}</span>
           <span
             v-if="titleLanguage"
             class="ml-2 rounded border border-border px-1 align-middle text-xs font-medium text-muted-foreground"
@@ -258,8 +300,8 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
         </p>
         <p v-if="facts.organizer?.name" class="text-sm text-muted-foreground">
           <a
-            v-if="safeHttpUrl(facts.organizer.website)"
-            :href="safeHttpUrl(facts.organizer.website) ?? undefined"
+            v-if="UrlExtensions.safeWeb(facts.organizer.website)"
+            :href="UrlExtensions.safeWeb(facts.organizer.website)"
             rel="noopener noreferrer"
             target="_blank"
             class="underline"
@@ -294,16 +336,16 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
 
       <p v-if="summary" class="whitespace-pre-line">{{ summary }}</p>
 
-      <!-- Two columns, not two halves of the page: WHEN and WHERE stay a reading distance apart on a wide screen. -->
+      <!-- Two columns capped in width, so WHEN and WHERE stay a reading distance apart on a wide screen. -->
       <dl class="grid max-w-3xl gap-x-10 gap-y-4 sm:grid-cols-2">
         <div>
           <dt class="text-xs font-medium uppercase text-muted-foreground">{{ eventsText('when', locale) }}</dt>
           <dd class="font-medium" data-test="event-dates">{{ dates }}</dd>
           <dd v-if="calendarFile">
-            <!-- A link-shaped button with no padding or border of its own: its text starts where the labels above it do. -->
+            <!-- A link-shaped button with no border of its own, so its text starts where the labels above it do. -->
             <Button
-              size="sm"
-              variant="link"
+              :size="Size.Sm"
+              :variant="ButtonVariant.Link"
               class="min-h-11 border-0 lg:min-h-8"
               data-test="event-calendar"
               @click="downloadCalendar"
@@ -361,8 +403,8 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
               · {{ daysLeftLabel(deadlineDaysLeft(deadline, day) ?? 0, locale) }}
             </span>
             <a
-              v-if="safeHttpUrl(deadline.url)"
-              :href="safeHttpUrl(deadline.url) ?? undefined"
+              v-if="UrlExtensions.safeWeb(deadline.url)"
+              :href="UrlExtensions.safeWeb(deadline.url)"
               target="_blank"
               rel="noopener noreferrer"
               class="underline"
@@ -381,8 +423,8 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
             <span>{{ formatOfferPrice(offer, locale) }}</span>
             <span v-if="offer.terms" class="text-muted-foreground">· {{ offer.terms }}</span>
             <a
-              v-if="safeHttpUrl(offer.url)"
-              :href="safeHttpUrl(offer.url) ?? undefined"
+              v-if="UrlExtensions.safeWeb(offer.url)"
+              :href="UrlExtensions.safeWeb(offer.url)"
               target="_blank"
               rel="noopener noreferrer"
               class="underline"
@@ -436,7 +478,7 @@ watch([() => props.catalog, () => props.eventId, () => props.client, () => props
     </article>
 
     <TrackingForm
-      v-if="trackable && event"
+      v-if="showTracking && event"
       :client="client"
       :catalog="catalog"
       :event-id="eventId"

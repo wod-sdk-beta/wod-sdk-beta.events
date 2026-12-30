@@ -181,6 +181,7 @@ export const EventsMessages = {
     'Tadbirlar xizmati kutilmagan shaklda javob berdi.',
   ),
   failureUnexpected: entry('Something went wrong.', 'Что-то пошло не так.', 'Nimadir noto‘g‘ri ketdi.'),
+  failureCancelled: entry('The request was cancelled.', 'Запрос отменён.', 'So‘rov bekor qilindi.'),
 
   // Common actions and labels
   refresh: entry('Refresh', 'Обновить', 'Yangilash'),

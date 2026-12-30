@@ -1,34 +1,44 @@
-<script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
-import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
-import { computed, shallowRef } from 'vue';
-import type { EventModel, EventSourceModel, EventSourceState } from '../../contracts';
+<script lang="ts">
+import type { EventModel } from '../../contracts';
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
-import type { EventsFailure } from '../../kit/client/EventsFailure';
-import { formatTimestamp } from '../../kit/dates/EventDates';
-import { safeHttpUrl } from '../../kit/facts/EventFactsText';
-import { sourceLabel } from '../../kit/facts/EventSources';
-import FailureNotice from '../../kit/presentation/FailureNotice.vue';
-import { EventsLabels } from '../../kit/text/EventsLabels';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
-import { eventsText } from '../../kit/text/EventsMessages';
+import { EventsLocale } from '../../kit/text/EventsLocale';
 
-/**
- * Lists the sources behind an event that holds more than one, and splits one off for a reviewer: a source another source's
- * event took in by the title, dates and city rule is marked, and "Split source" moves it to a new candidate of its own and
- * keeps it from attaching to this event again. Two steps: the button asks for a confirmation. An import's source stays.
- */
+/** Defines props for the panel of an event's sources. */
+export interface EventSourcesPanelProps {
+  /** Splits a source off. */
+  readonly client: EventsClient;
+
+  /** Names the catalog the event is in. */
+  readonly catalog: string;
+
+  /** Holds the event whose sources are listed. */
+  readonly event: EventModel;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+}
+</script>
+
+<script setup lang="ts">
+import { UrlExtensions } from '@wod-sdk-beta/fe/foundation/dom';
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import { InertPill, InertPillVariant } from '@wod-sdk-beta/fe/presentation/display';
+import { Size, Tone } from '@wod-sdk-beta/fe/foundation/styles';
+import { computed, shallowRef, watch } from 'vue';
+import { EventReviewState, EventSourceKind, EventSourceState, type EventSourceModel } from '../../contracts';
+import { EventsFailureReason } from '../../kit/client/EventsFailure';
+import { formatTimestamp } from '../../kit/dates/EventDates';
+import { sourceLabel } from '../../kit/facts/EventSources';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
+import FailureNotice from '../../kit/presentation/FailureNotice.vue';
+import { EventsFailureContext, EventsLabels } from '../../kit/text/EventsLabels';
+import { eventsText } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
+
+/** Renders the sources behind an event that holds more than one, and splits one off for a reviewer. */
 defineOptions({ name: 'EventSourcesPanel' });
 
-const props = withDefaults(
-  defineProps<{
-    client: EventsClient;
-    catalog: string;
-    event: EventModel;
-    locale?: EventsLocale;
-  }>(),
-  { locale: 'en' },
-);
+const props = withDefaults(defineProps<EventSourcesPanelProps>(), { locale: EventsLocale.En });
 
 const emit = defineEmits<{
   /** Fires after a split landed, with the new candidate; the host reloads. */
@@ -37,9 +47,25 @@ const emit = defineEmits<{
   stale: [];
 }>();
 
+provideSdkLocale(() => props.locale);
+
 const confirming = shallowRef<string | null>(null);
-const pending = shallowRef(false);
-const failure = shallowRef<EventsFailure | null>(null);
+/* Keyed by the event's id: the same event read again keeps what its split said. */
+const sources = [() => props.catalog, () => props.event.id, () => props.client];
+const splitting = useSourceRequest(
+  (_signal, source: EventSourceModel) =>
+    props.client.splitSource(props.catalog, props.event.id, {
+      kind: source.kind,
+      sourceId: source.id,
+      expectedRevision: props.event.revision,
+    }),
+  sources,
+);
+const isPending = splitting.isPending;
+/** Holds the failed split to show; a cancelled one says nothing. */
+const failure = computed(() =>
+  splitting.failure.value?.reason === EventsFailureReason.Cancelled ? null : splitting.failure.value,
+);
 
 const key = (source: EventSourceModel) => `${source.kind}/${source.id}`;
 const rows = computed(() =>
@@ -47,16 +73,18 @@ const rows = computed(() =>
     source,
     key: key(source),
     label: sourceLabel(source) ?? eventsText('unnamedSource', props.locale),
-    url: safeHttpUrl(source.url),
+    url: UrlExtensions.safeWeb(source.url),
   })),
 );
-const canSplit = computed(
-  () => (props.event.review === 'candidate' || props.event.review === 'published') && rows.value.length > 1,
-);
+const canSplit = computed(() => {
+  const { review } = props.event;
+  const isOpen = review === EventReviewState.Candidate || review === EventReviewState.Published;
+  return isOpen && rows.value.length > 1;
+});
 const stateVariant = (state: EventSourceState) =>
-  state === 'gone'
+  state === EventSourceState.Gone
     ? InertPillVariant.Danger
-    : state === 'suspect' || state === 'unmatched'
+    : state === EventSourceState.Suspect || state === EventSourceState.Unmatched
       ? InertPillVariant.Warning
       : InertPillVariant.Neutral;
 
@@ -65,23 +93,20 @@ async function split(source: EventSourceModel) {
     confirming.value = key(source);
     return;
   }
-  pending.value = true;
-  failure.value = null;
-  const result = await props.client.splitSource(props.catalog, props.event.id, {
-    kind: source.kind,
-    sourceId: source.id,
-    expectedRevision: props.event.revision,
-  });
-  pending.value = false;
+  const candidate = await splitting.run(source);
+  // Left behind by another event: nothing on screen is this call's.
+  if (!candidate && !splitting.failure.value) return;
   confirming.value = null;
-  if (result.ok) {
-    emit('split', result.value);
+  if (candidate) {
+    emit('split', candidate);
     return;
   }
-  if (result.failure.reason === 'cancelled') return;
-  failure.value = result.failure;
-  if (result.failure.reason === 'conflict' || result.failure.reason === 'notFound') emit('stale');
+  const reason = splitting.failure.value?.reason;
+  if (reason === EventsFailureReason.Conflict || reason === EventsFailureReason.NotFound) emit('stale');
 }
+
+// The confirmation is the reader's, not the request's: another event starts unconfirmed.
+watch(sources, () => (confirming.value = null));
 </script>
 
 <template>
@@ -92,7 +117,7 @@ async function split(source: EventSourceModel) {
     data-test="event-sources"
   >
     <h4 id="event-sources-panel-title" class="text-sm font-medium">{{ eventsText('sources', locale) }}</h4>
-    <FailureNotice v-if="failure" :failure="failure" :locale="locale" context="review" />
+    <FailureNotice v-if="failure" :failure="failure" :locale="locale" :context="EventsFailureContext.Review" />
     <ul class="space-y-2 text-sm">
       <li v-for="row in rows" :key="row.key" class="space-y-1" data-test="event-source-row">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -110,12 +135,12 @@ async function split(source: EventSourceModel) {
             {{ eventsText('firstSeen', locale) }} {{ formatTimestamp(row.source.firstSeenAtUtc, locale) }}
           </span>
           <Button
-            v-if="canSplit && row.source.kind !== 'import'"
-            size="sm"
-            variant="ghost"
-            tone="danger"
-            :is-loading="pending && confirming === row.key"
-            :is-disabled="pending"
+            v-if="canSplit && row.source.kind !== EventSourceKind.Import"
+            :size="Size.Sm"
+            :variant="ButtonVariant.Ghost"
+            :tone="Tone.Danger"
+            :is-loading="isPending && confirming === row.key"
+            :is-disabled="isPending"
             @click="split(row.source)"
           >
             {{ confirming === row.key ? eventsText('confirmSplitSource', locale) : eventsText('splitSource', locale) }}

@@ -1,10 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { problemResponse } from '@wod-sdk-beta/fe/testing';
 import { EventSourcesPanel } from '../src/admin';
 import type { EventModel } from '../src/contracts';
 import { envelope, eventModel, fakeService, sourceModel } from './Fixtures';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
@@ -65,8 +66,8 @@ describe('event sources panel', () => {
     button(wrapper, 'Confirm split')?.click();
     await flushPromises();
 
-    expect(new URL(requests[0]!.url).pathname).toBe('/api/events/v1/catalogs/ocharo/review/e1/split');
-    expect(await requests[0]!.json()).toEqual({ kind: 'scfd', sourceId: 'scfd/afisha', expectedRevision: 4 });
+    expect(requests[0]!.url.pathname).toBe('/api/events/v1/catalogs/ocharo/review/e1/split');
+    expect(requests[0]!.body).toEqual({ kind: 'scfd', sourceId: 'scfd/afisha', expectedRevision: 4 });
     expect(wrapper.emitted('split')).toEqual([[candidate]]);
   });
 
@@ -87,7 +88,7 @@ describe('event sources panel', () => {
   });
 
   it('asks the host to reload when the event changed meanwhile', async () => {
-    const { wrapper } = render(joined, () => Response.json({ title: 'Conflict' }, { status: 409 }));
+    const { wrapper } = render(joined, () => problemResponse(409, 'Conflict'));
 
     button(wrapper, 'Split source')?.click();
     await flushPromises();

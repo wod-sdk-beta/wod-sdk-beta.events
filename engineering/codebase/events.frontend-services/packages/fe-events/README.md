@@ -4,8 +4,10 @@ The Events domain's UI: a shared catalog of dated happenings (fairs, fashion wee
 with each organization's private tracking. Sourced records serve internal use only, and every item credits its source by the external link; a sourced
 event's images arrive in `facts.images` with the source URL, and `fileRef` when SCFD holds a copy.
 
+Renamed or removed names and changed behaviour, per release: [MIGRATION.md](MIGRATION.md).
+
 ```bash
-pnpm add @wod-sdk-beta/fe-events @wod-sdk-beta/fe vue
+pnpm add @wod-sdk-beta/fe-events @wod-sdk-beta/fe lucide-vue-next vue
 ```
 
 The package lives on GitHub Packages, which reads need a `read:packages` token for. In the consumer's `.npmrc`:
@@ -25,7 +27,7 @@ const client = createEventsClient({ baseUrl: '/api/desk/events' });
 ```
 
 Every component takes the `client` (or callbacks) as a prop and keeps no global store; texts come in `en`, `ru` and
-`uz` through the `locale` prop. The components are styled with Tailwind utilities on the fe sdk theme; add the package
+`uz` through the `locale` prop, the names of the fe sdk's own controls included. The components are styled with Tailwind utilities on the fe sdk theme; add the package
 to the consumer's Tailwind sources:
 
 ```css
@@ -38,18 +40,22 @@ to the consumer's Tailwind sources:
 | `./kit` | `createEventsClient` (every route, `{ data }` unwrapped, failures mapped by status), date helpers honest about precision and certainty (`formatEventWhen`, `formatEventSpan`, `groupEventsByMonth`, `sortEventsByDate`), `downloadEventsCalendar` and one event's `createEventCalendar`, the title, price, region and source helpers (`pickTextEntry`, `eventTitleLanguage`, `formatOfferPrice`, `regionQuery`, `listingRemoved`, `eventDateRange`), and `EventsFeed`, `EventMediaCard`, `EventsDeadlines`, `EventDetail`, `EventProposalForm`, `TrackingForm` |
 | `./admin` | The reviewer's and admin's screens: `ReviewQueue`, `ObservationsList`, `ObservationEvidence`, `IntakeStatusPanel`, `CatalogEventsTable`, `EventSourcesPanel` (an event's sources with the split of a joined one), `ImportPanel`, and scheduled digests: `DigestsPanel` (list, editor, run history), `DigestEditor`, `DigestRunHistory`, `DigestRecipients`, `TelegramText` |
 
+- Every closed set (`EventStatus`, `TrackingSort`, `EventsLocale`, `EventDatePreset`, …) is a const object beside the
+  union type of its wire values: compare and pass members (`EventStatus.Cancelled`), list one with `Object.values(X)`.
+  Component props are exported as `{Component}Props`.
 - Dates never claim more than they know: a month stays a month (`Oct 2026`), an estimate reads `≈ Oct 2026 (expected)`
   even when it names a day or a time, an unknown date `Dates not announced`, and undated events sort last. A start time
   names its zone (`19:00 GMT+5`) only when the event's zone runs at another offset than the viewer's.
 - Titles match by language prefix (`ru` finds `ru-Cyrl`, `uz` finds `uz-Latn`); a card and the detail tag a title written
   in another language (`RU`).
-- An organization's page lists its tracking with `useEventsFilters({ client, catalog, tracking: true, hiddenStages,
+- An organization's page lists its tracking with `useEventsFilters({ client, catalog, isTracking: true, hiddenStages,
   regions })` and `<EventsFeed :filters :quick-stages :can-track :attention>`: every event is an `EventMediaCard` (stage
   pill when tracked, an untracked event the default stage's quick actions in the card menu), `hiddenStages` are left out
   unless the "Show …" toggle or a stage pick asks, and `quickStages` move an event at the default stage in one click.
-  Mark a stage `lost` in the workflow to keep its events out of the deadlines. `EventsDeadlines` takes `deadlineKinds` and `eventHref`; `EventDetail` takes `trackable`,
-  `regions`, `shownFields`, `hiddenFields` and offers the event's own calendar file; `TrackingForm` keeps the draft on a
-  409, emits `dirty`, and shows a schema field marked `readOnly` without offering it.
+  Mark a stage `lost` in the workflow to keep its events out of the deadlines. `EventsDeadlines` takes `deadlineKinds` and `eventHref`; `EventDetail` takes `showTracking`,
+  `regions`, `shownFields`, `hiddenFields` and offers the event's own calendar file when its dates are exact
+  (`showCalendar`); `TrackingForm` keeps the draft on a 409, emits `dirty`, shows a schema field marked `readOnly` without
+  offering it, and leaves out the `hiddenFields` while keeping them as stored.
 - The tracking list's query (`TrackingQuery`) takes `kinds`, `cities`, `sources`, `status`, `publishedSince` and `sort`
   beside the filters before, and the client sends a list as a repeated key (`cities=tashkent&cities=samarkand`).
   `sources` matches the name each source of an event is stored under (`afisha` finds `Afisha`, without case); the
@@ -72,14 +78,18 @@ to the consumer's Tailwind sources:
   `pageSize`, `canPropose`, `eventHref`, `workflow`, `regions`, `quickStages`, `canTrack`, `proposal`, `viewerZone`,
   `attention`, `imageSrc` and `actionsTo`; whether it lists the organization's tracking, which stages stay hidden and
   how the list is sorted all come from `filters`. What it renders of its own:
-  - an `events-actions` row (right-aligned, above the attention pills): the sort (`starts`, `added`, `deadline`;
+  - an `events-actions` row (right-aligned, above the attention pills): the sort (`starts`, `added`, `harvested`,
+    `deadline`;
     tracking only; the fe sdk's `SelectPicker`, its trigger `data-test="feed-sort"` and a hidden `sort` input, its
     panel the sdk's popover), the fe sdk's `DateRangePicker` while the `custom` date preset is picked, the proposal button
     (`canPropose`) and an overflow menu holding the calendar download. `actionsTo` (a CSS selector) moves the row into an
     element of the page's own card;
   - the list: `useAdaptiveList` loads the next cursor ahead of the reader, with no button, and starts over from no cursor
-    when a filter or the sort changes. Month dividers show under the `starts` sort only (undated events last); `added`
-    and `deadline` keep the server's order in a flat grid. The empty, failure and loading states stay.
+    when a filter or the sort changes. Month dividers show under `starts` (undated events last), under `harvested` (by
+    the earliest recorded harvest, newest first) and, with `isGroupedByAddedMonth`, under `added`; `added` otherwise and
+    `deadline` keep the server's order in a flat grid. The empty, failure and loading states stay. A `calendar-action`
+    slot replaces the overflow menu and receives `{ isPending, download }`; `setTrackingStages` and `isSavingStages` are
+    exposed.
   - Attention pills sit between the actions row and the grid and hide at a count of 0: the built-in "{n} deadlines in 14
     days" (open `application` deadlines of the tracking summary, expanding to `EventsDeadlines`) and the consumer's
     `attention` (`{ key, label, count }[]`), each expanding to the `#attention` slot (`{ key, close }`).
@@ -92,21 +102,22 @@ to the consumer's Tailwind sources:
     the source names. The whole card opens the event (`eventHref`, else `open`), and it is dimmed when cancelled,
     removed or past. Organizer, scope, cost, the review state and the title-language tag stay on the event's page.
   - Breaking: the feed no longer renders a filter bar, so `filters` is required and the props only that bar used
-    (`tracking`, `hiddenStages`) moved to `useEventsFilters`; the bar's phone layout class is gone and the bar's label
+    (now `isTracking`, `hiddenStages`) moved to `useEventsFilters`; the bar's phone layout class is gone and the bar's label
     helper is now `eventsFilterLabels`. The facet types are the kit's own (below), so a page migrates by renaming imports.
 - Headless filter state: `useEventsFilters(options)` (`./kit`) owns everything a filter bar needs and renders nothing —
   `search`, `selection` and `sort` (writable refs for `v-model`), `customRange` and the date `preset`, the facet count
   requests, `facetDefinitions` (the facets, in order), `matchCount` and `totalCount` (the "12 of 72" pill, tracking only)
-  and the query the feed lists with. Its options (`client`, `catalog`, `locale`, `today`, `kinds`, `tracking`,
-  `workflow`, `hiddenStages`, `regions`) are values, refs or getters. The page calls it in its setup, builds its bar
+  and the query the feed lists with. Its options (`client`, `catalog`, `locale`, `today`, `kinds`, `isTracking`,
+  `workflow`, `hiddenStages`, `regions`, `canSelectMultipleRegions`) are values, refs or getters. Its requests abort with
+  the component, and under `isTracking` it reads the workflow and the counts once the component mounts. The page calls it in its setup, builds its bar
   from it and passes the state on: `<EventsFeed :filters="filters" actions-to="#feed-actions" …>`; the feed starts no
   facet requests of its own.
   - The facets are neutral data, exported as `EventsFacet` (`EventsChoiceFacet | EventsToggleFacet`), `EventsFacetOption`,
     `EventsFilterSelection`, `EventsFacetKind` and `EventsFacetPlacement`: a facet has a `key`, a `label`, a `kind`
     (`single`, `multi` or `toggle`) and a `placement` (`inline`, a chip row beside the search, or `popover`, behind the
-    bar's "Filters" button); a choice facet has `options` of `{ value, label, count? }` and a toggle a `count?`. Under
-    `tracking` the counts come from the server's facets; without it no count is set. In order: `scope` (the consumer's
-    `regions`, with "All"), `kind`, then under `tracking` `stage`, `hidden` ("Show {hidden stages}" toggle), `city`,
+    bar's "Filters" button); a choice facet has `options` of `{ value, label, count? }` and a toggle a `count?`. A facet
+    `key` is a member of `EventsFacetKey`. Under `isTracking` the counts come from the server's facets; without it no count is set. In order: `scope` (the consumer's
+    `regions`, with "All" unless several can be picked), `kind`, then under `isTracking` `stage`, `hidden` ("Show {hidden stages}" toggle), `city`,
     `source`, `country` (without `regions`), the toggles `priority` and `deadline`, and last `when` (the date
     presets: upcoming by default, today, this month, next 3 months, this year, past, custom). `selection` holds the
     picks by facet key (a string, a list, or `true` for a toggle); a write keeps no default (the "All" scope, the
@@ -119,24 +130,27 @@ to the consumer's Tailwind sources:
   - Counts come from one `getTrackingFacets` call per query change (the list's own query, aborted when superseded; each
     facet from its own array) and a base query's total for `totalCount`, read on mount and after a tracking write; a
     facets failure leaves the facets without counts. The search is debounced (~250 ms). `eventDateRange(preset, today,
-    custom?)` gives the `from` and `to` a preset means (`today` is that one day, undated events left out; the backend
-    lists every event running on it).
+    custom?)` gives the `from` and `to` a preset means: `upcoming` from today on, undated events included; `today` that
+    one day, undated left out (the backend lists every event running on it); `thisMonth` and `thisYear` the whole
+    calendar month or year; `next3Months` today to three months ahead; `past` up to yesterday; `custom` the picked range,
+    else as `upcoming`.
   - The calendar asks the same state for its window: `filters.toWindowQuery(from, to)` is a `TrackingQuery` with every
-    picked filter and no date preset, so a month- or year-precision event comes back with its precision unchanged.
+    picked filter and no date preset: undated events stay out, and a month- or year-precision event whose span overlaps
+    the window comes back with its precision unchanged.
     `toRouteQuery()` and `fromRouteQuery(query)` carry `q`, `stages`, `kinds`, `cities`, `sources`, `regions` (the scope's
     key), `when` and `sort` through the URL, so two pages given one router query keep the filters; the toggles, a
     country list and a custom range stay on the page.
 - Card zones are slots (`EventMediaCard`; `EventsFeed` forwards `card-{zone}` to every card). Each defaults to the
   content above, so a consumer swaps one zone and keeps the rest; every slot gets `{ event, tracking }` plus the values
-  its zone renders (types `EventCard*Slot`, zones `EventCardZones`):
+  its zone renders (types `EventCard*Slot`, zones `EventCardZone`):
   | Slot (feed: `card-…`) | Zone | Replaces | Scope beside `event` and `tracking` |
   |---|---|---|---|
   | `media` | behind the card | the curated image | `image` (`{ url, alt }`, `url` the source tried now, or null) |
-  | `fallback` | behind the card, no media | the date tile | `tile` (`{ big, small, month, unknown }`: the day or `?`, the year or "this year", the month or "TBA"; `unknown` for no start: one `?`), `kindKey` |
-  | `pills` | top start | kind, stage, status, online and removed pills | `kind`, `stage`, `status` (labels), `online`, `removed` |
-  | `actions` | top end | the high-priority mark and the quick-stage menu | `highPriority`, `quickStages`, `pending`, `track(stage)` |
+  | `fallback` | behind the card, no media | the date tile | `tile` (`{ big, small, month, isUnknown }`: the day or `?`, the year or "this year", the month or "TBA"; `isUnknown` for no start: one `?`), `kindKey` |
+  | `pills` | top start | kind, stage, status, online and removed pills | `kind`, `stage`, `status` (labels), `isOngoing`, `isOnline`, `isRemoved` |
+  | `actions` | top end | the high-priority mark and the quick-stage menu | `isHighPriority`, `quickStages`, `isPending`, `track(stage)` |
   | `title` | the heading | the stretched link or `open` button | `title`, `href`, `open()`, `follow(event)` |
-  | `meta` | first text line | dates, ongoing or finished, city | `dates`, `city`, `finished`, `ongoing` |
+  | `meta` | first text line | dates, ongoing or finished, city | `dates`, `city`, `isFinished`, `isOngoing` |
   | `detail` | second text line | the next deadline, else the sources | `deadline` (`{ label, left, tone }` or null), `sources` |
   A given `media` slot always shows (the `fallback` only shows with no media); a given `pills` or `actions` slot shows
   even when the default would be empty. A zone with no slot keeps its default.
@@ -151,7 +165,7 @@ to the consumer's Tailwind sources:
   | `EventDetail` | `imageSrc?` | each image of the header strip, by its index |
 
   A non-null source is rendered (a resolver hit even when the `url` is not http or https); when it fails to load the
-  image falls back to the `url` (through `safeHttpUrl`), and when that fails too the card shows its date tile and the
+  image falls back to the `url` (through the fe sdk's `UrlExtensions.safeWeb`), and when that fails too the card shows its date tile and the
   detail leaves the image out, the no-image state. With no resolver nothing changes. Images stay lazy and send no
   referrer. A consumer's `media` slot still replaces the image entirely, and its `image.url` is the source being tried.
 - No native `<select>` is left in the kit or the admin screens: every choice (the sort, the tracking stage and priority,
@@ -159,20 +173,81 @@ to the consumer's Tailwind sources:
   and language) is the fe sdk's `SelectPicker`, composed where it is used, with the panel the sdk's popover. Each keeps
   its `name` on a hidden input (a native form still reads it once a value is picked) and puts a `data-test` on the
   trigger: `feed-sort`, `tracking-stage`, `tracking-priority`, `facts-kind`, `facts-status`, `{starts|ends}-precision`,
-  `{starts|ends}-certainty`, `events-review`, `digest-channel`, `digest-language`. A form's lock (`disabled`, a pending
+  `{starts|ends}-certainty`, `events-review`, `digest-channel`, `digest-language`. A form's lock (`isDisabled`, a pending
   save) disables its pickers.
+- Every other field and table is the fe sdk's too (`TextInput`, `UrlInput`, `DateInput`, `NumberInput`,
+  `TextAreaInput`, `SearchInput`, `CheckboxField`, `RadioGroup`, `FilePicker`, `Table`), so a consumer imports
+  `@wod-sdk-beta/fe/styles.css` for their look; the icons are `lucide-vue-next`'s, drawn by the sdk's `Icon`.
 - `EventFactsFields` (and so `EventProposalForm` and the review editor) picks the country with the fe sdk's
   `CountryPicker`: a searchable list in the viewer's language that stores the alpha-2 code (`UZ`), clearable. With
   `regions`, their countries head the list. The free-text code and its "two-letter code" check are gone.
 - A member's `proposeEvent` publishes at once in a private catalog (the member's organization is its only reader) and
   lands as a candidate awaiting review in a shared or public one; there only a reviewer publishes. `EventsFeed` says
   which and reloads to show a published proposal. Its `proposal` prop (`EventProposalOptions`) adds the application
-  deadline and "Where it was found" (the website when it has none, and `sourceField` of the tracking), and writes
-  `initialTracking` right after the event is created.
+  deadline (`hasDeadline`) and "Where it was found" (`hasFoundAt`: the website when it has none, and `sourceField` of the
+  tracking), reads "Add event" in a private catalog (`isPrivateCatalog`), and writes `initialTracking` right after the
+  event is created.
 - A product embeds a catalog's digests with `<DigestsPanel :client :catalog :locale :defaults :link-template />`:
   `defaults` is a new digest's fields (its schedule, selection, recipients, language), `linkTemplate` fixes each event's
   link to the product's own page, `channels` the channels offered (`['telegram']` by default). It needs `events:admin`.
   The stage pickers (`selection.stages` and `excludeStages`) offer the `workflow` prop's stages, else the workflow the
   client reads (`GET …/workflow`); a client that cannot reach that route keeps the digest's stages without a notice.
 - A browser session through Identity's BFF passes `csrfToken: () => session.csrfToken`; the client echoes it as
-  `X-Csrf-Token` on every unsafe request.
+  `X-Csrf-Token` on every unsafe request. `baseUrl` is empty for the same origin, a proxy prefix or the service's URL; a
+  trailing slash is ignored. `EventsRoutes` are relative to it, with no leading slash, and encode slugs and ids.
+
+## Contract notes
+
+- An `EventWhen` value carries exactly its precision, `2026`, `2026-03`, `2026-03-14` or `2026-03-14T19:00` (local, no
+  offset), and is absent when the precision is `unknown`. An estimated date reads at most to its month.
+- Every `EventFacts` member but the title has a server default: a spec may leave it out, an answer carries it. An image is
+  a reference, never bytes; `fileRef` is the Files id of SCFD's copy, read through the consumer's own Files access.
+- A source's `matchedBy` names the rule that attached it after another source started the event
+  (`rule:title-date-city`); the starting source, an import's and a curator's have none.
+- Tracking queries and digest selection read an untracked event as the workflow's default stage (`stage`, `stages`,
+  `excludeStages`); a digest's `excludeStages` keeps untracked events out only when it names that stage.
+- A tracking query's list filter matches any of its values, at most 50, and the single `kind` or `city` adds to the list.
+  An event with no country matches a country filter only with `includeUnknownCountry`. `publishedSince` lists events
+  published at or after that instant.
+- The tracking summary's deadlines come from events that are not cancelled, untracked ones included, soonest first; a
+  lost stage's never show.
+- A review item's observations are its pending changes, oldest first; a candidate's own are its evidence.
+- Intake freshness (`events:read`) answers only the catalog owner's organization (others get not found) and carries only
+  times and a count; the times are absent before the first record.
+- `downloadEventsCalendar` saves a local `.ics` file and never connects to a calendar account; it resolves `true` when
+  the browser took the download.
+- A kit or admin read is aborted when it runs again or its component unmounts, and such a call changes nothing. A
+  `cancelled` answer that neither caused is a failure: the screen says so and offers Reload. When the event, digest,
+  catalog or client changes, what the older one answers is dropped, and a write already sent still reaches the service.
+- A form holding a date or number the browser cannot read is not sent, and the browser says why at the field.
+
+## Helpers
+
+- Localized text: the locale's language (exact key, bare language, its `-Latn`, then any key of it), then `und`, then
+  English, then the first one written. Blank values never answer.
+- Month groups: an event known only to its year closes that year's months, and undated events close the list.
+- `languageName` names the script only where the language has more than one in use (`Uzbek (Cyrillic)`), and answers null
+  for a blank tag and `und`.
+- An image that repeats an earlier one's `fileRef` or `url` is dropped; `sourceUrl` is no identity, since every image of
+  a listing shares it. A card shows the first ticket offer, else the first offer; an unknown price never reads as 0.
+- A region lists ISO-2 `countries`, or takes every country no other lists (`hasOtherCountries`); an event with no country
+  belongs to none. With the remainder picked, `regionQuery` excludes only the listed countries outside the selection;
+  only an unrestricted selection shows events with no country.
+- Custom tracking fields come from the workflow schema's `properties` as text, number or yes/no; without a schema the
+  stored keys are offered as text. A `TrackingShownField` with no `empty` hides when empty.
+
+## Admin screens
+
+- `ReviewQueue` needs `events:review` in the catalog owner's organization: accept (as is or edited), reject or merge a
+  candidate; apply or dismiss a published event's changes.
+- `EventSourcesPanel` marks a source joined by the title, dates and city rule; "Split source" asks to confirm, moves it to
+  a new candidate and keeps it from attaching to the event again. An import's source stays.
+- `ObservationsList` lists quarantined records (stored, never applied) first after all. Sourced evidence shows as text and
+  links only, never as event content.
+- `CatalogEventsTable` emits `open` with the id and the event as listed.
+- `ImportPanel` (`events:admin`) takes a `wod.events-import.v1` file: a dry run, the report, then the import after a
+  confirmation. `IntakeStatusPanel` (`events:admin`) polls on demand.
+- A digest starts from Mondays 09:00 Tashkent, new events, starts within 30 days and deadlines within 14 days, in the
+  editor's locale (`defaultDigestSpec` alone is Uzbek). `DigestsPanel` shows its list with more than one digest, or while a new one is written beside another; the editor
+  previews what a send now would send. Next runs are written with the kit's own month and weekday names, the same in
+  every browser. `TelegramText` renders only bold, italic and `http(s)` links, never inner HTML.

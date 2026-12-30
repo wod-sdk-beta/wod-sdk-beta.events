@@ -1,35 +1,48 @@
-import type {
-  EventFacts,
-  EventModel,
-  EventSourceModel,
-  TrackingFacetCount,
-  TrackingFacetsModel,
-  TrackingModel,
-  TrackingSpec,
-  TrackingSummaryModel,
-  UpcomingDeadlineModel,
-  WorkflowModel,
+import {
+  DateCertainty,
+  DatePrecision,
+  DeadlineKind,
+  EventAttendance,
+  EventReviewState,
+  EventSourceKind,
+  EventSourceState,
+  EventStatus,
+  EventsConstants,
+  StageClass,
+  TrackingPriority,
+  TrackingSort,
+  type EventFacts,
+  type EventModel,
+  type EventSourceModel,
+  type TrackingFacetCount,
+  type TrackingFacetsModel,
+  type TrackingModel,
+  type TrackingSpec,
+  type TrackingSummaryModel,
+  type UpcomingDeadlineModel,
+  type WorkflowModel,
 } from '@wod-sdk-beta/fe-events/contracts';
+import { HttpMethod, HttpStatus } from '@wod-sdk-beta/fe/foundation/http';
 import { createEventsClient, type EventRegion, type EventsClient } from '@wod-sdk-beta/fe-events/kit';
 import { sampleKinds, sampleToday } from './CardSamples';
 
 /** Holds the feed page's workflow: the four stages of Ocharo's triage, `candidate` the default. */
 export const feedWorkflow: WorkflowModel = {
   stages: [
-    { key: 'candidate', label: { en: 'Candidate' }, class: 'open' },
-    { key: 'shortlisted', label: { en: 'Shortlisted' }, class: 'active' },
-    { key: 'skipped', label: { en: 'Skipped' }, class: 'lost' },
-    { key: 'rejected', label: { en: 'Rejected' }, class: 'lost' },
+    { key: 'candidate', label: { en: 'Candidate' }, class: StageClass.Open },
+    { key: 'shortlisted', label: { en: 'Shortlisted' }, class: StageClass.Active },
+    { key: 'skipped', label: { en: 'Skipped' }, class: StageClass.Lost },
+    { key: 'rejected', label: { en: 'Rejected' }, class: StageClass.Lost },
   ],
   defaultStage: 'candidate',
   revision: 1,
 };
 
 /** Holds Ocharo's scope chips: Uzbekistan, its neighbours, and everything else. */
-export const feedRegions: readonly EventRegion[] = [
+export const feedRegions: ReadonlyArray<EventRegion> = [
   { key: 'local', label: { en: 'Local' }, countries: ['UZ'] },
   { key: 'regional', label: { en: 'Regional' }, countries: ['KZ', 'KG', 'TJ', 'TM', 'AF', 'AZ', 'RU'] },
-  { key: 'international', label: { en: 'International' }, otherCountries: true },
+  { key: 'international', label: { en: 'International' }, hasOtherCountries: true },
 ];
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -41,7 +54,8 @@ const toDay = (ms: number) => {
 const fromDay = (day: string) =>
   Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 const shift = (day: string, days: number) => toDay(fromDay(day) + days * dayMs);
-const announced = (value: string) => ({ value, precision: 'day', certainty: 'announced' }) as const;
+const announced = (value: string) =>
+  ({ value, precision: DatePrecision.Day, certainty: DateCertainty.Announced }) as const;
 
 const places = [
   { city: 'Tashkent', country: 'UZ' },
@@ -66,23 +80,26 @@ const adjectives = [
   'Spring',
 ];
 const nouns = ['Fashion Week', 'Expo', 'Fair', 'Workshop', 'Forum', 'Showcase', 'Market', 'Summit'];
-const sourceSets: readonly (readonly string[])[] = [[], ['Afisha'], ['UzExpoCentre'], ['Afisha', 'UzExpoCentre']];
-/** Days from today to the application deadline of every fifth event: four fall inside 14 days, four beyond. */
+const sourceSets: ReadonlyArray<ReadonlyArray<string>> = [[], ['Afisha'], ['UzExpoCentre'], ['Afisha', 'UzExpoCentre']];
+/** Days from today to the deadline of every fifth event: four fall inside 14 days, four beyond. */
 const deadlineOffsets = [3, 6, 9, 12, 18, 25, 33, 41];
 
 const source = (id: string, name: string): EventSourceModel => ({
-  kind: 'scfd',
+  kind: EventSourceKind.Scfd,
   id: `scfd/${id}`,
   name,
-  state: 'live',
+  state: EventSourceState.Live,
   firstSeenAtUtc: '2026-11-01T10:00:00Z',
   lastSeenAtUtc: '2026-11-09T10:00:00Z',
 });
 
-/** Holds the sample catalog: 40 events, 36 over Nov 2026 – Feb 2027, 2 undated and 2 past, with the tracking of some. */
-export function feedCatalog(posters: readonly string[]): { events: EventModel[]; tracking: TrackingModel[] } {
-  const events: EventModel[] = [];
-  const tracking: TrackingModel[] = [];
+/** Holds the sample catalog: 40 events, 36 dated Nov 2026 to Feb 2027, 2 undated, 2 past, some tracked. */
+export function feedCatalog(posters: ReadonlyArray<string>): {
+  events: Array<EventModel>;
+  tracking: Array<TrackingModel>;
+} {
+  const events: Array<EventModel> = [];
+  const tracking: Array<TrackingModel> = [];
   for (let i = 0; i < 40; i += 1) {
     const id = `ev-${pad(i + 1)}`;
     const place = places[(i * 3) % places.length]!;
@@ -103,14 +120,16 @@ export function feedCatalog(posters: readonly string[]): { events: EventModel[];
     const facts: EventFacts = {
       title: { en: `${adjectives[i % adjectives.length]} ${nouns[(i * 5) % nouns.length]} ${2026 + (i % 2)}` },
       kind: sampleKinds[i % sampleKinds.length]!.key,
-      status: i === 7 ? 'cancelled' : i === 13 ? 'postponed' : 'scheduled',
-      ...(i % 11 === 4 ? { attendance: 'online' as const } : {}),
-      starts: start ? announced(start) : { value: null, precision: 'unknown', certainty: 'announced' },
+      status: i === 7 ? EventStatus.Cancelled : i === 13 ? EventStatus.Postponed : EventStatus.Scheduled,
+      ...(i % 11 === 4 ? { attendance: EventAttendance.Online } : {}),
+      starts: start
+        ? announced(start)
+        : { value: null, precision: DatePrecision.Unknown, certainty: DateCertainty.Announced },
       ...(start && i % 3 === 0 ? { ends: announced(shift(start, 2)) } : {}),
       place,
       organizer: { name: `Organizer ${pad(i + 1)}` },
       ...(deadlineOffset !== undefined
-        ? { deadlines: [{ kind: 'application' as const, at: announced(shift(sampleToday, deadlineOffset)) }] }
+        ? { deadlines: [{ kind: DeadlineKind.Application, at: announced(shift(sampleToday, deadlineOffset)) }] }
         : {}),
       ...(poster ? { images: [{ url: poster, attribution: 'Sample' }] } : {}),
     };
@@ -118,7 +137,7 @@ export function feedCatalog(posters: readonly string[]): { events: EventModel[];
       id,
       catalog: 'ocharo',
       facts,
-      review: 'published',
+      review: EventReviewState.Published,
       sources: names.map((name) => source(`${id}-${name.toLowerCase()}`, name)),
       pendingChanges: 0,
       revision: 1,
@@ -140,7 +159,7 @@ export function feedCatalog(posters: readonly string[]): { events: EventModel[];
         id: `track-${id}`,
         eventId: id,
         stage,
-        priority: i % 7 === 0 || i % 6 === 2 ? 'high' : 'normal',
+        priority: i % 7 === 0 || i % 6 === 2 ? TrackingPriority.High : TrackingPriority.Normal,
         revision: 1,
         createdAtUtc: '2026-11-02T10:00:00Z',
         updatedAtUtc: '2026-11-02T10:00:00Z',
@@ -152,13 +171,13 @@ export function feedCatalog(posters: readonly string[]): { events: EventModel[];
 
 interface Query {
   text: string;
-  kinds: string[];
-  countries: string[];
-  excludeCountries: string[];
-  cities: string[];
-  sources: string[];
-  stages: string[];
-  excludeStages: string[];
+  kinds: Array<string>;
+  countries: Array<string>;
+  excludeCountries: Array<string>;
+  cities: Array<string>;
+  sources: Array<string>;
+  stages: Array<string>;
+  excludeStages: Array<string>;
   priority: string | null;
   from: string | null;
   to: string | null;
@@ -197,14 +216,16 @@ const startOf = (event: EventModel) => event.facts.starts?.value?.slice(0, 10) ?
 const endOf = (event: EventModel) => event.facts.ends?.value?.slice(0, 10) ?? startOf(event);
 const openDeadline = (event: EventModel, today: string) =>
   (event.facts.deadlines ?? [])
-    .filter((item) => item.kind === 'application' && item.at.value && item.at.value.slice(0, 10) >= today)
+    .filter((item) => item.kind === DeadlineKind.Application && item.at.value && item.at.value.slice(0, 10) >= today)
     .map((item) => item.at.value!.slice(0, 10))
     .sort()[0] ?? null;
 const sourceKeys = (event: EventModel) =>
-  event.sources?.length ? event.sources.map((item) => (item.name ?? '').toLowerCase()) : ['curated'];
+  event.sources?.length
+    ? event.sources.map((item) => (item.name ?? '').toLowerCase())
+    : [EventsConstants.curatedSource];
 
-/** Creates the in-memory service behind the feed page: the real client over a fetch that answers every tracking route. */
-export function createFeedFake(options: { posters?: readonly string[]; latencyMs?: number } = {}) {
+/** Creates the feed page's in-memory service: the real client over a fetch that answers every tracking route. */
+export function createFeedFake(options: { posters?: ReadonlyArray<string>; latencyMs?: number } = {}) {
   const { events, tracking: seeded } = feedCatalog(options.posters ?? []);
   const store = new Map(events.map((event) => [event.id, event]));
   const tracked = new Map(seeded.map((item) => [item.eventId, item]));
@@ -248,7 +269,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
 
   const rows = (query: Query, skip: Facet | null) => [...store.values()].filter((event) => matches(event, query, skip));
 
-  function counted(values: string[], order?: readonly string[]): TrackingFacetCount[] {
+  function counted(values: Array<string>, order?: ReadonlyArray<string>): Array<TrackingFacetCount> {
     const counts = new Map<string, number>(order?.map((key) => [key, 0]));
     for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
     const list = [...counts.entries()].map(([value, count]) => ({ value, count }));
@@ -261,7 +282,8 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
     for (const event of sourcesOf)
       for (const item of event.sources ?? []) names.set((item.name ?? '').toLowerCase(), item.name ?? '');
     const sourceCounts = counted(sourcesOf.flatMap((event) => [...new Set(sourceKeys(event))]));
-    if (!sourceCounts.some((item) => item.value === 'curated')) sourceCounts.push({ value: 'curated', count: 0 });
+    if (!sourceCounts.some((item) => item.value === EventsConstants.curatedSource))
+      sourceCounts.push({ value: EventsConstants.curatedSource, count: 0 });
     const before = query.deadlineBefore ?? shift(today, 30);
     return {
       total: rows(query, null).length,
@@ -283,7 +305,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
       ),
       priorities: counted(
         rows(query, 'priorities').flatMap((event) => (tracked.has(event.id) ? [tracked.get(event.id)!.priority] : [])),
-        ['high', 'normal', 'low'],
+        Object.values(TrackingPriority),
       ),
       sources: sourceCounts.map((item) => (names.has(item.value) ? { ...item, label: names.get(item.value)! } : item)),
       openDeadline: {
@@ -299,23 +321,24 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
   function summary(): TrackingSummaryModel {
     const byStage: Record<string, number> = {};
     for (const item of tracked.values()) byStage[item.stage] = (byStage[item.stage] ?? 0) + 1;
-    const upcomingDeadlines: UpcomingDeadlineModel[] = [...store.values()]
-      .filter((event) => event.facts.status !== 'cancelled' && openDeadline(event, today))
+    const upcomingDeadlines: Array<UpcomingDeadlineModel> = [...store.values()]
+      .filter((event) => event.facts.status !== EventStatus.Cancelled && openDeadline(event, today))
       .sort((a, b) => openDeadline(a, today)!.localeCompare(openDeadline(b, today)!))
       .map((event) => ({
         eventId: event.id,
         title: event.facts.title,
-        deadline: { kind: 'application' as const, at: announced(openDeadline(event, today)!) },
+        deadline: { kind: DeadlineKind.Application, at: announced(openDeadline(event, today)!) },
         stage: stageOf(event),
         tracked: tracked.has(event.id),
       }));
     return { byStage, untracked: store.size - tracked.size, upcomingDeadlines };
   }
 
-  function ordered(list: EventModel[], sort: string | null): EventModel[] {
+  function ordered(list: Array<EventModel>, sort: string | null): Array<EventModel> {
     const byId = (a: EventModel, b: EventModel) => a.id.localeCompare(b.id);
-    if (sort === 'added') return [...list].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc) || byId(a, b));
-    if (sort === 'deadline') {
+    if (sort === TrackingSort.Added)
+      return [...list].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc) || byId(a, b));
+    if (sort === TrackingSort.Deadline) {
       return [...list].sort((a, b) => {
         const left = openDeadline(a, today);
         const right = openDeadline(b, today);
@@ -331,7 +354,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
     });
   }
 
-  const answer = (data: unknown, status = 200) => Response.json({ data }, { status });
+  const answer = (data: unknown, status: number = HttpStatus.Ok) => Response.json({ data }, { status });
 
   async function respond(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -339,15 +362,15 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
     if (path.endsWith('/workflow')) return answer(feedWorkflow);
     if (path.endsWith('/tracking/summary')) return answer(summary());
     const history = /\/tracking\/([^/]+)\/history$/.exec(path);
-    if (request.method === 'GET' && history) return answer([]);
+    if (request.method === HttpMethod.Get && history) return answer([]);
     if (path.endsWith('/tracking/facets')) return answer(facets(parseQuery(url.searchParams)));
-    if (request.method === 'POST' && path.endsWith('/candidates')) {
+    if (request.method === HttpMethod.Post && path.endsWith('/candidates')) {
       const spec = (await request.json()) as { facts: EventFacts };
       const created: EventModel = {
         id: `ev-${pad(store.size + 1)}`,
         catalog: 'ocharo',
         facts: spec.facts,
-        review: 'published',
+        review: EventReviewState.Published,
         sources: [],
         pendingChanges: 0,
         revision: 1,
@@ -358,7 +381,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
       return answer(created, 201);
     }
     const write = /\/tracking\/([^/]+)$/.exec(path);
-    if (request.method === 'PUT' && write) {
+    if (request.method === HttpMethod.Put && write) {
       const eventId = decodeURIComponent(write[1]!);
       const spec = (await request.json()) as TrackingSpec;
       const current = tracked.get(eventId);
@@ -366,7 +389,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
         id: current?.id ?? `track-${eventId}`,
         eventId,
         stage: spec.stage ?? defaultStage,
-        priority: spec.priority ?? current?.priority ?? 'normal',
+        priority: spec.priority ?? current?.priority ?? TrackingPriority.Normal,
         revision: (current?.revision ?? 0) + 1,
         createdAtUtc: current?.createdAtUtc ?? `${today}T12:00:00Z`,
         updatedAtUtc: `${today}T12:00:00Z`,
@@ -375,17 +398,17 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
       return answer(next);
     }
     const read = /\/tracking\/([^/]+)$/.exec(path);
-    if (request.method === 'GET' && read) {
+    if (request.method === HttpMethod.Get && read) {
       const eventId = decodeURIComponent(read[1]!);
       const event = store.get(eventId);
       return event
         ? answer({ event, tracking: tracked.get(eventId) ?? null })
         : Response.json(
             { title: 'Not found' },
-            { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+            { status: HttpStatus.NotFound, headers: { 'Content-Type': 'application/problem+json' } },
           );
     }
-    if (request.method === 'GET' && path.endsWith('/tracking')) {
+    if (request.method === HttpMethod.Get && path.endsWith('/tracking')) {
       const query = parseQuery(url.searchParams);
       const limit = Number(url.searchParams.get('limit') ?? 12) || 12;
       const cursor = url.searchParams.get('cursor');
@@ -399,7 +422,7 @@ export function createFeedFake(options: { posters?: readonly string[]; latencyMs
     }
     return Response.json(
       { title: 'Not found' },
-      { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+      { status: HttpStatus.NotFound, headers: { 'Content-Type': 'application/problem+json' } },
     );
   }
 

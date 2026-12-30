@@ -1,15 +1,13 @@
 import type { LocalizedText, TrackingQuery } from '../../contracts';
 
-/**
- * Names a set of countries a consumer groups events by (Ocharo: Local `UZ`, Regional, International): a region lists its
- * ISO-2 `countries`, or takes every country no other region lists (`otherCountries`). An event with no country belongs
- * to no region.
- */
+/** Names a set of countries a consumer groups events by; an event with no country belongs to no region. */
 export interface EventRegion {
   readonly key: string;
   readonly label: LocalizedText;
-  readonly countries?: readonly string[];
-  readonly otherCountries?: boolean;
+  /** The region's ISO-2 countries. */
+  readonly countries?: ReadonlyArray<string>;
+  /** Whether the region takes every country no other region lists. */
+  readonly hasOtherCountries?: boolean;
 }
 
 const code = (value: string | null | undefined) => {
@@ -17,37 +15,34 @@ const code = (value: string | null | undefined) => {
   return /^[A-Z]{2}$/.test(text) ? text : null;
 };
 
-/** Returns the region a country belongs to: the first that lists it, else the first `otherCountries` one; null without a country. */
+/** Returns the first region listing the country, else the first that takes the rest; null without a country. */
 export function regionOfCountry(
   country: string | null | undefined,
-  regions: readonly EventRegion[] | undefined,
+  regions: ReadonlyArray<EventRegion> | undefined,
 ): EventRegion | null {
   const known = code(country);
   if (!known || !regions?.length) return null;
   return (
     regions.find((region) => region.countries?.some((item) => item.toUpperCase() === known)) ??
-    regions.find((region) => region.otherCountries) ??
+    regions.find((region) => region.hasOtherCountries) ??
     null
   );
 }
 
-/**
- * Builds the union of the selected regions for tracking. With the remainder selected, only the explicit countries
- * outside the selection are excluded. An unrestricted selection also shows events with no country.
- */
+/** Builds the tracking query's country filter for the union of the selected regions. */
 export function regionQuery(
-  region: EventRegion | readonly EventRegion[] | null | undefined,
-  regions: readonly EventRegion[],
+  region: EventRegion | ReadonlyArray<EventRegion> | null | undefined,
+  regions: ReadonlyArray<EventRegion>,
 ): Pick<TrackingQuery, 'countries' | 'excludeCountries' | 'includeUnknownCountry'> {
   if (!region) return {};
   const selected = 'key' in region ? [region] : region;
   if (!selected.length) return {};
-  const explicit = (items: readonly EventRegion[]) =>
+  const explicit = (items: ReadonlyArray<EventRegion>) =>
     items.flatMap((item) =>
-      item.otherCountries ? [] : (item.countries ?? []).map((country) => country.toUpperCase()),
+      item.hasOtherCountries ? [] : (item.countries ?? []).map((country) => country.toUpperCase()),
     );
   const countries = new Set(explicit(selected));
-  if (!selected.some((item) => item.otherCountries)) return { countries: [...countries] };
+  if (!selected.some((item) => item.hasOtherCountries)) return { countries: [...countries] };
 
   const excludeCountries = [...new Set(explicit(regions))].filter((country) => !countries.has(country));
   return excludeCountries.length ? { excludeCountries, includeUnknownCountry: false } : {};

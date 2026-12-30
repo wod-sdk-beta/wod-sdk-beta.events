@@ -1,10 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { type FakeRequest, pickOption, stubIntersectionObserver } from '@wod-sdk-beta/fe/testing';
 import { h } from 'vue';
 import type { TrackedEventModel, WorkflowModel } from '../src/contracts';
 import {
   eventDateRange,
-  EventDatePresetValues,
+  EventDatePreset,
   EventsFacetKind,
   EventsFacetPlacement,
   EventsFeed,
@@ -16,11 +17,10 @@ import {
   type EventsFilters,
   type EventsFiltersOptions,
 } from '../src/kit';
-import { envelope, eventModel, facetCount, facetsModel, fakeService, stubIntersectionObserver } from './Fixtures';
+import { envelope, eventModel, facetCount, facetsModel, fakeService } from './Fixtures';
 import { filterBar, Host } from './FeedPage';
-import { pick } from './Picker';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
@@ -37,10 +37,10 @@ const workflow: WorkflowModel = {
   defaultStage: 'candidate',
   revision: 1,
 };
-const regions: EventRegion[] = [
+const regions: Array<EventRegion> = [
   { key: 'local', label: { en: 'Local' }, countries: ['UZ'] },
   { key: 'regional', label: { en: 'Regional' }, countries: ['KZ', 'RU'] },
-  { key: 'international', label: { en: 'International' }, otherCountries: true },
+  { key: 'international', label: { en: 'International' }, hasOtherCountries: true },
 ];
 const kinds = [
   { key: 'runway', label: { en: 'Runway' } },
@@ -52,12 +52,12 @@ const imported = eventModel('imported', {
   starts: { value: '2026-12-12', precision: 'day', certainty: 'announced' },
   place: { city: 'Tashkent', country: 'UZ' },
 });
-const items: TrackedEventModel[] = [{ event: imported, tracking: null }];
+const items: Array<TrackedEventModel> = [{ event: imported, tracking: null }];
 
 /** Answers each route of the tracking feed. */
-function router(list: TrackedEventModel[] = items) {
-  return (request: Request) => {
-    const path = new URL(request.url).pathname;
+function router(list: Array<TrackedEventModel> = items) {
+  return (request: FakeRequest) => {
+    const path = request.url.pathname;
     if (path.endsWith('/workflow')) return envelope(workflow);
     if (path.endsWith('/tracking/summary')) {
       return envelope({ byStage: {}, untracked: 0, upcomingDeadlines: [] });
@@ -73,11 +73,11 @@ function router(list: TrackedEventModel[] = items) {
   };
 }
 
-const paths = (requests: Request[], suffix: string) =>
-  requests.filter((request) => request.method === 'GET' && new URL(request.url).pathname.endsWith(suffix));
-const listRequests = (requests: Request[]) => paths(requests, '/tracking');
-const facetRequests = (requests: Request[]) => paths(requests, '/tracking/facets');
-const lastParams = (requests: Request[]) => new URL(requests.at(-1)!.url).searchParams;
+const paths = (requests: ReadonlyArray<FakeRequest>, suffix: string) =>
+  requests.filter((request) => request.method === 'GET' && request.url.pathname.endsWith(suffix));
+const listRequests = (requests: ReadonlyArray<FakeRequest>) => paths(requests, '/tracking');
+const facetRequests = (requests: ReadonlyArray<FakeRequest>) => paths(requests, '/tracking/facets');
+const lastParams = (requests: ReadonlyArray<FakeRequest>) => requests.at(-1)!.url.searchParams;
 const pause = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Calls `useEventsFilters` in a component's setup, as a page does, and gives back its state. */
@@ -86,7 +86,7 @@ async function stateOf(client: EventsClient, extra: Partial<EventsFiltersOptions
   const wrapper = mount(Host, {
     props: {
       build: () => {
-        filters = useEventsFilters({ client, catalog: 'ocharo', today: '2026-11-10', tracking: true, ...extra });
+        filters = useEventsFilters({ client, catalog: 'ocharo', today: '2026-11-10', isTracking: true, ...extra });
         return () => h('div');
       },
     },
@@ -101,11 +101,8 @@ interface PageOptions {
   extra?: Partial<EventsFiltersOptions>;
 }
 
-/**
- * A page that builds the filter bar in a card of its own: one `useEventsFilters` feeds the page's bar (`filterBar`, made
- * of the neutral facets alone) and an `EventsFeed`; the card has an element for the feed's actions.
- */
-async function mountPage(responder: (request: Request) => Response, options: PageOptions = {}) {
+/** Mounts a page with its own filter bar card: one `useEventsFilters` feeds `filterBar` and an `EventsFeed`. */
+async function mountPage(responder: (request: FakeRequest) => Response, options: PageOptions = {}) {
   const service = fakeService(responder);
   let filters!: EventsFilters;
   const wrapper = mount(Host, {
@@ -115,7 +112,7 @@ async function mountPage(responder: (request: Request) => Response, options: Pag
           client: service.client,
           catalog: 'ocharo',
           today: '2026-11-10',
-          tracking: true,
+          isTracking: true,
           ...ocharo,
           ...options.extra,
         });
@@ -126,7 +123,6 @@ async function mountPage(responder: (request: Request) => Response, options: Pag
               client: service.client,
               catalog: 'ocharo',
               today: '2026-11-10',
-              tracking: true,
               canPropose: true,
               ...ocharo,
               filters,
@@ -173,9 +169,9 @@ describe('shared filter state (T11)', () => {
     expect(params.getAll('sources')).toEqual(['afisha']);
     expect(params.get('text')).toBe('fashion');
     expect(params.has('excludeStages')).toBe(false);
-    expect(filters.filtered.value).toBe(true);
+    expect(filters.isFiltered.value).toBe(true);
 
-    await pick(feed.get('[data-test="feed-sort"]').element, 'Recently added');
+    await pickOption(feed.get('[data-test="feed-sort"]').element, 'Recently added');
     await flushPromises();
 
     expect(filters.sort.value).toBe('added');
@@ -419,7 +415,7 @@ describe('shared filter state (T11)', () => {
     for (const [key, value] of Object.entries(query)) {
       for (const item of Array.isArray(value) ? value : [value]) written.append(key, item);
     }
-    const read: Record<string, string | string[]> = {};
+    const read: Record<string, string | Array<string>> = {};
     for (const key of new Set(written.keys())) {
       const all = written.getAll(key);
       read[key] = all.length === 1 ? all[0]! : all;
@@ -474,11 +470,11 @@ describe('the today preset (T11)', () => {
       to: '2026-11-22',
       includeUndated: false,
     });
-    expect(EventDatePresetValues.slice(0, 3)).toEqual(['upcoming', 'today', 'thisMonth']);
+    expect(Object.values(EventDatePreset).slice(0, 3)).toEqual(['upcoming', 'today', 'thisMonth']);
   });
 
   it('round-trips multiple regions and applies their union to tracking', async () => {
-    const filters = await stateOf(fakeService(router()).client, { ...ocharo, multipleRegions: true });
+    const filters = await stateOf(fakeService(router()).client, { ...ocharo, canSelectMultipleRegions: true });
     expect(filters.facetDefinitions.value.find((facet) => facet.key === 'scope')).toMatchObject({
       kind: EventsFacetKind.Multi,
       options: [{ value: 'local' }, { value: 'regional' }, { value: 'international' }],
@@ -534,8 +530,9 @@ describe('the today preset (T11)', () => {
 describe('scrolling with the page-level state (T11)', () => {
   it('loads the next cursor when the sentinel scrolls into view', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const { requests } = await mountPage((request) => {
-      const url = new URL(request.url);
+      const url = request.url;
       if (url.pathname.endsWith('/tracking') && request.method === 'GET') {
         return envelope({ items, nextCursor: url.searchParams.get('cursor') ? null : 'c2' });
       }

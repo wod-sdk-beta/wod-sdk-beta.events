@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { type FakeRequest, pickOption, problemResponse, stubIntersectionObserver } from '@wod-sdk-beta/fe/testing';
 import { h } from 'vue';
 import type {
   TrackedEventModel,
@@ -16,12 +17,12 @@ import {
   type EventsFilters,
   type EventsFilterSelection,
 } from '../src/kit';
-import { envelope, eventModel, facetCount, facetsModel, stubIntersectionObserver } from './Fixtures';
+import { envelope, eventModel, facetCount, facetsModel } from './Fixtures';
 import { mountFeed } from './FeedPage';
-import { openPicker, panelLabels, pick, pickOption, submitted } from './Picker';
+import { openPicker, panelLabels, submitted } from './Picker';
 import { desktop, heightAt, phone, utilitiesAt } from './Viewport';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
@@ -38,10 +39,10 @@ const workflow: WorkflowModel = {
   defaultStage: 'candidate',
   revision: 1,
 };
-const regions: EventRegion[] = [
+const regions: Array<EventRegion> = [
   { key: 'local', label: { en: 'Local' }, countries: ['UZ'] },
   { key: 'regional', label: { en: 'Regional' }, countries: ['KZ', 'RU'] },
-  { key: 'international', label: { en: 'International' }, otherCountries: true },
+  { key: 'international', label: { en: 'International' }, hasOtherCountries: true },
 ];
 const tracking = (eventId: string, stage: string, extra: Partial<TrackingModel> = {}): TrackingModel => ({
   id: `t-${eventId}`,
@@ -63,7 +64,7 @@ const shortlisted = eventModel('shortlisted', {
   starts: { value: '2027-03-14', precision: 'day', certainty: 'announced' },
   place: { city: 'Almaty', country: 'KZ' },
 });
-const items: TrackedEventModel[] = [
+const items: Array<TrackedEventModel> = [
   { event: imported, tracking: null },
   { event: shortlisted, tracking: tracking('shortlisted', 'shortlisted', { priority: 'high' }) },
 ];
@@ -80,7 +81,7 @@ const application = (eventId: string, day: string) => ({
 
 interface Routes {
   /** Answers a list request (the tracking list's own URL); the one page of `items` by default. */
-  list?: (url: URL) => { items: TrackedEventModel[]; nextCursor?: string | null };
+  list?: (url: URL) => { items: Array<TrackedEventModel>; nextCursor?: string | null };
   /** Answers a facets request; 72 events by default. */
   facets?: (url: URL) => TrackingFacetsModel;
   summary?: TrackingSummaryModel;
@@ -89,8 +90,8 @@ interface Routes {
 
 /** Answers each route of the tracking feed. */
 function router(routes: Routes = {}) {
-  return (request: Request) => {
-    const url = new URL(request.url);
+  return (request: FakeRequest) => {
+    const url = request.url;
     const path = url.pathname;
     if (path.endsWith('/workflow')) return envelope(workflow);
     if (path.endsWith('/tracking/summary')) return envelope(routes.summary ?? noDeadlines);
@@ -109,17 +110,17 @@ const ocharo = {
 };
 
 /** Mounts the feed the way a page does, with the page's own filter state in tracking mode (`mountFeed`). */
-async function render(props: Record<string, unknown>, responder: (request: Request) => Response, slots = {}) {
-  const mounted = await mountFeed({ tracking: true, ...props }, responder, { slots });
+async function render(props: Record<string, unknown>, responder: (request: FakeRequest) => Response, slots = {}) {
+  const mounted = await mountFeed({ isTracking: true, ...props }, responder, { slots });
   wrappers.push(mounted.host);
   return mounted;
 }
 
-const listRequests = (requests: Request[]) =>
-  requests.filter((request) => request.method === 'GET' && new URL(request.url).pathname.endsWith('/tracking'));
-const facetRequests = (requests: Request[]) =>
-  requests.filter((request) => new URL(request.url).pathname.endsWith('/tracking/facets'));
-const lastParams = (requests: Request[]) => new URL(requests.at(-1)!.url).searchParams;
+const listRequests = (requests: ReadonlyArray<FakeRequest>) =>
+  requests.filter((request) => request.method === 'GET' && request.url.pathname.endsWith('/tracking'));
+const facetRequests = (requests: ReadonlyArray<FakeRequest>) =>
+  requests.filter((request) => request.url.pathname.endsWith('/tracking/facets'));
+const lastParams = (requests: ReadonlyArray<FakeRequest>) => requests.at(-1)!.url.searchParams;
 
 type Mounted = Awaited<ReturnType<typeof render>>['wrapper'];
 const facetOf = (filters: EventsFilters, key: string): EventsFacet | undefined =>
@@ -148,7 +149,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
   it("lists the organization's tracking as image-first cards, hiding skipped and rejected", async () => {
     const { wrapper, requests } = await render(ocharo, router());
 
-    const query = new URL(listRequests(requests)[0]!.url).searchParams;
+    const query = listRequests(requests)[0]!.url.searchParams;
     expect(query.getAll('excludeStages')).toEqual(['skipped', 'rejected']);
     expect(query.get('from')).toBe('2026-11-10');
     expect(query.get('includeUndated')).toBe('true');
@@ -229,7 +230,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
       router({ facets: (url) => facetsModel(url.searchParams.has('text') ? 12 : 72) }),
     );
     expect(pill(filters)).toBe('72 of 72');
-    const base = new URL(facetRequests(requests)[0]!.url).searchParams;
+    const base = facetRequests(requests)[0]!.url.searchParams;
     expect(base.get('from')).toBe('2026-11-10');
     expect(base.getAll('excludeStages')).toEqual(['skipped', 'rejected']);
 
@@ -280,6 +281,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
 
   it('loads the next cursor when the sentinel scrolls into view, with no button', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const more = eventModel('later', {
       title: { en: 'Autumn Fair' },
       starts: { value: '2027-04-01', precision: 'day', certainty: 'announced' },
@@ -325,7 +327,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     expect(wrapper.element.contains(layer)).toBe(false);
     expect(document.querySelectorAll('select')).toHaveLength(0);
     expect(layer?.querySelector('[role="option"][aria-selected="true"]')?.textContent?.trim()).toBe('Start date');
-    await pickOption('Nearest deadline');
+    await pickOption(trigger.element, 'Nearest deadline');
 
     expect(trigger.text()).toBe('Nearest deadline');
     expect(submitted(wrapper.element, 'sort')).toBe('deadline');
@@ -334,6 +336,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
 
   it('sends the sort with the list, starts the cursor over and leaves the default added order ungrouped', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const { wrapper, requests } = await render(
       ocharo,
       router({ list: (url) => ({ items, nextCursor: url.searchParams.get('cursor') ? null : 'c2' }) }),
@@ -349,7 +352,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
 
     await openPicker(wrapper.get('[data-test="feed-sort"]').element);
     expect(panelLabels()).toEqual(['Start date', 'Recently added', 'Date harvested', 'Nearest deadline']);
-    await pickOption('Recently added');
+    await pickOption(wrapper.get('[data-test="feed-sort"]').element, 'Recently added');
     await flushPromises();
 
     expect(listRequests(requests)).toHaveLength(before + 1);
@@ -362,19 +365,20 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
       'Fashion Week',
     ]);
 
-    await pick(wrapper.get('[data-test="feed-sort"]').element, 'Start date');
+    await pickOption(wrapper.get('[data-test="feed-sort"]').element, 'Start date');
     await flushPromises();
     expect(wrapper.findAll('[data-test="event-group"] > h3')).toHaveLength(2);
   });
 
   it('merges Date added results into descending publication months across cursor pages when enabled', async () => {
     const view = stubIntersectionObserver();
+    onTestFinished(view.restore);
     const row = (id: string, publishedAtUtc?: string): TrackedEventModel => ({
       event: { ...shortlisted, id, publishedAtUtc: publishedAtUtc ?? null },
       tracking: null,
     });
     const { wrapper, filters } = await render(
-      { ...ocharo, groupByAddedMonth: true },
+      { ...ocharo, isGroupedByAddedMonth: true },
       router({
         list: (url) =>
           url.searchParams.get('cursor')
@@ -415,7 +419,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
 
     expect(lastParams(listRequests(requests)).getAll('cities')).toEqual(['tashkent']);
     expect(lastParams(listRequests(requests)).get('priority')).toBe('high');
-    expect(filters.filtered.value).toBe(true);
+    expect(filters.isFiltered.value).toBe(true);
 
     await choose(filters, { priority: true });
 
@@ -467,7 +471,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     expect(lastParams(listRequests(requests)).get('includeUndated')).toBe('true');
     // The default preset is no choice: the selection holds nothing.
     expect(filters.selection.value).toEqual({});
-    expect(filters.filtered.value).toBe(false);
+    expect(filters.isFiltered.value).toBe(false);
   });
 
   it('updates a matching card after a stage change and refreshes the counts', async () => {
@@ -484,8 +488,8 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
     await flushPromises();
 
     const put = requests.find((request) => request.method === 'PUT')!;
-    expect(new URL(put.url).pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/imported');
-    expect(await put.json()).toEqual({ stage: 'shortlisted', expectedRevision: null });
+    expect(put.url.pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/imported');
+    expect(put.body).toEqual({ stage: 'shortlisted', expectedRevision: null });
     expect(listRequests(requests)).toHaveLength(1);
     const updated = wrapper.findAll('[data-test="event-media-card"]')[0]!;
     expect(updated.element).toBe(cards[0]!.element);
@@ -519,8 +523,7 @@ describe('tracking feed (PG01, PG02, PG03, PG05, PG06, PG11)', () => {
   });
 
   it('reloads and says so when the quick action meets a newer version', async () => {
-    const conflict = () =>
-      Response.json({ title: 'Conflict' }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } });
+    const conflict = () => problemResponse(409, 'Conflict');
     const { wrapper, requests } = await render(ocharo, router({ put: conflict }));
 
     await wrapper.findAll('[data-test="event-media-card"]')[0]!.get('[data-test="event-stage-menu"]').trigger('click');
@@ -558,7 +561,7 @@ describe('toggle facets', () => {
     await choose(filters, {});
     expect(lastParams(listRequests(requests)).get('priority')).toBeNull();
     expect(lastParams(facetRequests(requests)).get('priority')).toBeNull();
-    expect(filters.filtered.value).toBe(false);
+    expect(filters.isFiltered.value).toBe(false);
 
     await choose(filters, { priority: true });
     await choose(filters, {});
@@ -632,7 +635,7 @@ describe('card slots in tracking mode', () => {
     const { wrapper, requests } = await render(ocharo, router(), {
       'card-actions': (scope: {
         event: { id: string };
-        quickStages: readonly string[];
+        quickStages: ReadonlyArray<string>;
         track: (stage: string) => void;
       }) =>
         h(
@@ -654,8 +657,8 @@ describe('card slots in tracking mode', () => {
     await flushPromises();
 
     const put = requests.find((request) => request.method === 'PUT')!;
-    expect(new URL(put.url).pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/imported');
-    expect(await put.json()).toEqual({ stage: 'shortlisted', expectedRevision: null });
+    expect(put.url.pathname).toBe('/api/events/v1/catalogs/ocharo/tracking/imported');
+    expect(put.body).toEqual({ stage: 'shortlisted', expectedRevision: null });
     expect(wrapper.emitted('tracked')).toHaveLength(1);
   });
 
@@ -692,9 +695,9 @@ describe('attention pills', () => {
     const button = wrapper.get('[data-pill="deadlines"]');
     expect(button.text()).toBe('2 deadlines in 14 days');
     expect(wrapper.find('[data-test="attention-panel"]').exists()).toBe(false);
-    const summaryRequest = requests.find((request) => new URL(request.url).pathname.endsWith('/tracking/summary'))!;
-    expect(new URL(summaryRequest.url).searchParams.get('today')).toBe('2026-11-10');
-    expect(new URL(summaryRequest.url).searchParams.getAll('deadlineKinds')).toEqual(['application']);
+    const summaryRequest = requests.find((request) => request.url.pathname.endsWith('/tracking/summary'))!;
+    expect(summaryRequest.url.searchParams.get('today')).toBe('2026-11-10');
+    expect(summaryRequest.url.searchParams.getAll('deadlineKinds')).toEqual(['application']);
 
     await button.trigger('click');
     await flushPromises();
@@ -752,11 +755,7 @@ describe('attention pills', () => {
   });
 });
 
-/**
- * The feed's actions row and its proposal form at the two widths of the dev review (390 px and 1440 px): rows 12, 13, 15
- * and 16 of the Events app review. happy-dom does no layout, so `Viewport` reads the classes a browser would apply. The
- * filter bar is the page's, so only the controls the feed renders are read.
- */
+/** Covers the feed's actions row and proposal form at 390 px and 1440 px (events review #12, #13, #15, #16). */
 describe('feed actions on a phone and a desktop (events review #12, #13, #15, #16)', () => {
   const phoneFeed = {
     ...ocharo,
@@ -766,7 +765,7 @@ describe('feed actions on a phone and a desktop (events review #12, #13, #15, #1
 
   /** Mounts the feed in the document, so focus and scrolling can be read. */
   async function attached(props: Record<string, unknown> = phoneFeed) {
-    const mounted = await mountFeed({ tracking: true, ...props }, router(), { attachTo: document.body });
+    const mounted = await mountFeed({ isTracking: true, ...props }, router(), { attachTo: document.body });
     wrappers.push(mounted.host);
     return mounted.wrapper;
   }
@@ -835,7 +834,7 @@ describe('feed actions on a phone and a desktop (events review #12, #13, #15, #1
   it('#13: opening the proposal form scrolls it into view and moves focus to its first field', async () => {
     const scrolled = vi.fn();
     const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element, ...args: unknown[]) {
+    Element.prototype.scrollIntoView = function (this: Element, ...args: Array<unknown>) {
       scrolled(this, ...args);
     } as typeof Element.prototype.scrollIntoView;
     try {

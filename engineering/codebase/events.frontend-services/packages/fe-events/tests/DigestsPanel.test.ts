@@ -1,12 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type FakeRequest, pickOption, problemResponse } from '@wod-sdk-beta/fe/testing';
 import { DigestsPanel, TelegramText } from '../src/admin';
 import type { DigestModel, DigestRunModel, WorkflowModel } from '../src/contracts';
 import { envelope, fakeService } from './Fixtures';
-import { openPicker, panelLabels, pick, pickOption, submitted } from './Picker';
+import { openPicker, panelLabels, submitted } from './Picker';
 import { desktop, heightAt, phone, utilitiesAt } from './Viewport';
 
-const wrappers: ReturnType<typeof mount>[] = [];
+const wrappers: Array<ReturnType<typeof mount>> = [];
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   vi.unstubAllGlobals();
@@ -60,16 +61,16 @@ const workflow: WorkflowModel = {
 };
 
 /** Answers the panel's routes by path; records every request. */
-function serve(digests: DigestModel[] = [digest], options: { workflow?: boolean } = {}) {
+function serve(digests: Array<DigestModel> = [digest], options: { workflow?: boolean } = {}) {
   return fakeService(async (request) => {
-    const path = new URL(request.url).pathname;
+    const path = request.url.pathname;
     if (request.method === 'GET' && path.endsWith('/workflow'))
-      return options.workflow === false ? Response.json({ title: 'Not found' }, { status: 404 }) : envelope(workflow);
+      return options.workflow === false ? problemResponse(404, 'Not found') : envelope(workflow);
     if (request.method === 'GET' && path.endsWith('/digests')) return envelope(digests);
     if (request.method === 'POST' && path.endsWith('/digests'))
-      return envelope({ ...digest, ...(await request.clone().json()) }, { status: 201 });
+      return envelope({ ...digest, ...(request.body as object) }, { status: 201 });
     if (request.method === 'PUT' && path.endsWith('/digests/d1'))
-      return envelope({ ...digest, ...(await request.clone().json()), revision: 2 });
+      return envelope({ ...digest, ...(request.body as object), revision: 2 });
     if (request.method === 'GET' && path.endsWith('/digests/d1')) return envelope(digests[0] ?? digest);
     if (request.method === 'GET' && path.endsWith('/runs')) return envelope({ items: [run], nextCursor: null });
     if (path.endsWith('/preview'))
@@ -88,7 +89,7 @@ function serve(digests: DigestModel[] = [digest], options: { workflow?: boolean 
         recipients: run.recipients,
       });
     if (path.endsWith('/send')) return envelope(run);
-    return Response.json({ title: 'Not found' }, { status: 404 });
+    return problemResponse(404, 'Not found');
   });
 }
 
@@ -139,8 +140,8 @@ describe('digests panel', () => {
     await flushPromises();
 
     const create = requests.find((request) => request.method === 'POST')!;
-    expect(new URL(create.url).pathname).toBe('/api/events/v1/catalogs/ocharo-fashion/digests');
-    expect(await create.json()).toMatchObject({
+    expect(create.url.pathname).toBe('/api/events/v1/catalogs/ocharo-fashion/digests');
+    expect(create.body).toMatchObject({
       name: 'Telegram delivery',
       channel: 'telegram',
       schedule: { days: ['monday'], times: ['09:00'], timeZone: 'Asia/Tashkent' },
@@ -166,17 +167,17 @@ describe('digests panel', () => {
     expect(document.querySelector('[role="dialog"] [role="listbox"]')).not.toBeNull();
     expect(document.querySelectorAll('select')).toHaveLength(0);
     expect(panelLabels()).toEqual(['Telegram', 'Log only']);
-    await pickOption('Log only');
+    await pickOption(channel.element, 'Log only');
     await openPicker(language.element);
     expect(panelLabels()).toEqual(['O‘zbekcha', 'Русский', 'English']);
-    await pickOption('Русский');
+    await pickOption(language.element, 'Русский');
 
     expect(submitted(wrapper.element, 'channel')).toBe('log');
     expect(submitted(wrapper.element, 'language')).toBe('ru');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     const update = requests.find((request) => request.method === 'PUT')!;
-    expect(await update.json()).toMatchObject({ channel: 'log', language: 'ru' });
+    expect(update.body).toMatchObject({ channel: 'log', language: 'ru' });
   });
 
   it('keeps the pickers shut while the editor saves', async () => {
@@ -190,7 +191,7 @@ describe('digests panel', () => {
     for (const hook of ['digest-channel', 'digest-language']) {
       expect((wrapper.get(`[data-test="${hook}"]`).element as HTMLButtonElement).disabled, hook).toBe(false);
     }
-    await pick(wrapper.get('[data-test="digest-channel"]').element, 'Log only');
+    await pickOption(wrapper.get('[data-test="digest-channel"]').element, 'Log only');
     expect(submitted(wrapper.element, 'channel')).toBe('log');
   });
 
@@ -209,10 +210,12 @@ describe('digests panel', () => {
 
     expect((wrapper.get('input[name="stage-applying"]').element as HTMLInputElement).checked).toBe(false);
     const update = requests.find((request) => request.method === 'PUT')!;
-    expect(new URL(update.url).pathname).toBe('/api/events/v1/catalogs/ocharo-fashion/digests/d1');
-    expect((await update.json()).selection).toMatchObject({
-      stages: ['shortlisted'],
-      excludeStages: ['skipped', 'applying'],
+    expect(update.url.pathname).toBe('/api/events/v1/catalogs/ocharo-fashion/digests/d1');
+    expect(update.body).toMatchObject({
+      selection: {
+        stages: ['shortlisted'],
+        excludeStages: ['skipped', 'applying'],
+      },
     });
   });
 
@@ -227,13 +230,13 @@ describe('digests panel', () => {
     await flushPromises();
 
     const update = requests.find((request) => request.method === 'PUT')!;
-    expect((await update.json()).selection).toMatchObject({ stages: [], excludeStages: ['skipped'] });
+    expect(update.body).toMatchObject({ selection: { stages: [], excludeStages: ['skipped'] } });
   });
 
   it('takes the product’s workflow without reading one', async () => {
     const { wrapper, requests } = await render(serve(), { workflow, locale: 'uz' });
 
-    expect(requests.some((request) => new URL(request.url).pathname.endsWith('/workflow'))).toBe(false);
+    expect(requests.some((request) => request.url.pathname.endsWith('/workflow'))).toBe(false);
     expect(wrapper.get('[data-test="digest-exclude-stages"]').text()).toContain('O‘tkazib yuborilgan');
     expect(wrapper.get('[data-test="digest-stages-hint"]').text()).toContain('“Yangi”');
   });
@@ -314,8 +317,8 @@ describe('digests panel', () => {
 });
 
 /** Counts the send requests a panel made. */
-const sends = (requests: readonly Request[]) =>
-  requests.filter((request) => request.method === 'POST' && request.url.endsWith('/digests/d1/send')).length;
+const sends = (requests: ReadonlyArray<FakeRequest>) =>
+  requests.filter((request) => request.method === 'POST' && request.url.pathname.endsWith('/digests/d1/send')).length;
 
 /** Waits for the confirmation dialog to open, or to leave the document after its closing animation. */
 const dialogIs = (open: boolean) =>
@@ -401,7 +404,10 @@ describe('digests panel on a phone and a desktop (events review #26-#29)', () =>
     const boxes = wrapper.findAll('input[type="checkbox"]');
     expect(boxes.length).toBeGreaterThanOrEqual(20);
     for (const box of boxes) {
-      expect(utilitiesAt(box.element, phone), box.attributes('name')).toContain('size-5');
+      // The SDK's box is the input's wrapper; the input fills it.
+      expect(utilitiesAt(box.element.parentElement!, phone), box.attributes('name')).toEqual(
+        expect.arrayContaining(['h-5', 'w-5']),
+      );
       const row = box.element.closest('label')!;
       expect(heightAt(row, phone), box.attributes('name')).toBeGreaterThanOrEqual(40);
     }
@@ -417,9 +423,10 @@ describe('digests panel on a phone and a desktop (events review #26-#29)', () =>
     for (const button of buttons) expect(heightAt(button.element, phone)).toBeGreaterThanOrEqual(40);
     // The fe sdk's pickers are fields too: their triggers count, their hidden form inputs do not.
     const fields = wrapper.findAll(
-      '[data-test="digest-editor"] input:not([type="checkbox"]):not([type="hidden"]), [data-test="digest-editor"] button[role="combobox"], [data-test="digest-editor"] textarea',
+      '[data-test="digest-editor"] input:not([type="checkbox"]):not([type="hidden"]), [data-test="digest-editor"] textarea, [data-test="digest-editor"] button[role="combobox"]',
     );
-    expect(fields.length).toBeGreaterThan(8);
+    expect(fields.filter((field) => field.element.tagName === 'TEXTAREA')).toHaveLength(1);
+    expect(fields.length).toBeGreaterThan(9);
     for (const field of fields)
       expect(
         heightAt(field.element, phone),

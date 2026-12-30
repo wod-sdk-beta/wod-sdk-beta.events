@@ -13,13 +13,7 @@ import {
   sampleToday,
 } from './CardSamples';
 
-/**
- * Renders sample event cards in the feed's grid at four viewport widths — 1440, 1024, 768 and 390 — to check the
- * columns and each card state by eye. A development page only: `cards.html`, served by the dev server and left out of
- * the build. The posters are imported as files (`?no-inline`) and resolve against the page's address, since the card
- * shows only http(s) images. `?locale=ru` or `?locale=uz` writes the cards in that language (English by default), to
- * check the date tile's month names at every width.
- */
+/** Renders sample cards at four viewport widths, to check them by eye; `?locale=ru` or `uz` sets the language. */
 defineOptions({ name: 'CardGallery' });
 
 /** The page's side gutters (1.5rem each) the content width gives up; the console's rail is not drawn here. */
@@ -30,8 +24,8 @@ const absolute = (url: string) => new URL(url, window.location.href).href;
 const samples = computed(() =>
   cardSamples({ runway: absolute(runwayPoster), expo: absolute(expoPoster), showcase: absolute(showcasePoster) }),
 );
-const grids = ref<HTMLElement[]>([]);
-const columns = ref<number[]>([]);
+const grids = ref<Array<HTMLElement>>([]);
+const columns = ref<Array<number>>([]);
 const last = ref('');
 
 /** Names a frame by its viewport and, once measured, how many columns the grid made. */

@@ -2,13 +2,31 @@ import type { JsonValue, LocalizedText } from './Common';
 import type { DeadlineKind, EventDeadline, EventStatus } from './EventFacts';
 import type { EventModel } from './EventModel';
 
-/** Mirrors `TrackingPriority`. */
-export const TrackingPriorityValues = ['high', 'normal', 'low'] as const;
-export type TrackingPriority = (typeof TrackingPriorityValues)[number];
+/** Defines how much a tracked event matters; mirrors `TrackingPriority`. */
+export const TrackingPriority = {
+  /** Refers to the events that matter most. */
+  High: 'high',
+  /** Refers to the usual priority. */
+  Normal: 'normal',
+  /** Refers to the events that matter least. */
+  Low: 'low',
+} as const;
 
-/** Mirrors `TrackingSort`: how a tracking list is ordered; every order ends on the event id. */
-export const TrackingSortValues = ['starts', 'added', 'deadline', 'harvested'] as const;
-export type TrackingSort = (typeof TrackingSortValues)[number];
+export type TrackingPriority = (typeof TrackingPriority)[keyof typeof TrackingPriority];
+
+/** Defines how a tracking list is ordered; mirrors `TrackingSort`. */
+export const TrackingSort = {
+  /** Refers to start date ascending, unknown dates last. */
+  Starts: 'starts',
+  /** Refers to newest published first. */
+  Added: 'added',
+  /** Refers to nearest open deadline first, none last. */
+  Deadline: 'deadline',
+  /** Refers to newest harvest first, events never harvested last. */
+  Harvested: 'harvested',
+} as const;
+
+export type TrackingSort = (typeof TrackingSort)[keyof typeof TrackingSort];
 
 /** Mirrors `TrackingReference`: a product entity the tracking points at, by opaque type and id. */
 export interface TrackingReference {
@@ -25,7 +43,7 @@ export interface TrackingModel {
   readonly assignee?: string | null;
   readonly notes?: string;
   readonly fields?: JsonValue;
-  readonly references?: readonly TrackingReference[];
+  readonly references?: ReadonlyArray<TrackingReference>;
   readonly revision: number;
   readonly createdAtUtc: string;
   readonly updatedAtUtc: string;
@@ -39,53 +57,45 @@ export interface TrackedEventModel {
 
 /** Mirrors `TrackingPage`. */
 export interface TrackingPage {
-  readonly items: readonly TrackedEventModel[];
+  readonly items: ReadonlyArray<TrackedEventModel>;
   readonly nextCursor?: string | null;
 }
 
-/**
- * Mirrors `TrackingQuery`; dates are `YYYY-MM-DD`. An untracked event reads as the workflow's default stage for `stage`,
- * `stages` and `excludeStages`; an event with no country matches a country filter only with `includeUnknownCountry`.
- * A list filter matches an event in any of its values, and the single value beside it (`kind`, `city`) adds to the list.
- */
+/** Mirrors `TrackingQuery`; dates are `YYYY-MM-DD`, and a list filter matches an event in any of its values. */
 export interface TrackingQuery {
   readonly trackedOnly?: boolean;
   readonly stage?: string;
   /** Stages to list, with `stage`. */
-  readonly stages?: readonly string[];
+  readonly stages?: ReadonlyArray<string>;
   /** Stages to leave out; never one `stages` names. */
-  readonly excludeStages?: readonly string[];
+  readonly excludeStages?: ReadonlyArray<string>;
   readonly priority?: TrackingPriority;
   readonly from?: string;
   readonly to?: string;
   readonly kind?: string;
   /** Kinds to list, with `kind`; at most 50. */
-  readonly kinds?: readonly string[];
+  readonly kinds?: ReadonlyArray<string>;
   /** The city to list, matched without case. */
   readonly city?: string;
   /** Cities to list, with `city`, matched without case; at most 50. */
-  readonly cities?: readonly string[];
+  readonly cities?: ReadonlyArray<string>;
   /** The event status to list. */
   readonly status?: EventStatus;
-  /**
-   * Source names to list, matched without case against the name each source of an event is stored under (`Afisha`): an
-   * event lists when any of its sources is one of them. The reserved `curated` (`EventsConstants.curatedSource`) lists
-   * the events no intake source reported: imports and curators' own entries. At most 50.
-   */
-  readonly sources?: readonly string[];
-  /** The first instant an event may have been published at (`2026-11-10T09:00:00Z`): lists events published on or after it. */
+  /** Source names to list, without case; `EventsConstants.curatedSource` for events no intake source reported. */
+  readonly sources?: ReadonlyArray<string>;
+  /** Lists events published at or after this instant (`2026-11-10T09:00:00Z`). */
   readonly publishedSince?: string;
   readonly country?: string;
   /** ISO-2 countries to list, with `country`. */
-  readonly countries?: readonly string[];
+  readonly countries?: ReadonlyArray<string>;
   /** ISO-2 countries to leave out. */
-  readonly excludeCountries?: readonly string[];
+  readonly excludeCountries?: ReadonlyArray<string>;
   /** Whether an event with no country matches a country filter; false by default. */
   readonly includeUnknownCountry?: boolean;
   readonly text?: string;
   readonly deadlineBefore?: string;
   readonly includeUndated?: boolean;
-  /** `starts` when absent: start ascending, unknown last. `added` is newest published first; `deadline` the nearest open deadline first, none last. */
+  /** The list's order; `starts` when absent. */
   readonly sort?: TrackingSort;
   /** The cursor a page returned; it holds for the sort it came from, and another sort answers a validation failure. */
   readonly cursor?: string;
@@ -99,7 +109,7 @@ export interface TrackingSpec {
   readonly assignee?: string | null;
   readonly notes?: string;
   readonly fields?: JsonValue;
-  readonly references?: readonly TrackingReference[];
+  readonly references?: ReadonlyArray<TrackingReference>;
   readonly expectedRevision?: number | null;
 }
 
@@ -123,33 +133,27 @@ export interface UpcomingDeadlineModel {
   readonly tracked?: boolean;
 }
 
-/**
- * Mirrors `TrackingSummaryModel`: tracking counted per stage, the published events not tracked, and the nearest open
- * deadlines of events that are not cancelled, untracked ones included.
- */
+/** Mirrors `TrackingSummaryModel`: counts per stage, the untracked events and the nearest open deadlines. */
 export interface TrackingSummaryModel {
   readonly byStage: Readonly<Record<string, number>>;
   /** Published events the organization does not track; absent from a service before E21. */
   readonly untracked?: number;
-  readonly upcomingDeadlines: readonly UpcomingDeadlineModel[];
+  readonly upcomingDeadlines: ReadonlyArray<UpcomingDeadlineModel>;
 }
 
 /** Mirrors `TrackingSummaryQuery`: the day deadlines count from (`YYYY-MM-DD`) and the deadline kinds to list. */
 export interface TrackingSummaryQuery {
   readonly today: string;
   /** Every kind when absent or empty. */
-  readonly deadlineKinds?: readonly DeadlineKind[];
+  readonly deadlineKinds?: ReadonlyArray<DeadlineKind>;
 }
 
-/**
- * Mirrors `TrackingFacetCount`: how many events one facet value matches. `value` is what the list's filter takes back; only
- * `sources` carries a `label`, the source's name as stored (`Afisha`).
- */
+/** Mirrors `TrackingFacetCount`: how many events one facet value matches; `value` is what the filter takes back. */
 export interface TrackingFacetCount {
   readonly value: string;
   readonly count: number;
   readonly label?: string | null;
-  readonly channels?: readonly TrackingSourceChannelCount[] | null;
+  readonly channels?: ReadonlyArray<TrackingSourceChannelCount> | null;
 }
 
 /** A source's independently selectable platform. */
@@ -166,24 +170,20 @@ export interface TrackingDeadlineFacet {
   readonly count: number;
 }
 
-/**
- * Mirrors `TrackingFacetsModel`: the counts behind a tracking list's filter chips for one query. Each facet is counted
- * without its own selection (and under every other), so a chip shows what picking it would list; `total` counts the whole
- * query.
- */
+/** Mirrors `TrackingFacetsModel`: the counts behind a tracking list's filter chips for one query. */
 export interface TrackingFacetsModel {
   readonly total: number;
   /** ISO-2 country counts, most first; events with no country count nowhere. */
-  readonly countries: readonly TrackingFacetCount[];
+  readonly countries: ReadonlyArray<TrackingFacetCount>;
   /** Lowercase city counts, most first. */
-  readonly cities: readonly TrackingFacetCount[];
+  readonly cities: ReadonlyArray<TrackingFacetCount>;
   /** The catalog's kinds in its order, zeros included, then any other kind found. */
-  readonly kinds: readonly TrackingFacetCount[];
+  readonly kinds: ReadonlyArray<TrackingFacetCount>;
   /** The workflow's stages in order, zeros included; an untracked event counts under the default stage. */
-  readonly stages: readonly TrackingFacetCount[];
+  readonly stages: ReadonlyArray<TrackingFacetCount>;
   /** `high`, `normal` and `low`, zeros included; tracked events only. */
-  readonly priorities: readonly TrackingFacetCount[];
+  readonly priorities: ReadonlyArray<TrackingFacetCount>;
   /** Lowercase source-name counts with their labels, most first, plus `curated`. */
-  readonly sources: readonly TrackingFacetCount[];
+  readonly sources: ReadonlyArray<TrackingFacetCount>;
   readonly openDeadline: TrackingDeadlineFacet;
 }

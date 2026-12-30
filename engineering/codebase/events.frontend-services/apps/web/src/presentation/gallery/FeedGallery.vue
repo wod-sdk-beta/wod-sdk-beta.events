@@ -1,5 +1,20 @@
+<script lang="ts">
+/** Defines props for the feed gallery page. */
+export interface FeedGalleryProps {
+  /** Sets how long the in-memory service takes to answer. */
+  readonly latencyMs?: number;
+}
+</script>
+
 <script setup lang="ts">
-import { EventDetail, EventsFeed, eventTitle, formatEventWhen, useEventsFilters } from '@wod-sdk-beta/fe-events/kit';
+import {
+  EventDetail,
+  EventsFeed,
+  EventsLocale,
+  eventTitle,
+  formatEventWhen,
+  useEventsFilters,
+} from '@wod-sdk-beta/fe-events/kit';
 import { ref } from 'vue';
 import expoPoster from './posters/poster-expo.svg?no-inline';
 import runwayPoster from './posters/poster-runway.svg?no-inline';
@@ -8,17 +23,10 @@ import { sampleKinds, sampleQuickStages, sampleToday } from './CardSamples';
 import { createFeedFake, feedRegions, feedWorkflow } from './FeedFake';
 import FeedFilterBar from './FeedFilterBar.vue';
 
-/**
- * Renders `EventsFeed` in tracking mode over an in-memory service (`FeedFake`: 40 events, pages of 12, facets that
- * follow the query), with Ocharo's regions, kinds, workflow, hidden stages and quick stages and one consumer attention
- * pill, to check the filters, the scroll and the cards by eye at any width. The page owns the filter state
- * (`useEventsFilters`) and its bar (`FeedFilterBar`, built from the neutral facets), as a product does; opening a card
- * shows its `EventDetail` above the feed. A development page only: `feed.html`, served by the dev server and left out of
- * the build.
- */
+/** Renders `EventsFeed` in tracking mode over an in-memory service, to check it by eye; left out of the build. */
 defineOptions({ name: 'FeedGallery' });
 
-const props = withDefaults(defineProps<{ latencyMs?: number }>(), { latencyMs: 120 });
+const props = withDefaults(defineProps<FeedGalleryProps>(), { latencyMs: 120 });
 
 const absolute = (url: string) => new URL(url, window.location.href).href;
 const fake = createFeedFake({
@@ -29,7 +37,7 @@ const filters = useEventsFilters({
   client: fake.client,
   catalog: 'ocharo',
   today: sampleToday,
-  tracking: true,
+  isTracking: true,
   kinds: sampleKinds,
   workflow: feedWorkflow,
   hiddenStages: ['skipped', 'rejected'],
@@ -57,7 +65,7 @@ const opened = ref<string | null>(null);
         :today="sampleToday"
         :kinds="sampleKinds"
         :regions="feedRegions"
-        trackable
+        show-tracking
       />
       <button type="button" class="text-sm underline underline-offset-4" @click="opened = null">Close event</button>
     </section>
@@ -73,7 +81,7 @@ const opened = ref<string | null>(null);
       :quick-stages="sampleQuickStages"
       can-track
       can-propose
-      :proposal="{ privateCatalog: true }"
+      :proposal="{ isPrivateCatalog: true }"
       :page-size="12"
       :attention="attention"
       :event-href="(id) => `#${id}`"
@@ -91,7 +99,8 @@ const opened = ref<string | null>(null);
           <h2 class="text-base font-semibold">Past events to close</h2>
           <ul class="space-y-1 text-sm">
             <li v-for="event in pastEvents" :key="event.id">
-              {{ eventTitle(event.facts, 'en') }} · {{ formatEventWhen(event.facts.starts, 'en') }}
+              {{ eventTitle(event.facts, EventsLocale.En) }} ·
+              {{ formatEventWhen(event.facts.starts, EventsLocale.En) }}
             </li>
           </ul>
           <button type="button" class="text-sm underline underline-offset-4" @click="close">Close</button>

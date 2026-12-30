@@ -1,8 +1,16 @@
 import type { LocalizedText } from './Common';
 
-/** Mirrors `CatalogVisibility`. */
-export const CatalogVisibilityValues = ['private', 'shared', 'public'] as const;
-export type CatalogVisibility = (typeof CatalogVisibilityValues)[number];
+/** Defines who may read a catalog; mirrors `CatalogVisibility`. */
+export const CatalogVisibility = {
+  /** Refers to the owner organization alone. */
+  Private: 'private',
+  /** Refers to readers beyond the owner organization. */
+  Shared: 'shared',
+  /** Refers to everyone. */
+  Public: 'public',
+} as const;
+
+export type CatalogVisibility = (typeof CatalogVisibility)[keyof typeof CatalogVisibility];
 
 /** Mirrors `CatalogKindModel`: one kind of event a catalog accepts. */
 export interface CatalogKindModel {
@@ -17,8 +25,8 @@ export interface CatalogModel {
   readonly ownerIssuer: string;
   readonly ownerOrganizationId: string;
   readonly visibility: CatalogVisibility;
-  readonly locales?: readonly string[];
-  readonly kinds?: readonly CatalogKindModel[];
+  readonly locales?: ReadonlyArray<string>;
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
   readonly revision: number;
   readonly createdAtUtc: string;
   readonly updatedAtUtc: string;
@@ -28,7 +36,7 @@ export interface CatalogModel {
 export interface CatalogSpec {
   readonly name: string;
   readonly visibility?: CatalogVisibility;
-  readonly locales?: readonly string[];
-  readonly kinds?: readonly CatalogKindModel[];
+  readonly locales?: ReadonlyArray<string>;
+  readonly kinds?: ReadonlyArray<CatalogKindModel>;
   readonly expectedRevision?: number | null;
 }

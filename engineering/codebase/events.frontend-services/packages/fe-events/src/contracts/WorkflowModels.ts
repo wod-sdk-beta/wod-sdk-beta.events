@@ -1,8 +1,18 @@
 import type { JsonValue, LocalizedText } from './Common';
 
-/** Mirrors `StageClass`: what a stage means across organizations. */
-export const StageClassValues = ['open', 'active', 'won', 'lost'] as const;
-export type StageClass = (typeof StageClassValues)[number];
+/** Defines what a stage means across organizations; mirrors `StageClass`. */
+export const StageClass = {
+  /** Refers to a stage still to triage. */
+  Open: 'open',
+  /** Refers to a stage being pursued. */
+  Active: 'active',
+  /** Refers to a stage that succeeded. */
+  Won: 'won',
+  /** Refers to a stage given up. */
+  Lost: 'lost',
+} as const;
+
+export type StageClass = (typeof StageClass)[keyof typeof StageClass];
 
 /** Mirrors `WorkflowStageModel`. */
 export interface WorkflowStageModel {
@@ -13,7 +23,7 @@ export interface WorkflowStageModel {
 
 /** Mirrors `WorkflowModel`: one organization's stages and custom fields; revision 0 for the default never written. */
 export interface WorkflowModel {
-  readonly stages: readonly WorkflowStageModel[];
+  readonly stages: ReadonlyArray<WorkflowStageModel>;
   readonly defaultStage: string;
   /** The custom fields' JSON Schema; stored, not enforced in P1. */
   readonly fields?: JsonValue;
@@ -22,7 +32,7 @@ export interface WorkflowModel {
 
 /** Mirrors `WorkflowSpec`. */
 export interface WorkflowSpec {
-  readonly stages: readonly WorkflowStageModel[];
+  readonly stages: ReadonlyArray<WorkflowStageModel>;
   readonly defaultStage: string;
   readonly fields?: JsonValue;
   readonly expectedRevision?: number | null;

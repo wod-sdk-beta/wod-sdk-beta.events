@@ -1,16 +1,18 @@
-import type {
-  EventFacts,
-  EventModel,
-  EventSourceModel,
-  TrackingModel,
-  WorkflowStageModel,
+import {
+  EventSourceState,
+  TrackingPriority,
+  type EventFacts,
+  type EventModel,
+  type EventSourceModel,
+  type TrackingModel,
+  type WorkflowStageModel,
 } from '@wod-sdk-beta/fe-events/contracts';
 
 /** Holds the day the sample cards read as "today", so each state looks the same every time the gallery opens. */
 export const sampleToday = '2026-11-10';
 
 /** Holds the sample workflow: the default stage and the stages the card's menu offers. */
-export const sampleStages: readonly WorkflowStageModel[] = [
+export const sampleStages: ReadonlyArray<WorkflowStageModel> = [
   { key: 'candidate', label: { en: 'Candidate' }, class: 'open' },
   { key: 'shortlisted', label: { en: 'Shortlisted' }, class: 'active' },
   { key: 'skipped', label: { en: 'Skipped' }, class: 'lost' },
@@ -33,7 +35,11 @@ export interface CardSample {
 }
 
 const day = (value: string) => ({ value, precision: 'day', certainty: 'announced' }) as const;
-const source = (id: string, name: string, state: EventSourceModel['state'] = 'live'): EventSourceModel => ({
+const source = (
+  id: string,
+  name: string,
+  state: EventSourceModel['state'] = EventSourceState.Live,
+): EventSourceModel => ({
   kind: 'scfd',
   id: `scfd/${id}`,
   name,
@@ -45,7 +51,7 @@ const source = (id: string, name: string, state: EventSourceModel['state'] = 'li
 function event(
   id: string,
   facts: Partial<EventFacts>,
-  sources: readonly EventSourceModel[] = [],
+  sources: ReadonlyArray<EventSourceModel> = [],
   posterUrl?: string,
 ): EventModel {
   return {
@@ -68,7 +74,11 @@ function event(
   };
 }
 
-function tracked(eventId: string, stage: string, priority: TrackingModel['priority'] = 'normal'): TrackingModel {
+function tracked(
+  eventId: string,
+  stage: string,
+  priority: TrackingModel['priority'] = TrackingPriority.Normal,
+): TrackingModel {
   return {
     id: `track-${eventId}`,
     eventId,
@@ -81,7 +91,7 @@ function tracked(eventId: string, stage: string, priority: TrackingModel['priori
 }
 
 /** Builds the sample cards: every state the card draws, with the three posters resolved by the caller. */
-export function cardSamples(posters: { runway: string; expo: string; showcase: string }): readonly CardSample[] {
+export function cardSamples(posters: { runway: string; expo: string; showcase: string }): ReadonlyArray<CardSample> {
   return [
     {
       label: 'untracked, curated image, sources',

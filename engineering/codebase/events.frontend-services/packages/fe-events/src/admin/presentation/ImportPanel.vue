@@ -1,61 +1,98 @@
-<script setup lang="ts">
-import { Button } from '@wod-sdk-beta/fe/presentation/actions';
-import { computed, shallowRef } from 'vue';
-import type { EventImportBundle, EventImportMapEntry, EventImportReport } from '../../contracts';
+<script lang="ts">
 import type { EventsClient } from '../../kit/client/CreateEventsClient';
-import type { EventsFailure } from '../../kit/client/EventsFailure';
-import FailureNotice from '../../kit/presentation/FailureNotice.vue';
-import type { EventsLocale } from '../../kit/text/EventsLocale';
-import { eventsText } from '../../kit/text/EventsMessages';
+import { EventsLocale } from '../../kit/text/EventsLocale';
 
-/**
- * Imports a `wod.events-import.v1` bundle file into a catalog: the reviewer picks the file, runs a dry run, reads the
- * report, then imports the same file after a confirmation. Needs `events:admin`.
- */
+/** Defines props for the import of a bundle file. */
+export interface ImportPanelProps {
+  /** Runs the import. */
+  readonly client: EventsClient;
+
+  /** Names the catalog imported into. */
+  readonly catalog: string;
+
+  /** Sets the language of the labels. */
+  readonly locale?: EventsLocale;
+}
+</script>
+
+<script setup lang="ts">
+import { Button, ButtonVariant } from '@wod-sdk-beta/fe/presentation/actions';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@wod-sdk-beta/fe/presentation/display';
+import { FilePicker } from '@wod-sdk-beta/fe/presentation/forms';
+import { Size } from '@wod-sdk-beta/fe/foundation/styles';
+import { computed, shallowRef, watch } from 'vue';
+import {
+  EventImportOutcome,
+  EventsConstants,
+  type EventImportBundle,
+  type EventImportMapEntry,
+  type EventImportReport,
+} from '../../contracts';
+import { useSourceRequest } from '../../kit/hooks/UseSourceRequest';
+import FailureNotice from '../../kit/presentation/FailureNotice.vue';
+import { EventsFailureContext } from '../../kit/text/EventsLabels';
+import { eventsText, type EventsMessageKey } from '../../kit/text/EventsMessages';
+import { provideSdkLocale } from '../../kit/text/ProvideSdkLocale';
+
+/** Renders the import of a bundle file into a catalog: a dry run, its report, then the import. */
 defineOptions({ name: 'ImportPanel' });
 
-const props = withDefaults(defineProps<{ client: EventsClient; catalog: string; locale?: EventsLocale }>(), {
-  locale: 'en',
-});
+const props = withDefaults(defineProps<ImportPanelProps>(), { locale: EventsLocale.En });
 
-const importFormat = 'wod.events-import.v1';
+provideSdkLocale(() => props.locale);
+
 const bundle = shallowRef<EventImportBundle | null>(null);
-const fileError = shallowRef<'importInvalidJson' | 'importWrongFormat' | null>(null);
+/** The name of the picked file, shown beside the button. */
+const fileName = shallowRef<string>();
+const fileError = shallowRef<EventsMessageKey | null>(null);
+/* Two reports, each kept through the other's run, so the one value of the request cannot hold them. */
 const dryReport = shallowRef<EventImportReport | null>(null);
 const finalReport = shallowRef<EventImportReport | null>(null);
-const failure = shallowRef<EventsFailure | null>(null);
-const pending = shallowRef(false);
-const dryRunOk = shallowRef(false);
+/** What a report is of: another catalog, client or file drops both, and the answer of a run in flight. */
+const sources = [() => props.catalog, () => props.client, bundle];
+const importing = useSourceRequest(
+  (_signal, file: EventImportBundle, dryRun: boolean) => props.client.importEvents(props.catalog, file, dryRun),
+  sources,
+);
+const isPending = importing.isPending;
+const failure = importing.failure;
+const canImport = computed(() => dryReport.value !== null && finalReport.value === null);
 
 const report = computed(() => finalReport.value ?? dryReport.value);
-const rows = computed<readonly EventImportMapEntry[]>(() =>
+const rows = computed<ReadonlyArray<EventImportMapEntry>>(() =>
   [...(report.value?.map ?? [])].sort(
-    (left, right) => Number(right.outcome === 'failed') - Number(left.outcome === 'failed'),
+    (left, right) =>
+      Number(right.outcome === EventImportOutcome.Failed) - Number(left.outcome === EventImportOutcome.Failed),
   ),
 );
 const counts = computed(() =>
   report.value
     ? ([
-        ['created', 'importCreated', report.value.created],
-        ['updated', 'importUpdated', report.value.updated],
-        ['unchanged', 'importUnchanged', report.value.unchanged],
-        ['failed', 'importFailed', report.value.failed],
+        [EventImportOutcome.Created, 'importCreated', report.value.created],
+        [EventImportOutcome.Updated, 'importUpdated', report.value.updated],
+        [EventImportOutcome.Unchanged, 'importUnchanged', report.value.unchanged],
+        [EventImportOutcome.Failed, 'importFailed', report.value.failed],
       ] as const)
     : [],
 );
 
-function reset() {
-  bundle.value = null;
-  fileError.value = null;
+watch(sources, () => {
   dryReport.value = null;
   finalReport.value = null;
-  failure.value = null;
-  dryRunOk.value = false;
-}
+});
 
-async function onFile(event: Event) {
-  reset();
-  const file = (event.target as HTMLInputElement).files?.[0];
+async function onFiles(files: ReadonlyArray<File>) {
+  bundle.value = null;
+  fileError.value = null;
+  const file = files[0];
+  fileName.value = file?.name;
   if (!file) return;
   let parsed: unknown;
   try {
@@ -68,7 +105,7 @@ async function onFile(event: Event) {
   if (
     typeof candidate !== 'object' ||
     candidate === null ||
-    candidate.format !== importFormat ||
+    candidate.format !== EventsConstants.importFormat ||
     !Array.isArray(candidate.rows)
   ) {
     fileError.value = 'importWrongFormat';
@@ -79,27 +116,22 @@ async function onFile(event: Event) {
 
 async function run(dryRun: boolean) {
   if (!bundle.value) return;
-  pending.value = true;
-  failure.value = null;
-  const result = await props.client.importEvents(props.catalog, bundle.value, dryRun);
-  pending.value = false;
-  if (!result.ok) {
-    failure.value = result.failure;
-    if (dryRun) dryRunOk.value = false;
+  const result = await importing.run(bundle.value, dryRun);
+  if (!result) {
+    // A dry run that failed has no report: the one before it would read as this one's.
+    if (dryRun && failure.value) dryReport.value = null;
     return;
   }
   if (dryRun) {
-    dryReport.value = result.value;
+    dryReport.value = result;
     finalReport.value = null;
-    dryRunOk.value = true;
   } else {
-    finalReport.value = result.value;
-    dryRunOk.value = false;
+    finalReport.value = result;
   }
 }
 
 function runImport() {
-  if (!bundle.value || !dryRunOk.value) return;
+  if (!bundle.value || !canImport.value) return;
   const message = eventsText('importConfirm', props.locale, {
     count: bundle.value.rows.length,
     source: bundle.value.source,
@@ -112,10 +144,13 @@ function runImport() {
 <template>
   <section class="space-y-4" aria-labelledby="import-title">
     <h2 id="import-title" class="text-lg font-semibold">{{ eventsText('imports', locale) }}</h2>
-    <label class="block space-y-1 text-sm">
-      <span class="text-muted-foreground">{{ eventsText('importFile', locale) }}</span>
-      <input type="file" accept="application/json" class="block text-sm" data-test="import-file" @change="onFile" />
-    </label>
+    <FilePicker
+      accept="application/json"
+      :label="eventsText('importFile', locale)"
+      :preview="fileName"
+      data-test="import-file"
+      @files-change="onFiles"
+    />
     <p v-if="fileError" class="text-sm text-destructive" role="alert" data-test="import-file-error">
       {{ eventsText(fileError, locale) }}
     </p>
@@ -131,20 +166,20 @@ function runImport() {
     </dl>
     <div class="flex gap-2">
       <Button
-        size="sm"
-        variant="outline"
-        :is-loading="pending"
+        :size="Size.Sm"
+        :variant="ButtonVariant.Outline"
+        :is-loading="isPending"
         :is-disabled="!bundle"
         data-test="import-dry-run"
         @click="run(true)"
       >
         {{ eventsText('dryRun', locale) }}
       </Button>
-      <Button size="sm" :is-disabled="!dryRunOk || pending" data-test="import-run" @click="runImport">
+      <Button :size="Size.Sm" :is-disabled="!canImport || isPending" data-test="import-run" @click="runImport">
         {{ eventsText('importRun', locale) }}
       </Button>
     </div>
-    <FailureNotice v-if="failure" :failure="failure" :locale="locale" context="admin" />
+    <FailureNotice v-if="failure" :failure="failure" :locale="locale" :context="EventsFailureContext.Admin" />
     <template v-if="report">
       <h3 class="font-semibold">
         {{ eventsText(report.dryRun ? 'importDryReport' : 'importDoneReport', locale) }}
@@ -155,30 +190,33 @@ function runImport() {
           <dd class="text-2xl font-semibold" :data-test="`import-count-${key}`">{{ value }}</dd>
         </div>
       </dl>
-      <table class="w-full text-left text-sm" data-test="import-map">
-        <thead class="text-xs text-muted-foreground">
-          <tr>
-            <th class="py-1 pr-3">{{ eventsText('legacyId', locale) }}</th>
-            <th class="py-1 pr-3">{{ eventsText('outcome', locale) }}</th>
-            <th class="py-1 pr-3">{{ eventsText('eventId', locale) }}</th>
-            <th class="py-1">{{ eventsText('rowError', locale) }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
+      <Table data-test="import-map">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>{{ eventsText('legacyId', locale) }}</TableHeaderCell>
+            <TableHeaderCell>{{ eventsText('outcome', locale) }}</TableHeaderCell>
+            <TableHeaderCell>{{ eventsText('eventId', locale) }}</TableHeaderCell>
+            <TableHeaderCell>{{ eventsText('rowError', locale) }}</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow
             v-for="row in rows"
             :key="row.legacyId"
-            class="border-t border-border"
-            :class="{ 'text-destructive': row.outcome === 'failed' }"
+            :class="{ 'text-destructive': row.outcome === EventImportOutcome.Failed }"
             data-test="import-row"
           >
-            <td class="py-1 pr-3 font-mono text-xs">{{ row.legacyId }}</td>
-            <td class="py-1 pr-3">{{ row.outcome }}</td>
-            <td class="py-1 pr-3 font-mono text-xs">{{ row.eventId }}</td>
-            <td class="py-1">{{ row.error ?? '' }}</td>
-          </tr>
-        </tbody>
-      </table>
+            <TableCell>
+              <span class="font-mono text-xs">{{ row.legacyId }}</span>
+            </TableCell>
+            <TableCell>{{ row.outcome }}</TableCell>
+            <TableCell>
+              <span class="font-mono text-xs">{{ row.eventId }}</span>
+            </TableCell>
+            <TableCell>{{ row.error ?? '' }}</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
     </template>
   </section>
 </template>

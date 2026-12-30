@@ -29,7 +29,7 @@ export interface SignedInSession {
   readonly person: ConsolePerson;
   readonly organization: ConsoleOrganization | null;
   /** The active organization's permissions without the `{org_id}:` prefix, such as `events:review`. */
-  readonly permissions: readonly string[];
+  readonly permissions: ReadonlyArray<string>;
   readonly csrfToken: string;
   readonly expiresAt: string;
 }

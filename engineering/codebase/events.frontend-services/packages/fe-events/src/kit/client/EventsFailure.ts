@@ -1,4 +1,4 @@
-import type { ApiFailure } from '@wod-sdk-beta/fe/foundation/http';
+import { ApiFailureCode, HttpStatus, type ApiFailure } from '@wod-sdk-beta/fe/foundation/http';
 
 /** Says why an Events call failed, read from the HTTP mirror's status table. */
 export const EventsFailureReason = {
@@ -29,39 +29,39 @@ export interface EventsFailure extends ApiFailure {
   /** The problem body's `detail` (or `title`); never rendered without the reason's own message beside it. */
   readonly detail: string | null;
   /** The problem body's `errors`: field → messages. */
-  readonly fieldErrors: Readonly<Record<string, readonly string[]>>;
+  readonly fieldErrors: Readonly<Record<string, ReadonlyArray<string>>>;
 }
 
 function reasonOf(failure: ApiFailure): EventsFailureReason {
   switch (failure.code) {
-    case 'cancelled':
+    case ApiFailureCode.Cancelled:
       return EventsFailureReason.Cancelled;
-    case 'timeout':
-    case 'transport':
+    case ApiFailureCode.Timeout:
+    case ApiFailureCode.Transport:
       return EventsFailureReason.Unavailable;
-    case 'protocol':
+    case ApiFailureCode.Protocol:
       return EventsFailureReason.Protocol;
-    case 'validation':
+    case ApiFailureCode.Validation:
       return EventsFailureReason.Validation;
     default:
       break;
   }
   switch (failure.status) {
-    case 400:
-    case 422:
+    case HttpStatus.BadRequest:
+    case HttpStatus.UnprocessableEntity:
       return EventsFailureReason.Validation;
-    case 401:
+    case HttpStatus.Unauthorized:
       return EventsFailureReason.SignInRequired;
-    case 403:
+    case HttpStatus.Forbidden:
       return EventsFailureReason.Forbidden;
-    case 404:
+    case HttpStatus.NotFound:
       return EventsFailureReason.NotFound;
-    case 409:
+    case HttpStatus.Conflict:
       return EventsFailureReason.Conflict;
-    case 429:
-    case 502:
-    case 503:
-    case 504:
+    case HttpStatus.TooManyRequests:
+    case HttpStatus.BadGateway:
+    case HttpStatus.ServiceUnavailable:
+    case HttpStatus.GatewayTimeout:
       return EventsFailureReason.Unavailable;
     default:
       return EventsFailureReason.Unexpected;
@@ -73,10 +73,10 @@ function detailOf(problem: ApiFailure['problem']): string | null {
   return typeof value === 'string' && value.trim() ? value : null;
 }
 
-function fieldErrorsOf(problem: ApiFailure['problem']): Record<string, readonly string[]> {
+function fieldErrorsOf(problem: ApiFailure['problem']): Record<string, ReadonlyArray<string>> {
   const errors = problem?.['errors'];
   if (errors === null || typeof errors !== 'object' || Array.isArray(errors)) return {};
-  const result: Record<string, readonly string[]> = {};
+  const result: Record<string, ReadonlyArray<string>> = {};
   for (const [field, messages] of Object.entries(errors)) {
     if (Array.isArray(messages)) result[field] = messages.filter((item): item is string => typeof item === 'string');
   }

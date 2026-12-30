@@ -2,9 +2,19 @@ import type { JsonValue } from './Common';
 import type { EventFacts } from './EventFacts';
 import type { TrackingPriority, TrackingReference } from './TrackingModels';
 
-/** Mirrors `EventImportOutcome`. */
-export const EventImportOutcomeValues = ['created', 'updated', 'unchanged', 'failed'] as const;
-export type EventImportOutcome = (typeof EventImportOutcomeValues)[number];
+/** Defines what an import did with a row; mirrors `EventImportOutcome`. */
+export const EventImportOutcome = {
+  /** Refers to a row that made a new event. */
+  Created: 'created',
+  /** Refers to a row that updated its event. */
+  Updated: 'updated',
+  /** Refers to a row already stored as it is. */
+  Unchanged: 'unchanged',
+  /** Refers to a row the import refused. */
+  Failed: 'failed',
+} as const;
+
+export type EventImportOutcome = (typeof EventImportOutcome)[keyof typeof EventImportOutcome];
 
 /** Mirrors `EventImportTracking`: the importing organization's tracking of one row. */
 export interface EventImportTracking {
@@ -12,7 +22,7 @@ export interface EventImportTracking {
   readonly priority?: TrackingPriority;
   readonly notes?: string;
   readonly fields?: JsonValue;
-  readonly references?: readonly TrackingReference[];
+  readonly references?: ReadonlyArray<TrackingReference>;
 }
 
 /** Mirrors `EventImportRow`: one product event, keyed by its old id so a rerun maps to the same new ids. */
@@ -30,7 +40,7 @@ export interface EventImportRow {
 export interface EventImportBundle {
   readonly format?: string;
   readonly source: string;
-  readonly rows: readonly EventImportRow[];
+  readonly rows: ReadonlyArray<EventImportRow>;
 }
 
 /** Mirrors `EventImportMapEntry`: one row's old id → new ids. */
@@ -50,5 +60,5 @@ export interface EventImportReport {
   readonly updated: number;
   readonly unchanged: number;
   readonly failed: number;
-  readonly map: readonly EventImportMapEntry[];
+  readonly map: ReadonlyArray<EventImportMapEntry>;
 }

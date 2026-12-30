@@ -2,33 +2,89 @@ import type { EventDeadline, EventStatus } from './EventFacts';
 import type { EventWhen } from './EventWhen';
 import type { LocalizedText } from './Common';
 
-/** Mirrors `DayOfWeek` on the wire, Monday first as a schedule reads. */
-export const DigestDayValues = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
-export type DigestDay = (typeof DigestDayValues)[number];
+/** Defines a day of a digest schedule, Monday first; mirrors `DayOfWeek`. */
+export const DigestDay = {
+  /** Refers to Monday. */
+  Monday: 'monday',
+  /** Refers to Tuesday. */
+  Tuesday: 'tuesday',
+  /** Refers to Wednesday. */
+  Wednesday: 'wednesday',
+  /** Refers to Thursday. */
+  Thursday: 'thursday',
+  /** Refers to Friday. */
+  Friday: 'friday',
+  /** Refers to Saturday. */
+  Saturday: 'saturday',
+  /** Refers to Sunday. */
+  Sunday: 'sunday',
+} as const;
 
-/** Mirrors `DigestLanguageConstants`: the languages a digest is rendered in. */
-export const DigestLanguageValues = ['uz-Latn', 'ru', 'en'] as const;
-export type DigestLanguage = (typeof DigestLanguageValues)[number];
+export type DigestDay = (typeof DigestDay)[keyof typeof DigestDay];
+
+/** Defines a language a digest is rendered in; mirrors `DigestLanguageConstants`. */
+export const DigestLanguage = {
+  /** Refers to Uzbek in its Latin script. */
+  UzLatn: 'uz-Latn',
+  /** Refers to Russian. */
+  Ru: 'ru',
+  /** Refers to English. */
+  En: 'en',
+} as const;
+
+export type DigestLanguage = (typeof DigestLanguage)[keyof typeof DigestLanguage];
 
 /** Mirrors `DigestChannelConstants`: the channels a host may register; a digest names one. */
 export const DigestChannelConstants = { telegram: 'telegram', log: 'log' } as const;
 
-/** Mirrors `DigestRunStatus`. */
-export const DigestRunStatusValues = ['running', 'completed', 'partial', 'failed', 'empty', 'missed'] as const;
-export type DigestRunStatus = (typeof DigestRunStatusValues)[number];
+/** Defines where a digest run stands; mirrors `DigestRunStatus`. */
+export const DigestRunStatus = {
+  /** Refers to a run still sending. */
+  Running: 'running',
+  /** Refers to a run that reached everyone. */
+  Completed: 'completed',
+  /** Refers to a run that reached some recipients. */
+  Partial: 'partial',
+  /** Refers to a run that reached nobody. */
+  Failed: 'failed',
+  /** Refers to a run with no event to send. */
+  Empty: 'empty',
+  /** Refers to a scheduled time that passed with no run. */
+  Missed: 'missed',
+} as const;
 
-/** Mirrors `DigestRunTrigger`. */
-export const DigestRunTriggerValues = ['schedule', 'manual'] as const;
-export type DigestRunTrigger = (typeof DigestRunTriggerValues)[number];
+export type DigestRunStatus = (typeof DigestRunStatus)[keyof typeof DigestRunStatus];
 
-/** Mirrors `DigestRecipientStatusConstants`: Identity's app notice words. */
-export const DigestRecipientStatusValues = ['pending', 'sent', 'not_linked', 'muted', 'failed'] as const;
-export type DigestRecipientStatus = (typeof DigestRecipientStatusValues)[number];
+/** Defines what started a digest run; mirrors `DigestRunTrigger`. */
+export const DigestRunTrigger = {
+  /** Refers to the digest schedule. */
+  Schedule: 'schedule',
+  /** Refers to a person sending it now. */
+  Manual: 'manual',
+} as const;
+
+export type DigestRunTrigger = (typeof DigestRunTrigger)[keyof typeof DigestRunTrigger];
+
+/** Defines what became of a recipient's message; mirrors Identity's app notice words. */
+export const DigestRecipientStatus = {
+  /** Refers to a message not sent yet. */
+  Pending: 'pending',
+  /** Refers to a delivered message. */
+  Sent: 'sent',
+  /** Refers to a person with no Telegram link. */
+  NotLinked: 'not_linked',
+  /** Refers to a person who muted the app. */
+  Muted: 'muted',
+  /** Refers to a message that could not be sent. */
+  Failed: 'failed',
+} as const;
+
+export type DigestRecipientStatus = (typeof DigestRecipientStatus)[keyof typeof DigestRecipientStatus];
 
 /** Mirrors `DigestSchedule`: days and local times (`HH:mm`) in an IANA zone. */
 export interface DigestSchedule {
-  readonly days: readonly DigestDay[];
-  readonly times: readonly string[];
+  readonly days: ReadonlyArray<DigestDay>;
+  readonly times: ReadonlyArray<string>;
   readonly timeZone: string;
 }
 
@@ -37,18 +93,15 @@ export interface DigestSelection {
   readonly newSinceLastRun?: boolean;
   readonly startingWithinDays?: number | null;
   readonly deadlineWithinDays?: number | null;
-  readonly statuses?: readonly EventStatus[];
+  readonly statuses?: ReadonlyArray<EventStatus>;
   /** The catalog's kinds (formats). */
-  readonly kinds?: readonly string[];
-  readonly cities?: readonly string[];
+  readonly kinds?: ReadonlyArray<string>;
+  readonly cities?: ReadonlyArray<string>;
   readonly trackedOnly?: boolean;
-  /**
-   * The organization's tracking stages (workflow stage keys) an event must be in; empty takes every stage. An event the
-   * organization does not track reads as its workflow's default stage.
-   */
-  readonly stages?: readonly string[];
-  /** The stages that keep an event out, such as `skipped`; untracked events stay out only when it names the default stage. */
-  readonly excludeStages?: readonly string[];
+  /** The workflow stage keys an event must be in; empty takes every stage. */
+  readonly stages?: ReadonlyArray<string>;
+  /** The stages that keep an event out, such as `skipped`. */
+  readonly excludeStages?: ReadonlyArray<string>;
 }
 
 /** Mirrors `DigestRecipient`: a person by Identity `sub`, or an organization role; an optional language. */
@@ -65,7 +118,7 @@ export interface DigestSpec {
   readonly channel?: string;
   readonly schedule: DigestSchedule;
   readonly selection?: DigestSelection;
-  readonly recipients: readonly DigestRecipient[];
+  readonly recipients: ReadonlyArray<DigestRecipient>;
   readonly language?: DigestLanguage;
   readonly itemCap?: number;
   /** An absolute URL with `{id}`, `{key}` or `{catalog}`; none takes the host's template for the catalog. */
@@ -82,7 +135,7 @@ export interface DigestModel {
   readonly channel: string;
   readonly schedule: DigestSchedule;
   readonly selection: DigestSelection;
-  readonly recipients: readonly DigestRecipient[];
+  readonly recipients: ReadonlyArray<DigestRecipient>;
   readonly language: DigestLanguage;
   readonly itemCap: number;
   readonly linkTemplate?: string | null;
@@ -133,17 +186,17 @@ export interface DigestRunModel {
   readonly status: DigestRunStatus;
   readonly matched: number;
   readonly selected: number;
-  readonly eventIds?: readonly string[];
-  readonly texts?: readonly DigestTextModel[];
-  readonly recipients?: readonly DigestRunRecipientModel[];
-  readonly notes?: readonly string[];
+  readonly eventIds?: ReadonlyArray<string>;
+  readonly texts?: ReadonlyArray<DigestTextModel>;
+  readonly recipients?: ReadonlyArray<DigestRunRecipientModel>;
+  readonly notes?: ReadonlyArray<string>;
   readonly startedAtUtc: string;
   readonly finishedAtUtc?: string | null;
 }
 
 /** Mirrors `DigestRunPage`, newest first. */
 export interface DigestRunPage {
-  readonly items: readonly DigestRunModel[];
+  readonly items: ReadonlyArray<DigestRunModel>;
   readonly nextCursor?: string | null;
 }
 
@@ -158,8 +211,8 @@ export interface DigestPreviewModel {
   readonly digestId: string;
   readonly asOfUtc: string;
   readonly matched: number;
-  readonly items: readonly DigestItemModel[];
-  readonly texts: readonly DigestTextModel[];
-  readonly recipients: readonly DigestRunRecipientModel[];
-  readonly notes?: readonly string[];
+  readonly items: ReadonlyArray<DigestItemModel>;
+  readonly texts: ReadonlyArray<DigestTextModel>;
+  readonly recipients: ReadonlyArray<DigestRunRecipientModel>;
+  readonly notes?: ReadonlyArray<string>;
 }

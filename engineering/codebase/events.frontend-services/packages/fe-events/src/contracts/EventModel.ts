@@ -1,16 +1,44 @@
 import type { EventFacts, EventStatus } from './EventFacts';
 
-/** Mirrors `EventReviewState`; consumers see `published`. */
-export const EventReviewStateValues = ['candidate', 'published', 'rejected', 'archived'] as const;
-export type EventReviewState = (typeof EventReviewStateValues)[number];
+/** Defines where an event stands in review; mirrors `EventReviewState`. */
+export const EventReviewState = {
+  /** Refers to an event awaiting review. */
+  Candidate: 'candidate',
+  /** Refers to an event consumers see. */
+  Published: 'published',
+  /** Refers to an event a reviewer refused. */
+  Rejected: 'rejected',
+  /** Refers to an event taken off the catalog. */
+  Archived: 'archived',
+} as const;
 
-/** Mirrors `EventSourceKind`. */
-export const EventSourceKindValues = ['scfd', 'import', 'manual'] as const;
-export type EventSourceKind = (typeof EventSourceKindValues)[number];
+export type EventReviewState = (typeof EventReviewState)[keyof typeof EventReviewState];
 
-/** Mirrors `EventSourceState`: where a source's listing stands, as the source last reported it. */
-export const EventSourceStateValues = ['live', 'suspect', 'gone', 'unmatched'] as const;
-export type EventSourceState = (typeof EventSourceStateValues)[number];
+/** Defines how an event reached the catalog; mirrors `EventSourceKind`. */
+export const EventSourceKind = {
+  /** Refers to a record SCFD delivered. */
+  Scfd: 'scfd',
+  /** Refers to a row of an imported bundle. */
+  Import: 'import',
+  /** Refers to an entry a person wrote. */
+  Manual: 'manual',
+} as const;
+
+export type EventSourceKind = (typeof EventSourceKind)[keyof typeof EventSourceKind];
+
+/** Defines where a source's listing stands, as last reported; mirrors `EventSourceState`. */
+export const EventSourceState = {
+  /** Refers to a listing the source still shows. */
+  Live: 'live',
+  /** Refers to a listing that may be gone. */
+  Suspect: 'suspect',
+  /** Refers to a listing the source removed. */
+  Gone: 'gone',
+  /** Refers to a listing that no longer matches the event. */
+  Unmatched: 'unmatched',
+} as const;
+
+export type EventSourceState = (typeof EventSourceState)[keyof typeof EventSourceState];
 
 /** Mirrors `EventSourceModel`: one source identity that reported an event. */
 export interface EventSourceModel {
@@ -25,10 +53,7 @@ export interface EventSourceModel {
   readonly postedAtUtc?: string | null;
   /** The earliest capture time reported by Harvest (UTC), when known. */
   readonly harvestedAtUtc?: string | null;
-  /**
-   * The rule that attached the source to this event after another source started it, such as `rule:title-date-city`;
-   * none for the source the event started from, an import's and a curator's.
-   */
+  /** The rule that joined this source to another's event, such as `rule:title-date-city`; else none. */
   readonly matchedBy?: string | null;
   readonly firstSeenAtUtc: string;
   readonly lastSeenAtUtc: string;
@@ -41,7 +66,7 @@ export interface EventModel {
   readonly facts: EventFacts;
   readonly review: EventReviewState;
   readonly mergedInto?: string | null;
-  readonly sources?: readonly EventSourceModel[];
+  readonly sources?: ReadonlyArray<EventSourceModel>;
   readonly pendingChanges?: number;
   readonly revision: number;
   readonly createdAtUtc: string;
@@ -56,7 +81,7 @@ export interface EventModel {
 
 /** Mirrors `EventPage`. */
 export interface EventPage {
-  readonly items: readonly EventModel[];
+  readonly items: ReadonlyArray<EventModel>;
   readonly nextCursor?: string | null;
 }
 
